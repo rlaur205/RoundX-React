@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "expo-design-system": {
+      "commit": "d7589dd9875ad491421babcd1cc530a330cee9d4",
+      "computedHash": "254dcadd51eadecb0582b8b2ae5083cf958f55fad13bc5d97ebac1f511f770c5",
+      "skillPath": "plugins/expo/skills/expo-design-system/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "b8bd9835b665fc434c9ed54247a5f320a4208707",
+      "computedHash": "7bc223e2aafbdbf6e50ea243ba6ef67fe432bb069ab439fea0390795dac0bf7f",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-native-skills": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "4c160f1f4e623b989cadb71f42a0813be574d172acf5e32a6411c87f3e28c05a",
+      "skillPath": "skills/react-native-skills/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

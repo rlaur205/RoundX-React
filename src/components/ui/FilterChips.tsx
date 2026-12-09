@@ -1,0 +1,87 @@
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useTheme } from '@/theme/ThemeContext';
+import { radii, spacing, typography } from '@/theme/tokens';
+import { haptics } from '@/utils/haptics';
+
+export interface FilterChipOption<T extends string> {
+  id: T;
+  label: string;
+}
+
+interface FilterChipsProps<T extends string> {
+  options: FilterChipOption<T>[];
+  selected: T;
+  onSelect: (id: T) => void;
+}
+
+export function FilterChips<T extends string>({
+  options,
+  selected,
+  onSelect,
+}: FilterChipsProps<T>) {
+  const { colors } = useTheme();
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.container}
+    >
+      {options.map((option) => {
+        const active = option.id === selected;
+        return (
+          <Pressable
+            key={option.id}
+            onPress={() => {
+              if (!active) {
+                haptics.selection();
+                onSelect(option.id);
+              }
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            style={[
+              styles.chip,
+              {
+                backgroundColor: active
+                  ? colors.textPrimary
+                  : colors.surfaceElevated,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                typography.caption,
+                {
+                  color: active ? colors.background : colors.textSecondary,
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+      <View style={styles.endSpacer} />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingHorizontal: spacing.lg,
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
+  chip: {
+    paddingHorizontal: spacing.md + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.pill,
+  },
+  endSpacer: {
+    width: spacing.xs,
+  },
+});

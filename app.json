@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "mma-live",
+    "name": "RoundX",
     "slug": "mma-live",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -28,11 +28,12 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#0B0C0E",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,

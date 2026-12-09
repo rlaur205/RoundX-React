@@ -1,0 +1,96 @@
+import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import React from 'react';
+import { StyleProp, ViewStyle } from 'react-native';
+
+import { useTheme } from '@/theme/ThemeContext';
+
+export type AppIconName =
+  | 'home'
+  | 'events'
+  | 'rankings'
+  | 'fighters'
+  | 'settings'
+  | 'search'
+  | 'close'
+  | 'chevronRight'
+  | 'chevronLeft'
+  | 'clock'
+  | 'location'
+  | 'trophy'
+  | 'bell'
+  | 'moon'
+  | 'sun'
+  | 'system'
+  | 'dataSaver'
+  | 'language'
+  | 'info'
+  | 'refresh'
+  | 'error'
+  | 'up'
+  | 'down'
+  | 'ruler'
+  | 'scale'
+  | 'shield'
+  | 'bolt'
+  | 'check'
+  | 'mma';
+
+const ICON_MAP: Record<
+  AppIconName,
+  { ios: SFSymbol; android: AndroidSymbol }
+> = {
+  home: { ios: 'house.fill', android: 'home' },
+  events: { ios: 'calendar', android: 'calendar_month' },
+  rankings: { ios: 'trophy.fill', android: 'emoji_events' },
+  fighters: { ios: 'person.2.fill', android: 'group' },
+  settings: { ios: 'gearshape.fill', android: 'settings' },
+  search: { ios: 'magnifyingglass', android: 'search' },
+  close: { ios: 'xmark.circle.fill', android: 'close' },
+  chevronRight: { ios: 'chevron.right', android: 'chevron_right' },
+  chevronLeft: { ios: 'chevron.left', android: 'chevron_left' },
+  clock: { ios: 'clock', android: 'schedule' },
+  location: { ios: 'mappin.and.ellipse', android: 'location_on' },
+  trophy: { ios: 'trophy.fill', android: 'emoji_events' },
+  bell: { ios: 'bell.fill', android: 'notifications' },
+  moon: { ios: 'moon', android: 'dark_mode' },
+  sun: { ios: 'sun.max', android: 'light_mode' },
+  system: { ios: 'circle.lefthalf.filled', android: 'contrast' },
+  dataSaver: { ios: 'antenna.radiowaves.left.and.right', android: 'data_saver_on' },
+  language: { ios: 'globe', android: 'language' },
+  info: { ios: 'info.circle', android: 'info' },
+  refresh: { ios: 'arrow.clockwise', android: 'refresh' },
+  error: { ios: 'exclamationmark.triangle', android: 'error_outline' },
+  up: { ios: 'arrow.up', android: 'arrow_upward' },
+  down: { ios: 'arrow.down', android: 'arrow_downward' },
+  ruler: { ios: 'ruler', android: 'straighten' },
+  scale: { ios: 'scalemass', android: 'scale' },
+  shield: { ios: 'shield.fill', android: 'shield' },
+  bolt: { ios: 'bolt.fill', android: 'bolt' },
+  check: { ios: 'checkmark', android: 'check' },
+  mma: { ios: 'figure.boxing', android: 'sports_mma' },
+};
+
+interface AppIconProps {
+  name: AppIconName;
+  size?: number;
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function AppIcon({ name, size = 18, color, style }: AppIconProps) {
+  const { colors } = useTheme();
+  const entry = ICON_MAP[name];
+
+  return (
+    <SymbolView
+      name={{
+        ios: entry.ios,
+        android: entry.android,
+        web: entry.android,
+      }}
+      size={size}
+      tintColor={color ?? colors.textSecondary}
+      style={style}
+    />
+  );
+}
