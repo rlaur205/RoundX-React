@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -20,11 +20,12 @@ import { GroupedRow, GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
   DemoFooter,
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
 } from '@/components/ui/StateView';
-import { useFighterProfile, useFightLookup } from '@/hooks/useMmaData';
+import { useFighterProfile } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
@@ -32,6 +33,7 @@ import {
   formatCmToFeetInches,
   formatFighterFullName,
   formatHistoryDate,
+  formatValue,
 } from '@/utils/formatters';
 
 export default function FighterProfileScreen() {
@@ -39,9 +41,7 @@ export default function FighterProfileScreen() {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { locale, t } = useI18n();
-  const { data: fighter, loading, error, refresh } = useFighterProfile(id ?? '');
-  const { availableIds: availableFightIds, liveIds: liveFightIds } =
-    useFightLookup();
+  const { data: fighter, loading, error, status, refresh } = useFighterProfile(id ?? '');
   const [showHeaderTitle, setShowHeaderTitle] = useState(false);
 
   const handleScroll = useCallback(
@@ -55,12 +55,7 @@ export default function FighterProfileScreen() {
     []
   );
 
-  const completedHistory = useMemo(() => {
-    if (!fighter) return [];
-    return fighter.history.filter(
-      (item) => !item.fightId || !liveFightIds.has(item.fightId)
-    );
-  }, [fighter, liveFightIds]);
+  const completedHistory = fighter?.history ?? [];
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -80,10 +75,11 @@ export default function FighterProfileScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <DataNotice status={status} />
         {loading && !fighter ? (
           <LoadingSkeletonList count={5} />
         ) : error ? (
-          <ErrorStateView onRetry={refresh} />
+          <ErrorStateView onRetry={refresh} issue={error} />
         ) : !fighter ? (
           <StateNotice icon="fighters" title={t.common.emptyTitle} />
         ) : (
@@ -102,23 +98,23 @@ export default function FighterProfileScreen() {
                   {[
                     {
                       label: t.fighters.age,
-                      value: `${fighter.age}`,
-                      sub: t.fighters.years,
+                      value: formatValue(fighter.age),
+                      sub: fighter.age === null ? undefined : t.fighters.years,
                     },
                     {
                       label: t.fighters.height,
-                      value: `${fighter.heightCm} cm`,
+                      value: formatValue(fighter.heightCm, ' cm'),
                       sub: formatCmToFeetInches(fighter.heightCm),
                     },
                     {
                       label: t.fighters.weight,
-                      value: `${fighter.weightLbs} lb`,
+                      value: formatValue(fighter.weightLbs, ' lb'),
                       sub: undefined,
                     },
                     {
                       label: t.fighters.reach,
-                      value: `${fighter.reachCm} cm`,
-                      sub: `${Math.round(fighter.reachCm / 2.54)}"`,
+                      value: formatValue(fighter.reachCm, ' cm'),
+                      sub: fighter.reachCm === null ? undefined : `${Math.round(fighter.reachCm / 2.54)}` + '"',
                     },
                   ].map((attr, idx) => (
                     <React.Fragment key={attr.label}>
@@ -182,7 +178,7 @@ export default function FighterProfileScreen() {
                         { color: colors.textPrimary },
                       ]}
                     >
-                      {fighter.stance}
+                      {fighter.stance ?? '—'}
                     </Text>
                   </View>
                   {fighter.team ? (
@@ -213,12 +209,23 @@ export default function FighterProfileScreen() {
 
             <View style={styles.section}>
               <SectionHeader title={t.fighters.careerStats} />
-              <CareerStatsCard stats={fighter.careerStats} />
+              {fighter.careerStats ? <CareerStatsCard stats={fighter.careerStats} />
+                : <StateNotice icon="fighters" title={t.common.unavailable} />}
             </View>
 
             <View style={styles.section}>
               <SectionHeader title={t.fighters.fightHistory} />
-              {completedHistory.length === 0 ? (
+              {fighter.historyWindowDays != null ? (
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  {t.common.historyWindow.replace('{days}', String(fighter.historyWindowDays))}
+                </Text>
+              ) : null}
+              {fighter.historyHasMore ? (
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{t.common.historyPartial}</Text>
+              ) : null}
+              {fighter.historyUnavailable ? (
+                <ErrorStateView onRetry={refresh} />
+              ) : completedHistory.length === 0 ? (
                 <Card>
                   <StateNotice
                     icon="fighters"
@@ -231,9 +238,8 @@ export default function FighterProfileScreen() {
                     const isWin = item.result === 'W';
                     const isLoss = item.result === 'L';
                     const isDraw = item.result === 'D';
-                    const canOpenFight = Boolean(
-                      item.fightId && availableFightIds.has(item.fightId)
-                    );
+                    const fightId = item.fightId;
+                    const canOpenFight = Boolean(fightId);
 
                     const pillBg = isWin
                       ? colors.successSubtle
@@ -263,11 +269,11 @@ export default function FighterProfileScreen() {
                         showDivider={idx < completedHistory.length - 1}
                         dividerInset={spacing.lg + 34 + spacing.md}
                         onPress={
-                          canOpenFight && item.fightId
+                          fightId
                             ? () =>
                                 router.push({
                                   pathname: '/fight/[id]',
-                                  params: { id: item.fightId! },
+                                  params: { id: fightId },
                                 })
                             : undefined
                         }
@@ -315,9 +321,9 @@ export default function FighterProfileScreen() {
                                 ]}
                                 numberOfLines={2}
                               >
-                                {item.eventName} ·{' '}
+                                {item.eventName ? `${item.eventName} · ` : ''}
                                 {formatHistoryDate(item.dateIso, locale)}
-                                {item.methodDetail
+                                {item.method && item.methodDetail
                                   ? ` · ${item.methodDetail}`
                                   : ''}
                               </Text>
@@ -331,7 +337,7 @@ export default function FighterProfileScreen() {
                                 { color: colors.textPrimary },
                               ]}
                             >
-                              {t.methods[item.method]}
+                              {item.method ? t.methods[item.method] : item.methodDetail ?? '—'}
                             </Text>
                             <Text
                               style={[
@@ -340,7 +346,7 @@ export default function FighterProfileScreen() {
                                 { color: colors.textSecondary },
                               ]}
                             >
-                              R{item.round} · {item.time}
+                              {[item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · ') || '—'}
                             </Text>
                           </View>
 

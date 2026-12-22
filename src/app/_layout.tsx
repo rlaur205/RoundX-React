@@ -17,7 +17,6 @@ import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { LiveClockProvider } from '@/hooks/useLiveClock';
 import { SettingsProvider } from '@/hooks/useSettings';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
@@ -93,13 +92,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <SettingsProvider>
-          <LiveClockProvider>
-            <ThemeProvider>
-              <I18nProvider>
-                <RootNavigator />
-              </I18nProvider>
-            </ThemeProvider>
-          </LiveClockProvider>
+          <ThemeProvider>
+            <I18nProvider>
+              <RootNavigator />
+            </I18nProvider>
+          </ThemeProvider>
         </SettingsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

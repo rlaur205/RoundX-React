@@ -23,10 +23,9 @@ export const WinDistributionCard = React.memo(function WinDistributionCard({
   const { colors } = useTheme();
   const { t } = useI18n();
 
-  const hasWins = record.wins > 0;
-  const koPct = hasWins ? Math.round((record.koWins / record.wins) * 100) : 0;
-  const subPct = hasWins ? Math.round((record.subWins / record.wins) * 100) : 0;
-  const decPct = hasWins ? Math.max(0, 100 - koPct - subPct) : 0;
+  const percentage = (count: number | null) =>
+    count !== null && record.wins !== null && record.wins > 0
+      ? Math.round((count / record.wins) * 100) : null;
 
   const barOpacity = useSharedValue(0.3);
 
@@ -45,26 +44,26 @@ export const WinDistributionCard = React.memo(function WinDistributionCard({
       key: 'ko',
       label: t.fighters.koLabel,
       count: record.koWins,
-      pct: koPct,
+      pct: percentage(record.koWins),
       color: colors.redCorner,
     },
     {
       key: 'sub',
       label: t.fighters.subLabel,
       count: record.subWins,
-      pct: subPct,
+      pct: percentage(record.subWins),
       color: colors.blueCorner,
     },
     {
       key: 'dec',
       label: t.fighters.decLabel,
       count: record.decWins,
-      pct: decPct,
+      pct: percentage(record.decWins),
       color: colors.textSecondary,
     },
   ];
 
-  const nonZeroSegments = segments.filter((s) => s.count > 0);
+  const nonZeroSegments = segments.flatMap((s) => s.count !== null && s.count > 0 ? [{ ...s, count: s.count }] : []);
 
   return (
     <Card>
@@ -76,7 +75,7 @@ export const WinDistributionCard = React.memo(function WinDistributionCard({
             barAnimStyle,
           ]}
         >
-          {nonZeroSegments.map((seg) => (
+          {segments.every((item) => item.count !== null) && nonZeroSegments.map((seg) => (
             <View
               key={seg.key}
               style={{
@@ -108,7 +107,7 @@ export const WinDistributionCard = React.memo(function WinDistributionCard({
 
               <View style={styles.valueRow}>
                 <Text style={[styles.countNum, { color: colors.textPrimary }]}>
-                  {seg.count}
+                  {seg.count ?? '—'}
                 </Text>
                 <Text
                   style={[
@@ -117,7 +116,7 @@ export const WinDistributionCard = React.memo(function WinDistributionCard({
                     { color: colors.textSecondary },
                   ]}
                 >
-                  {seg.pct}%
+                  {seg.pct === null ? '—' : `${seg.pct}%`}
                 </Text>
               </View>
             </View>

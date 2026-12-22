@@ -14,7 +14,7 @@ import { formatRecord } from '@/utils/formatters';
 interface ChampionHeroCardProps {
   fighter: Fighter;
   divisionLabel: string;
-  titleDefenses: number;
+  titleDefenses?: number;
   onPress: () => void;
 }
 
@@ -73,7 +73,7 @@ export const ChampionHeroCard = React.memo(function ChampionHeroCard({
             style={[typography.caption, { color: colors.textSecondary }]}
             numberOfLines={1}
           >
-            {fighter.countryName[locale]} · {fighter.countryCode}
+            {[fighter.countryName[locale], fighter.countryCode].filter(Boolean).join(' · ') || '—'}
           </Text>
         </View>
       </View>
@@ -104,7 +104,7 @@ export const ChampionHeroCard = React.memo(function ChampionHeroCard({
                 { color: colors.gold },
               ]}
             >
-              {titleDefenses}
+              {titleDefenses ?? '—'}
             </Text>
           </View>
         </View>

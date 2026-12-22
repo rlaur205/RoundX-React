@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
 import { FightCardRow } from '@/components/fights/FightCardRow';
 import { LiveHeroCard } from '@/components/fights/LiveHeroCard';
 import { useTabBarInset } from '@/components/navigation/useTabBarInset';
@@ -11,8 +12,10 @@ import { GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
   DemoFooter,
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
+  StateNotice,
 } from '@/components/ui/StateView';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useHomeSnapshot } from '@/hooks/useMmaData';
@@ -32,7 +35,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const { locale, t } = useI18n();
   const { settings } = useSettings();
-  const { data, fighters, loading, error, refresh } = useHomeSnapshot();
+  const { data, fighters, loading, error, status, refresh, liveUnavailable } = useHomeSnapshot();
   const [refreshing, setRefreshing] = useState(false);
 
   const countdown = useCountdown(
@@ -48,7 +51,7 @@ export default function HomeScreen() {
 
   const featuredEvent = data?.featuredEvent ?? null;
   const featuredMainFight =
-    featuredEvent?.fights.find((f) => f.isMainEvent) ?? featuredEvent?.fights[0];
+    featuredEvent?.fights.find((f) => f.isMainEvent);
   const featuredRed = featuredMainFight
     ? fighters[featuredMainFight.redFighterId]
     : undefined;
@@ -58,7 +61,7 @@ export default function HomeScreen() {
 
   const nextEvent = data?.nextCountdownEvent ?? null;
   const nextMainFight =
-    nextEvent?.fights.find((f) => f.isMainEvent) ?? nextEvent?.fights[0];
+    nextEvent?.fights.find((f) => f.isMainEvent);
   const nextRed = nextMainFight ? fighters[nextMainFight.redFighterId] : undefined;
   const nextBlue = nextMainFight ? fighters[nextMainFight.blueFighterId] : undefined;
 
@@ -113,10 +116,11 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {loading && !data ? (
+      <DataNotice status={status} />
+        {loading && !data ? (
         <LoadingSkeletonList count={4} />
       ) : error ? (
-        <ErrorStateView onRetry={refresh} />
+        <ErrorStateView onRetry={refresh} issue={error} />
       ) : (
         <>
           {featuredEvent && featuredMainFight && featuredRed && featuredBlue ? (
@@ -138,6 +142,18 @@ export default function HomeScreen() {
                 })
               }
             />
+          ) : featuredEvent ? (
+            <FeaturedEventCard
+              event={featuredEvent}
+              onPress={() => router.push({ pathname: '/event/[id]', params: { id: featuredEvent.id } })}
+            />
+          ) : null}
+
+          {liveUnavailable ? (
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{t.common.liveUnavailable}</Text>
+          ) : null}
+          {!featuredEvent && !nextEvent && !recentResults.length && !otherLiveFights.length ? (
+            <StateNotice icon="events" title={t.events.noEvents} />
           ) : null}
 
           {nextEvent && !countdown.isExpired ? (
@@ -169,8 +185,8 @@ export default function HomeScreen() {
                       style={[typography.caption, { color: colors.textSecondary }]}
                       numberOfLines={1}
                     >
-                      {formatEventDate(nextEvent.dateIso, locale)} ·{' '}
-                      {formatEventTime(nextEvent.dateIso, locale)}
+                      {formatEventDate(nextEvent.dateIso, locale, nextEvent.eventTimeZone)} ·{' '}
+                      {formatEventTime(nextEvent.dateIso, locale, nextEvent.eventTimeZone)}
                     </Text>
                   </View>
 
@@ -222,7 +238,7 @@ export default function HomeScreen() {
 
           {otherLiveFights.length > 0 ? (
             <View style={styles.section}>
-              <SectionHeader title={t.home.liveNow} />
+              <SectionHeader title={t.common.liveDelayed} />
               <GroupedSection>
                 {otherLiveFights.map((fight, idx) => {
                   const red = fighters[fight.redFighterId];

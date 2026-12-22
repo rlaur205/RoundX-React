@@ -1,0 +1,480 @@
+import { evictDurableObject, reset, runInDurableObject } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import worker from "../src/index";
+import type { Fight, MmaEvent } from "../src/mma";
+import { event as decodeEvent } from "../src/providers/cito-decode";
+import { DAY, HOUR, MINUTE, Quota } from "../src/quota";
+import { cards, citoCard, officialPages } from "./card-fixtures";
+import { completedFight, fighter, mediaRankings, pastEvent, scheduledEvent, upstream } from "./fixtures";
+
+declare module "cloudflare:workers" {
+	// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+	interface ProvidedEnv extends Env {}
+}
+
+const request = (path: string, ip = "192.0.2.1") => exports.default.fetch(`https://roundx.test${path}`, {
+	headers: { "CF-Connecting-IP": ip },
+});
+
+const store = () => env.MMA_DATA.getByName("cito-ufc-v1");
+const outbound = new Map<string, () => Response | Promise<Response>>();
+const calls: string[] = [];
+const official = new Map<string, string>();
+const officialCalls: string[] = [];
+
+beforeEach(() => {
+	outbound.clear();
+	official.clear();
+	calls.length = 0;
+	officialCalls.length = 0;
+	vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+		const req = new Request(input, init);
+		const url = new URL(req.url);
+		if (url.origin === "https://www.ufcespanol.com" || url.origin === "https://www.ufc.com") {
+			expect(req.headers.has("x-api-key")).toBe(false);
+			expect(req.redirect).toBe("manual");
+			officialCalls.push(url.pathname);
+			const html = official.get(url.pathname);
+			return html ? new Response(html, { headers: { "content-type": "text/html" } }) : new Response(null, { status: 404 });
+		}
+		expect(url.origin).toBe("https://api.citoapi.com");
+		expect(req.headers.get("x-api-key")).toBe("fixture-key");
+		expect(req.method).toBe("GET");
+		expect(req.redirect).toBe("manual");
+		const path = url.pathname + url.search;
+		calls.push(path);
+		const reply = outbound.get(path);
+		if (!reply) throw new Error("Unexpected outbound request");
+		return reply();
+	});
+});
+
+afterEach(async () => {
+	await reset();
+	vi.unstubAllGlobals();
+	vi.restoreAllMocks();
+});
+
+const upcoming = "/api/v1/ufc/events/upcoming?includeBouts=true&limit=12";
+const recent = "/api/v1/ufc/events/recent?includeBouts=true&limit=5";
+const rankings = "/api/v1/ufc/rankings/media?limit=250";
+const live = "/api/v1/ufc/live";
+
+describe("Official UFC cards", () => {
+	it("restores missing photos from existing cached fighter data without refreshing Cito", async () => {
+		const fixture = cards[0];
+		const legacy = decodeEvent(citoCard(fixture));
+		const target = legacy.fights![0].redFighter!;
+		const photo = "https://photos.example/cached.png";
+		await runInDurableObject(store(), (_object, state) => {
+			const now = Date.now();
+			for (const [key, data] of [
+				["event:" + legacy.id, legacy],
+				["fighter:" + target.id, { ...target, photoUrl: photo }],
+			] as const) {
+				const value = { data, fetchedAt: now, freshUntil: now + DAY, staleUntil: now + 7 * DAY };
+				state.storage.sql.exec("INSERT INTO cache VALUES (?, ?, ?)", key, JSON.stringify({ value }), value.staleUntil);
+			}
+		});
+		for (const [path, html] of officialPages(fixture)) official.set(path, html);
+		const { data } = await (await request("/v1/events/" + legacy.id)).json<{ data: MmaEvent }>();
+		expect(data.fights?.find((fight) => fight.redFighter?.id === target.id)?.redFighter?.photoUrl).toBe(photo);
+		expect(calls).toEqual([]);
+	});
+
+	it.each(cards)("uses the official $slug positions, titles and start time", async (fixture) => {
+		const eventPath = "/v1/events/" + fixture.citoSlug;
+		const cito = citoCard(fixture);
+		const bouts = cito.bouts.map((bout) => ({
+			...bout,
+			fighters: bout.fighters.map((fighter) => ({
+				...fighter,
+				imageUrl: fixture.positioned ? "https://photos.example/" + fighter.fighterSlug : null,
+				profile: { headshotUrl: "https://photos.example/headshot/" + fighter.fighterSlug },
+			})),
+		}));
+		outbound.set("/api/v1/ufc/events/" + fixture.citoSlug, () => upstream({ ...cito, bouts }));
+		for (const [path, html] of officialPages(fixture)) official.set(path, html);
+		const [detail, card] = await Promise.all([request(eventPath), request(eventPath + "/card")]);
+		const { data } = await detail.json<{ data: MmaEvent }>();
+		expect(data).toMatchObject({
+			dateIso: new Date(Number(fixture.mainTime) * 1000).toISOString(),
+			eventTimeZone: "America/New_York",
+		});
+		const expected = fixture.sections.flatMap(({ bouts }, index) => bouts.map(([id, , , title], position) => ({
+			id: "bout-" + id,
+			order: (index + 1) * 1000 + position + 1,
+			segment: ["main", "prelims", "early_prelims"][index],
+			isMainEvent: index === 0 && position === 0,
+			isCoMainEvent: index === 0 && position === 1,
+			isTitleFight: Boolean(title),
+			redFighter: { photoUrl: "https://photos.example/" + (fixture.positioned ? "" : "headshot/") + "fighter-" + id + "-0" },
+		})));
+		expect(data.fights).toMatchObject(expected);
+		expect(await card.json()).toMatchObject({ data: expected });
+		if (fixture.status === "completed") {
+			expect(await (await request(eventPath + "/results")).json()).toMatchObject({ data: expected });
+		}
+		expect(calls).toEqual(["/api/v1/ufc/events/" + fixture.citoSlug]);
+		expect(officialCalls).toEqual(officialPages(fixture).map(([path]) => path));
+	});
+
+	it("corrects previously cached historical fights and shares official metadata with search after eviction", async () => {
+		const fixture = cards[0];
+		const cito = citoCard(fixture);
+		const legacy = decodeEvent(cito);
+		const key = "event:" + legacy.id;
+		legacy.eventTimeZone = undefined;
+		for (const bout of legacy.fights ?? []) {
+			delete bout.providerBoutId;
+			delete bout.isMainEvent;
+			delete bout.isCoMainEvent;
+			bout.segment = "main";
+			bout.isTitleFight = false;
+		}
+		await runInDurableObject(store(), (_object, state) => {
+			const fetchedAt = Date.now();
+			const value = { data: legacy, fetchedAt, freshUntil: fetchedAt + DAY, staleUntil: fetchedAt + 7 * DAY };
+			state.storage.sql.exec("INSERT INTO cache VALUES (?, ?, ?)", key, JSON.stringify({ value }), value.staleUntil);
+		});
+		for (const [path, html] of officialPages(fixture)) official.set(path, html);
+		expect(await (await request("/v1/events/" + legacy.id)).json()).toMatchObject({
+			data: {
+				dateIso: "2024-04-14T02:00:00.000Z",
+				fights: expect.arrayContaining([
+					expect.objectContaining({ id: "bout-11234", isMainEvent: true, isTitleFight: true }),
+					expect.objectContaining({ id: "bout-11190", segment: "early_prelims", isMainEvent: false }),
+				]),
+			},
+		});
+		expect(calls).toEqual([]);
+
+		await evictDurableObject(store());
+		official.clear();
+		const search = "/api/v1/ufc/search?q=ufc+300";
+		outbound.set(search, () => upstream({ events: [{ ...cito, bouts: null }] }));
+		expect(await (await request("/v1/events/search?q=UFC%20300")).json()).toMatchObject({
+			data: [{ id: legacy.id, dateIso: "2024-04-14T02:00:00.000Z", fights: null }],
+		});
+		expect((await request("/v1/events/" + legacy.id + "/results")).status).toBe(200);
+		expect(calls).toEqual([search]);
+		expect(officialCalls).toEqual(officialPages(fixture).map(([path]) => path));
+	});
+
+	it("leaves historical placeholders unclassified when the official card is unavailable", async () => {
+		const fixture = cards[0];
+		outbound.set("/api/v1/ufc/events/" + fixture.citoSlug, () => upstream(citoCard(fixture)));
+		const response = await request("/v1/events/" + fixture.citoSlug + "/card");
+		const { data } = await response.json<{ data: Fight[] }>();
+		expect(data).toHaveLength(13);
+		for (const entry of data) {
+			expect(entry).toMatchObject({ segment: null, order: null, isMainEvent: false, isCoMainEvent: false, isTitleFight: null });
+		}
+	});
+
+	it("does not promote the next fight or a conflicting Cito bout when the official main is missing", async () => {
+		const fixture = cards[2];
+		const raw = citoCard(fixture);
+		const missingMain = raw.bouts.shift()!;
+		raw.bouts.push({ ...missingMain, id: "rescheduled", dataId: "99", fighters: [] });
+		outbound.set("/api/v1/ufc/events/" + fixture.citoSlug, () => upstream(raw));
+		for (const [path, html] of officialPages(fixture)) official.set(path, html);
+		const { data } = await (await request("/v1/events/" + fixture.citoSlug + "/card")).json<{ data: Fight[] }>();
+		expect(data[0]).toMatchObject({ id: "bout-13208", isMainEvent: false, isCoMainEvent: true });
+		expect(data.some(({ isMainEvent }) => isMainEvent)).toBe(false);
+		expect(data.at(-1)).toMatchObject({ id: "rescheduled", segment: null, order: null });
+	});
+
+	it("opens the live window during official prelims even when Cito reports a different start", async () => {
+		const fixture = cards[2];
+		vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-12T21:45:00Z"));
+		const raw = { ...citoCard(fixture), status: "scheduled", startsAt: "2026-12-13T02:00:00Z" };
+		outbound.set(upcoming, () => upstream([raw]));
+		outbound.set(live, () => upstream({ events: [], liveBouts: [] }));
+		for (const [path, html] of officialPages(fixture)) official.set(path, html);
+		expect(await (await request("/v1/live")).json()).toMatchObject({ data: { state: "idle" } });
+		expect(await (await request("/v1/events?filter=upcoming")).json()).toMatchObject({
+			data: [{ prelimsDateIso: "2026-12-13T00:00:00.000Z", earlyPrelimsDateIso: "2026-12-12T22:00:00.000Z" }],
+		});
+		expect(calls).toEqual([upcoming, live]);
+	});
+});
+
+describe("RoundX Worker", () => {
+	it("uses available fighter photos in fight detail, rankings and profile responses", async () => {
+		const photo = "https://photos.example/luna.png";
+		const invalid = "https://";
+		outbound.set("/api/v1/ufc/bouts/13579", () => upstream({
+			...completedFight, event: pastEvent,
+			fighters: [
+				{ ...completedFight.fighters[0], imageUrl: invalid, profile: { headshotUrl: photo } },
+				completedFight.fighters[1],
+			],
+		}));
+		outbound.set(rankings, () => upstream([
+			{ ...mediaRankings[0], imageUrl: invalid, fighter: { imageUrl: photo } },
+		]));
+		outbound.set("/api/v1/ufc/fighters/luna-reyes", () => upstream({
+			...fighter, headshotUrl: invalid, imageUrl: photo,
+		}));
+		expect(await (await request("/v1/fights/13579")).json()).toMatchObject({
+			data: { fight: { redFighter: { photoUrl: photo }, blueFighter: { photoUrl: null } } },
+		});
+		expect(await (await request("/v1/rankings")).json()).toMatchObject({
+			data: [{ champion: { photoUrl: photo } }],
+		});
+		expect(await (await request("/v1/fighters/luna-reyes")).json()).toMatchObject({ data: { photoUrl: photo } });
+		expect(calls).toEqual(["/api/v1/ufc/bouts/13579", rankings, "/api/v1/ufc/fighters/luna-reyes"]);
+	});
+
+	it("validates routes and parameters before calling the provider", async () => {
+		for (const path of [
+			"/v1/events?filter=past&filter=upcoming", "/v1/fights/%2fadmin",
+			"/v1/events/upcoming", "/v1/fights/13579/rounds?round=0",
+			"/v1/rankings?division=bantam", "/v1/fighters?page=51",
+			"/v1/fighters/search?q=+", "/v1/live?endpoint=%2Fufc",
+		]) {
+			expect((await request(path)).status).toBe(400);
+		}
+		expect((await request("/v1/proxy")).status).toBe(404);
+		expect((await exports.default.fetch("https://roundx.test/health", { method: "POST" })).headers.get("Allow")).toBe("GET");
+		expect(await (await request("/health")).json()).toEqual({ status: "ok" });
+		expect(calls).toEqual([]);
+	});
+
+	it("returns 429 for an exhausted client limit without reaching Cito", async () => {
+		const response = await worker.fetch(new Request("https://roundx.test/v1/events"), {
+			...env,
+			API_RATE_LIMIT: { limit: async () => ({ success: false }) },
+		});
+		expect(response.status).toBe(429);
+		expect(response.headers.get("Retry-After")).toBe("60");
+		expect(calls).toEqual([]);
+	});
+
+	it("assembles home and reuses the bundled card for detail, card and results", async () => {
+		outbound.set(upcoming, () => upstream([scheduledEvent(Date.now() + DAY)]));
+		outbound.set(recent, () => upstream([{ ...pastEvent, bouts: [completedFight] }]));
+		const response = await request("/v1/home");
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({
+			data: {
+				nextCountdownEvent: { id: "ufc-901" }, featuredEvent: { id: "ufc-901" },
+				recentResults: [{ id: "13579" }], live: { state: "outside_event_window" },
+			},
+			meta: { recent: { stale: false }, upcoming: { stale: false } },
+		});
+		expect(await (await request("/v1/events/ufc-900")).json()).toMatchObject({ data: { id: "ufc-900" } });
+		expect(await (await request("/v1/events/ufc-900/card")).json()).toMatchObject({ data: [{ id: "13579" }] });
+		expect(await (await request("/v1/events/ufc-900/results")).json()).toMatchObject({
+			data: [{ result: { winnerCorner: "red", method: "SUB", round: 2 } }],
+		});
+		expect((await request("/v1/events?filter=all")).status).toBe(200);
+		expect(calls).toEqual([upcoming, recent]);
+	});
+
+	it("shares fight detail and round stats, preserving missing metrics and genuine zeros", async () => {
+		const path = "/api/v1/ufc/bouts/13579";
+		outbound.set(path, () => upstream({ ...completedFight, event: pastEvent }));
+		const [detail, rounds] = await Promise.all([
+			request("/v1/fights/13579"),
+			request("/v1/fights/13579/rounds?round=2", "192.0.2.2"),
+		]);
+		expect(await detail.json()).toMatchObject({
+			data: { fight: { liveTrackingId: "ufc-13579" }, event: { id: "ufc-900" } },
+		});
+		expect(await rounds.json()).toMatchObject({
+			data: [{
+				round: 2,
+				red: { sigStrikesLanded: 5, takedownsLanded: 0, controlTimeSeconds: 62, sigStrikesTarget: { leg: null } },
+				blue: { sigStrikesLanded: 0, takedownsLanded: null, controlTimeSeconds: null },
+			}],
+		});
+		expect(await (await request("/v1/fights/13579/rounds?round=1")).json()).toMatchObject({ data: [] });
+		expect(calls).toEqual([path]);
+	});
+
+	it("coalesces ranking filters, keeps ties and persists the cache after eviction", async () => {
+		outbound.set(rankings, () => upstream(mediaRankings));
+		const filtered = await request("/v1/rankings?division=women_flyweight");
+		expect(await filtered.json()).toMatchObject({
+			data: [{
+				champion: { id: "luna-reyes" }, gender: "women",
+				entries: [{ rank: 1, delta: -1 }, { rank: 1, delta: 1 }],
+			}],
+		});
+		await evictDurableObject(store());
+		expect((await request("/v1/rankings")).status).toBe(200);
+		expect(calls).toEqual([rankings]);
+	});
+
+	it("normalizes fighter profiles, reuses search variants and discloses history coverage", async () => {
+		outbound.set("/api/v1/ufc/fighters/luna-reyes", () => upstream(fighter));
+		outbound.set("/api/v1/ufc/fighters?active=true&page=1&limit=50", () => upstream([fighter], { nextPage: 2 }));
+		outbound.set("/api/v1/ufc/search?q=luna+reyes", () => upstream({ fighters: [fighter], events: [], bouts: [] }));
+		outbound.set("/api/v1/ufc/fighters/luna-reyes/career?limit=50", () => upstream({
+			fights: [{
+				date: "2026-12-12", opponent: { name: "María Sol" }, event: { name: "UFC 900" },
+				boutId: "13579", result: "W", method: "Submission", round: 2, titleFight: false,
+			}],
+		}, { hasMore: true, historyWindow: { days: 30 } }));
+
+		expect(await (await request("/v1/fighters/Luna-Reyes")).json()).toMatchObject({
+			data: {
+				heightCm: 165.1, stance: null, record: { draws: null, noContests: 0 },
+				winDistribution: { subWins: 4 }, careerStats: { strikingAccuracyPct: 52, strikingDefensePct: null },
+			},
+		});
+		expect(await (await request("/v1/fighters")).json()).toMatchObject({ data: { nextPage: 2 } });
+		expect(await (await request("/v1/fighters/search?q=%20LUNA%20%20Reyes&division=lightweight")).json()).toMatchObject({ data: [] });
+		expect(await (await request("/v1/fighters/search?q=luna+reyes")).json()).toMatchObject({ data: [{ id: "luna-reyes" }] });
+		expect(await (await request("/v1/fighters/luna-reyes/history")).json()).toMatchObject({
+			data: { fights: [{ fightId: "13579", result: "W" }], historyWindowDays: 30, hasMore: true },
+		});
+		expect(calls).toHaveLength(4);
+	});
+
+	it("refreshes one shared live feed inside the event window and marks stale data on failure", async () => {
+		const now = Date.now();
+		const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+		outbound.set(upcoming, () => upstream([scheduledEvent(now - MINUTE)]));
+		outbound.set(live, () => upstream({
+			events: [{ eventSlug: "ufc-901", status: "live" }],
+			liveBouts: [{ boutId: "ufc-13579", status: "live", currentRound: 2, currentTime: "2:15" }],
+		}, { lagSeconds: 60, recommendedPollSeconds: 10 }));
+
+		const snapshots = await Promise.all([request("/v1/live"), request("/v1/live", "192.0.2.2")]);
+		for (const response of snapshots) {
+			expect(await response.json()).toMatchObject({
+				data: { state: "tracking", providerLagSeconds: 60, liveFights: [{ clock: "2:15" }] },
+				meta: { stale: false },
+			});
+		}
+		clock.mockReturnValue(now + 7 * MINUTE);
+		outbound.set(live, () => new Response("provider detail", { status: 503 }));
+		const stale = await request("/v1/live");
+		expect(stale.status).toBe(200);
+		expect(await stale.json()).toMatchObject({ meta: { stale: true, fetchedAt: new Date(now).toISOString() } });
+		expect((await request("/v1/live")).status).toBe(200);
+		expect(calls).toEqual([upcoming, live, live]);
+	});
+
+	it("searches historical event metadata once and retrieves a completed card on demand", async () => {
+		const path = "/api/v1/ufc/search?q=ufc+300";
+		const detail = "/api/v1/ufc/events/ufc-300-pereira-vs-hill";
+		const historical = {
+			...pastEvent, slug: "ufc-300-pereira-vs-hill", title: "UFC 300",
+			startsAt: "2024-04-13T22:00:00Z",
+		};
+		outbound.set(path, () => upstream({
+			fighters: [], bouts: [],
+			events: [historical, historical, scheduledEvent(Date.now() + DAY)],
+		}));
+		outbound.set(detail, () => upstream({
+			...historical, bouts: [{ ...completedFight, roundStats: [] }],
+		}));
+
+		expect((await request("/v1/events/search?q=a")).status).toBe(400);
+		expect((await request("/v1/events/search?q=ufc&q=300")).status).toBe(400);
+		const [a, b] = await Promise.all([
+			request("/v1/events/search?q=UFC%20%20300"),
+			request("/v1/events/search?q=ufc+300", "192.0.2.2"),
+		]);
+		for (const response of [a, b]) {
+			expect(response.status).toBe(200);
+			expect(await response.json()).toMatchObject({ data: [{ id: historical.slug, fights: null }] });
+		}
+		await evictDurableObject(store());
+		expect((await request("/v1/events/search?q=ufc+300")).status).toBe(200);
+		expect(calls).toEqual([path]);
+		expect(await (await request("/v1/events/" + historical.slug)).json()).toMatchObject({
+			data: { fights: [{ result: { method: "SUB" }, roundStats: [] }] },
+		});
+		expect((await request("/v1/events/" + historical.slug + "/results")).status).toBe(200);
+		expect(calls).toEqual([path, detail]);
+	});
+
+	it("allows recent data when Cito denies deep history", async () => {
+		outbound.set("/api/v1/ufc/bouts/old-bout", () => Response.json({
+			success: false, error: { code: "HISTORICAL_ARCHIVE_CAP_EXCEEDED" },
+		}, { status: 429, headers: { "Retry-After": "3600" } }));
+		outbound.set(recent, () => upstream([{ ...pastEvent, bouts: [] }]));
+
+		expect(await (await request("/v1/fights/old-bout")).json()).toMatchObject({
+			error: { code: "coverage_unavailable" },
+		});
+		expect((await request("/v1/events?filter=past")).status).toBe(200);
+		expect(calls).toEqual(["/api/v1/ufc/bouts/old-bout", recent]);
+	});
+
+	it("caches misses and safely rejects malformed data and quota exhaustion", async () => {
+		const missing = "/api/v1/ufc/fighters/missing";
+		outbound.set(missing, () => Response.json({ error: { message: "internal URL" } }, { status: 404 }));
+		expect((await request("/v1/fighters/missing")).status).toBe(404);
+		expect((await request("/v1/fighters/missing")).status).toBe(404);
+		outbound.set(rankings, () => upstream({ upstreamDebug: "private" }));
+		const malformed = await request("/v1/rankings");
+		expect(malformed.status).toBe(502);
+		expect(await malformed.text()).not.toContain("private");
+
+		const resetAt = Math.floor((Date.now() + HOUR) / 1000);
+		outbound.set(upcoming, () => Response.json({
+			success: false, error: { code: "MONTHLY_LIMIT_REACHED", message: "private quota details" },
+		}, { status: 429, headers: { "Retry-After": "3600", "X-RateLimit-Monthly-Reset": String(resetAt) } }));
+		const limited = await request("/v1/events?filter=upcoming");
+		expect(limited.status).toBe(503);
+		expect(await limited.text()).not.toContain("private");
+		expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(3500);
+		await evictDurableObject(store());
+		expect((await request("/v1/events?filter=past")).status).toBe(503);
+		expect(calls).toEqual([missing, rankings, upcoming]);
+	});
+});
+
+describe("Quota accounting", () => {
+	it("reserves credits atomically, uses the key's reset date and preserves core capacity", async () => {
+		await runInDurableObject(store(), (_object, state) => {
+			const now = Date.now();
+			const quota = new Quota(state.storage.kv, 4);
+			quota.reserve("fight", now);
+			expect(() => quota.reserve("fighter", now)).toThrow("quota_limited");
+			quota.reserve("live", now);
+			quota.observe("live", {
+				periodEnd: now + DAY, creditsRemaining: 1, creditsUsed: 1, pauseUntil: null,
+			}, now);
+			quota.reserve("upcoming", now);
+			expect(() => quota.reserve("recent", now)).toThrow("quota_limited");
+			expect(() => quota.reserve("recent", now + DAY)).not.toThrow();
+		});
+	});
+
+	it("does not carry over previous spending when the key resets during a call", async () => {
+		await runInDurableObject(store(), (_object, state) => {
+			const now = Date.now();
+			const quota = new Quota(state.storage.kv, 3);
+			quota.reserve("upcoming", now);
+			quota.observe("upcoming", {
+				periodEnd: now + MINUTE, creditsRemaining: 2, creditsUsed: 1, pauseUntil: null,
+			}, now);
+			quota.reserve("recent", now + MINUTE - 1);
+			quota.observe("recent", {
+				periodEnd: now + DAY, creditsRemaining: 2, creditsUsed: 1, pauseUntil: null,
+			}, now + MINUTE);
+			quota.reserve("upcoming", now + 2 * MINUTE);
+			expect(() => quota.reserve("rankings", now + 2 * MINUTE)).not.toThrow();
+		});
+	});
+
+	it("enforces the total and minute limits when quota headers are absent", async () => {
+		await runInDurableObject(store(), (_object, state) => {
+			const now = Date.now();
+			const quota = new Quota(state.storage.kv, 11);
+			for (let i = 0; i < 10; i++) quota.reserve("upcoming", now);
+			expect(() => quota.reserve("recent", now)).toThrow("quota_limited");
+			quota.reserve("recent", now + MINUTE);
+			expect(() => quota.reserve("rankings", now + 2 * MINUTE)).toThrow("quota_limited");
+		});
+	});
+});

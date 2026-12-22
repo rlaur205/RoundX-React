@@ -7,13 +7,13 @@ Multiplatform MMA & UFC live scores, event cards, fight statistics, rankings, an
 1. Install dependencies
 
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. Start the app
 
    ```bash
-   npx expo start
+   pnpm start
    ```
 
 In the output, you'll find options to open the app in a
@@ -25,21 +25,20 @@ In the output, you'll find options to open the app in a
 
 You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-## Get a fresh project
+## MMA data
 
-When you're ready, run:
+Set `EXPO_PUBLIC_ROUNDX_API_URL` to the HTTPS origin of the RoundX Worker. The checked-in `.env` points to production. To override it for local development, set the value in `.env.local` and restart Expo. The mobile app uses the public API and carries no provider credentials. [Worker contract](backend/README.md)
 
-```bash
-npm run reset-project
+For mock data during development, set `EXPO_PUBLIC_ROUNDX_MOCK_DATA=1` in `.env.local`. Release builds use the HTTP provider. Cached copies are marked when refresh fails. Live labels and clock samples appear only while a feed snapshot is current. The app refreshes the live feed from the visible screen while active and inside the event window.
+
+```sh
+pnpm test
+pnpm exec tsc --noEmit
+pnpm run lint
+pnpm exec expo export --platform android --platform ios
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The export generates the production Hermes bundles for both targets. Signed native builds use the linked EAS project and platform identifiers. [Expo Build setup](https://docs.expo.dev/build/setup/)
 
 ## Learn more
 

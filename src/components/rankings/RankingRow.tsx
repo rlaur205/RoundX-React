@@ -30,7 +30,7 @@ export const RankingRow = React.memo(function RankingRow({
 
   const isTop1 = entry.rank === 1;
   const isTop3 = entry.rank <= 3;
-  const deltaUp = entry.delta > 0;
+  const deltaUp = entry.delta !== null && entry.delta > 0;
   const deltaColor = deltaUp ? colors.success : colors.danger;
 
   return (
@@ -106,14 +106,14 @@ export const RankingRow = React.memo(function RankingRow({
               numberOfLines={1}
             >
               {isP4p
-                ? `${t.divisions[fighter.division]} · ${formatRecord(fighter.record)}`
-                : `${fighter.countryName[locale]} · ${formatRecord(fighter.record)}`}
+                ? `${fighter.division ? t.divisions[fighter.division] : '—'} · ${formatRecord(fighter.record)}`
+                : `${fighter.countryName[locale] ?? '—'} · ${formatRecord(fighter.record)}`}
             </Text>
           </View>
         </View>
 
         <View style={styles.rightCol}>
-          {entry.delta !== 0 ? (
+          {entry.delta !== null && entry.delta !== 0 ? (
             <View
               style={[
                 styles.deltaPill,

@@ -50,15 +50,14 @@ export const FightCardRow = React.memo(function FightCardRow({
     >
       <View style={styles.metaRow}>
         <Text style={[typography.micro, { color: colors.textMuted }]}>
-          {t.divisions[fight.division]}
+          {(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')}
         </Text>
-        {fight.isTitleFight ? (
-          <StatusBadge label={t.common.titleFight} variant="gold" />
-        ) : fight.isMainEvent ? (
+        {fight.isMainEvent || fight.isCoMainEvent ? (
           <Text style={[typography.micro, { color: colors.accent }]}>
-            {t.common.mainEvent}
+            {fight.isMainEvent ? t.common.mainEvent : t.common.coMainEvent}
           </Text>
         ) : null}
+        {fight.isTitleFight ? <StatusBadge label={t.common.titleFight} variant="gold" /> : null}
       </View>
 
       <View style={styles.bodyRow}>
@@ -142,7 +141,7 @@ export const FightCardRow = React.memo(function FightCardRow({
               <View style={styles.liveInline}>
                 <LivePulseDot size={6} />
                 <Text style={[typography.micro, { color: colors.accent }]}>
-                  R{fight.currentRound ?? 1}
+                  {t.common.liveDelayed}{fight.currentRound == null ? '' : ` · R${fight.currentRound}`}
                 </Text>
               </View>
               <Text style={[styles.statusDigits, { color: colors.textPrimary }]}>
@@ -155,10 +154,10 @@ export const FightCardRow = React.memo(function FightCardRow({
                 style={[typography.micro, { color: colors.textSecondary }]}
                 numberOfLines={1}
               >
-                {fight.result.method}
+                {fight.result.method ?? fight.result.methodLabel ?? '—'}
               </Text>
               <Text style={[styles.statusDigits, { color: colors.textPrimary }]}>
-                R{fight.result.round}
+                {fight.result.round == null ? '—' : `R${fight.result.round}`}
               </Text>
               <Text
                 style={[
@@ -167,19 +166,19 @@ export const FightCardRow = React.memo(function FightCardRow({
                   { color: colors.textMuted },
                 ]}
               >
-                {fight.result.time}
+                {fight.result.time ?? '—'}
               </Text>
             </>
           ) : (
             <>
               <Text style={[styles.statusDigits, { color: colors.textPrimary }]}>
-                {fight.scheduledRounds}R
+                {fight.scheduledRounds == null ? '—' : `${fight.scheduledRounds}R`}
               </Text>
               <Text
                 style={[typography.micro, { color: colors.textMuted }]}
                 numberOfLines={1}
               >
-                {t.common.upcoming}
+                {fight.status === 'upcoming' ? t.common.upcoming : fight.status === 'cancelled' ? t.common.cancelled : fight.status === 'completed' ? t.common.final : '—'}
               </Text>
             </>
           )}

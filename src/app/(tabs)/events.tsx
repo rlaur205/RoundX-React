@@ -1,24 +1,26 @@
 import { router } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventCard } from '@/components/events/EventCard';
 import { EventsSegmentControl } from '@/components/events/EventsSegmentControl';
 import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
 import { useTabBarInset } from '@/components/navigation/useTabBarInset';
+import { AppIcon } from '@/components/ui/AppIcon';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
   DemoFooter,
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
 } from '@/components/ui/StateView';
-import { useEventsList } from '@/hooks/useMmaData';
+import { useEventsList, useHistoricalEventSearch } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { spacing, typography } from '@/theme/tokens';
+import { radii, spacing, typography } from '@/theme/tokens';
 import type { MmaEvent } from '@/types/mma';
 import { formatMonthYear, getMonthKey } from '@/utils/formatters';
 
@@ -34,8 +36,10 @@ export default function EventsScreen() {
   const { colors } = useTheme();
   const { locale, t } = useI18n();
   const [segmentIndex, setSegmentIndex] = useState(0);
+  const [term, setTerm] = useState('');
+  const search = useHistoricalEventSearch(segmentIndex === 1 ? term : '');
   const filter = segmentIndex === 0 ? 'upcoming' : 'past';
-  const { data, fighters, loading, error, refresh } = useEventsList(filter);
+  const { data, fighters, loading, error, status, refresh } = useEventsList(filter);
   const [refreshing, setRefreshing] = useState(false);
 
   const handleRefresh = useCallback(async () => {
@@ -58,12 +62,12 @@ export default function EventsScreen() {
     const byKey = new Map<string, MonthGroup>();
 
     for (const event of remainingEvents) {
-      const key = getMonthKey(event.dateIso);
+      const key = getMonthKey(event.dateIso, event.eventTimeZone);
       let group = byKey.get(key);
       if (!group) {
         group = {
           key,
-          label: formatMonthYear(event.dateIso, locale),
+          label: event.dateIso ? formatMonthYear(event.dateIso, locale, event.eventTimeZone) : t.common.timeUnknown,
           events: [],
         };
         byKey.set(key, group);
@@ -73,10 +77,10 @@ export default function EventsScreen() {
     }
 
     return groups;
-  }, [remainingEvents, locale]);
+  }, [remainingEvents, locale, t.common.timeUnknown]);
 
   const featuredMainFight = featuredEvent
-    ? featuredEvent.fights.find((f) => f.isMainEvent) ?? featuredEvent.fights[0]
+    ? featuredEvent.fights.find((f) => f.isMainEvent)
     : undefined;
   const featuredRed = featuredMainFight
     ? fighters[featuredMainFight.redFighterId]
@@ -117,6 +121,28 @@ export default function EventsScreen() {
           onChangeIndex={setSegmentIndex}
           accessibilityLabel={t.events.title}
         />
+        {segmentIndex === 1 ? (
+          <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <AppIcon name="search" size={16} color={colors.textMuted} />
+            <TextInput
+              accessibilityLabel={t.events.historicalSearch}
+              placeholder={t.events.historicalSearch}
+              placeholderTextColor={colors.textMuted}
+              autoCorrect={false}
+              returnKeyType="search"
+              maxLength={60}
+              value={term}
+              onChangeText={setTerm}
+              style={[typography.body, styles.searchInput, { color: colors.textPrimary }]}
+            />
+            {term ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t.events.clearSearch}
+                hitSlop={8} onPress={() => setTerm('')}>
+                <AppIcon name="close" size={16} color={colors.textSecondary} />
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
       <ScrollView
@@ -132,12 +158,38 @@ export default function EventsScreen() {
             tintColor={colors.accent}
           />
         }
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {search.hasQuery ? (
+          <View style={styles.section}>
+            <SectionHeader title={t.events.historicalResults} />
+            <DataNotice status={search.status} />
+            {!search.enabled ? (
+              <Text style={[typography.caption, { color: colors.textMuted }]}>{t.events.historicalHint}</Text>
+            ) : search.loading && !search.data ? (
+              <LoadingSkeletonList count={2} />
+            ) : search.error ? (
+              <ErrorStateView onRetry={search.refresh} issue={search.error} />
+            ) : !search.data?.length ? (
+              <StateNotice icon="events" title={t.events.historicalEmpty} />
+            ) : (
+              <GroupedSection>
+                {search.data.map((item, idx, results) => (
+                  <EventCard key={item.id} event={item} fighters={search.fighters}
+                    showDivider={idx < results.length - 1}
+                    onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.id } })}
+                  />
+                ))}
+              </GroupedSection>
+            )}
+          </View>
+        ) : null}
+        <DataNotice status={status} />
         {loading && !data ? (
           <LoadingSkeletonList count={4} />
         ) : error ? (
-          <ErrorStateView onRetry={refresh} />
+          <ErrorStateView onRetry={refresh} issue={error} />
         ) : eventsList.length === 0 ? (
           <StateNotice icon="events" title={t.events.noEvents} />
         ) : (
@@ -224,6 +276,16 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xs,
     gap: spacing.xl,
   },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.control,
+    borderWidth: StyleSheet.hairlineWidth,
+    minHeight: 44,
+  },
+  searchInput: { flex: 1, paddingVertical: spacing.sm },
   section: {
     gap: spacing.md,
   },

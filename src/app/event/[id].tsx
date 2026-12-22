@@ -10,6 +10,7 @@ import { StatusBadge } from '@/components/ui/Badge';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
@@ -21,26 +22,26 @@ import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import type { CardSegment } from '@/types/mma';
 import { formatEventDate, formatEventTime } from '@/utils/formatters';
 
-const SEGMENTS: CardSegment[] = ['main', 'prelims', 'early_prelims'];
+const SEGMENTS: (CardSegment | null)[] = ['main', 'prelims', 'early_prelims', null];
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { locale, t } = useI18n();
-  const { data: event, fighters, loading, error, refresh } = useEventDetail(
+  const { data: event, fighters, loading, error, status, refresh } = useEventDetail(
     id ?? ''
   );
 
-  const segmentTime = (segment: CardSegment): string | undefined => {
+  const segmentTime = (segment: CardSegment | null): string | undefined => {
     if (!event) return undefined;
-    if (segment === 'main') return event.dateIso;
+    if (segment === 'main') return event.dateIso ?? undefined;
     if (segment === 'prelims') return event.prelimsDateIso;
-    return event.earlyPrelimsDateIso;
+    return segment === 'early_prelims' ? event.earlyPrelimsDateIso : undefined;
   };
 
   const mainFight = event
-    ? event.fights.find((f) => f.isMainEvent) ?? event.fights[0]
+    ? event.fights.find((f) => f.isMainEvent)
     : undefined;
   const mainRed = mainFight ? fighters[mainFight.redFighterId] : undefined;
   const mainBlue = mainFight ? fighters[mainFight.blueFighterId] : undefined;
@@ -60,10 +61,11 @@ export default function EventDetailScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <DataNotice status={status} />
         {loading && !event ? (
           <LoadingSkeletonList count={5} />
         ) : error ? (
-          <ErrorStateView onRetry={refresh} />
+          <ErrorStateView onRetry={refresh} issue={error} />
         ) : !event ? (
           <StateNotice icon="events" title={t.common.emptyTitle} />
         ) : (
@@ -75,17 +77,19 @@ export default function EventDetailScreen() {
                     {event.promotion}
                   </Text>
                   <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    · {event.fights.length} {t.events.boutsCount}
+                    {event.cardAvailable !== false ? `· ${event.fights.length} ${t.events.boutsCount}` : ''}
                   </Text>
                 </View>
 
                 {event.status === 'live' ? (
-                  <StatusBadge label={t.common.live} variant="live" showDot />
+                  <StatusBadge label={t.common.liveDelayed} variant="live" showDot />
                 ) : event.status === 'completed' ? (
                   <StatusBadge label={t.common.final} variant="final" />
-                ) : (
+                ) : event.status === 'upcoming' ? (
                   <StatusBadge label={t.common.upcoming} variant="upcoming" />
-                )}
+                ) : event.status === 'cancelled' ? (
+                  <StatusBadge label={t.common.cancelled} variant="final" />
+                ) : null}
               </View>
 
               <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
@@ -116,15 +120,16 @@ export default function EventDetailScreen() {
                       { color: colors.textSecondary },
                     ]}
                   >
-                    {formatEventDate(event.dateIso, locale)} ·{' '}
-                    {formatEventTime(event.dateIso, locale)} ({t.common.localTime})
+                    {event.dateIso
+                      ? `${formatEventDate(event.dateIso, locale, event.eventTimeZone)} · ${formatEventTime(event.dateIso, locale, event.eventTimeZone)}${event.eventTimeZone ? '' : ` (${t.common.localTime})`}`
+                      : t.common.timeUnknown}
                   </Text>
                 </View>
 
                 <View style={styles.metaRow}>
                   <AppIcon name="location" size={14} color={colors.textMuted} />
                   <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                    {event.venue}, {event.city} ({event.countryCode})
+                    {[event.venue, event.city, event.countryName ?? event.countryCode].filter(Boolean).join(', ') || '—'}
                   </Text>
                 </View>
               </View>
@@ -140,11 +145,15 @@ export default function EventDetailScreen() {
                   onPress={() =>
                     router.push({
                       pathname: '/fight/[id]',
-                      params: { id: mainFight.id },
+                      params: { id: mainFight.id, eventId: event.id },
                     })
                   }
                 />
               </View>
+            ) : null}
+
+            {event.cardAvailable === false || !event.fights.length ? (
+              <StateNotice icon="events" title={t.common.unavailable} />
             ) : null}
 
             {SEGMENTS.map((segment) => {
@@ -152,14 +161,13 @@ export default function EventDetailScreen() {
                 .filter(
                   (f) => f.segment === segment && f.id !== mainFight?.id
                 )
-                .sort((a, b) => a.order - b.order);
+                .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
 
               if (bouts.length === 0) return null;
 
               const timeIso = segmentTime(segment);
-              const label = timeIso
-                ? `${t.events.segments[segment]} · ${formatEventTime(timeIso, locale)}`
-                : t.events.segments[segment];
+              const section = segment ? t.events.segments[segment] : t.common.viewCard;
+              const label = timeIso ? `${section} · ${formatEventTime(timeIso, locale, event.eventTimeZone)}` : section;
 
               return (
                 <View key={segment} style={styles.section}>
@@ -179,7 +187,7 @@ export default function EventDetailScreen() {
                           onPress={() =>
                             router.push({
                               pathname: '/fight/[id]',
-                              params: { id: fight.id },
+                              params: { id: fight.id, eventId: event.id },
                             })
                           }
                         />

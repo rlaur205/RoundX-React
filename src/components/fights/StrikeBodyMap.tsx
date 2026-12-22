@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { StrikeTargets } from '@/types/mma';
-import { formatPct } from '@/utils/formatters';
+import { formatPct, formatValue, sumKnown } from '@/utils/formatters';
 
 interface StrikeBodyMapProps {
   redTargets: StrikeTargets;
@@ -34,12 +34,12 @@ function getCornerRamp(
 }
 
 function getZoneFill(
-  count: number,
+  count: number | null,
   maxCount: number,
   ramp: IntensityRamp,
   emptyFill: string
 ): string {
-  if (count <= 0 || maxCount <= 0) return emptyFill;
+  if (count === null || count <= 0 || maxCount <= 0) return emptyFill;
   const ratio = count / maxCount;
   if (ratio <= 0.34) return ramp[0];
   if (ratio <= 0.68) return ramp[1];
@@ -115,18 +115,18 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
     () =>
       Math.max(
         1,
-        redTargets.head,
-        redTargets.body,
-        redTargets.leg,
-        blueTargets.head,
-        blueTargets.body,
-        blueTargets.leg
+        redTargets.head ?? 0,
+        redTargets.body ?? 0,
+        redTargets.leg ?? 0,
+        blueTargets.head ?? 0,
+        blueTargets.body ?? 0,
+        blueTargets.leg ?? 0
       ),
     [redTargets, blueTargets]
   );
 
-  const redTotal = redTargets.head + redTargets.body + redTargets.leg;
-  const blueTotal = blueTargets.head + blueTargets.body + blueTargets.leg;
+  const redTotal = sumKnown(Object.values(redTargets));
+  const blueTotal = sumKnown(Object.values(blueTargets));
 
   const emptyFill = isDark ? '#242424' : '#E5E5E5';
   const armFill = isDark ? '#1D1D1D' : '#ECECEC';
@@ -147,8 +147,8 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
     { key: 'leg', label: t.fight.leg },
   ];
 
-  const redA11y = `${redName}: ${t.fight.head} ${redTargets.head}, ${t.fight.body} ${redTargets.body}, ${t.fight.leg} ${redTargets.leg}`;
-  const blueA11y = `${blueName}: ${t.fight.head} ${blueTargets.head}, ${t.fight.body} ${blueTargets.body}, ${t.fight.leg} ${blueTargets.leg}`;
+  const redA11y = `${redName}: ${t.fight.head} ${formatValue(redTargets.head)}, ${t.fight.body} ${formatValue(redTargets.body)}, ${t.fight.leg} ${formatValue(redTargets.leg)}`;
+  const blueA11y = `${blueName}: ${t.fight.head} ${formatValue(blueTargets.head)}, ${t.fight.body} ${formatValue(blueTargets.body)}, ${t.fight.leg} ${formatValue(blueTargets.leg)}`;
 
   return (
     <View style={styles.container}>
@@ -177,8 +177,8 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
             const blueVal = blueTargets[zone.key];
             const redPct = formatPct(redVal, redTotal);
             const bluePct = formatPct(blueVal, blueTotal);
-            const redLead = redVal > blueVal;
-            const blueLead = blueVal > redVal;
+            const redLead = redVal !== null && blueVal !== null && redVal > blueVal;
+            const blueLead = redVal !== null && blueVal !== null && blueVal > redVal;
 
             return (
               <View
@@ -198,7 +198,7 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
                       { color: redLead ? colors.redCorner : colors.textPrimary },
                     ]}
                   >
-                    {redVal}
+                    {formatValue(redVal)}
                   </Text>
                   <Text
                     style={[
@@ -207,7 +207,7 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
                       { color: colors.textSecondary },
                     ]}
                   >
-                    {redPct}%
+                    {formatValue(redPct, '%')}
                   </Text>
                 </View>
 
@@ -228,7 +228,7 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
                       { color: blueLead ? colors.blueCorner : colors.textPrimary },
                     ]}
                   >
-                    {blueVal}
+                    {formatValue(blueVal)}
                   </Text>
                   <Text
                     style={[
@@ -237,7 +237,7 @@ export const StrikeBodyMap = React.memo(function StrikeBodyMap({
                       { color: colors.textSecondary },
                     ]}
                   >
-                    {bluePct}%
+                    {formatValue(bluePct, '%')}
                   </Text>
                 </View>
               </View>

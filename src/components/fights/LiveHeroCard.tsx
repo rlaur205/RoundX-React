@@ -13,6 +13,7 @@ import type { Fight, Fighter, MmaEvent } from '@/types/mma';
 import {
   formatClock,
   formatPct,
+  formatValue,
   formatRecord,
   sumRoundStats,
 } from '@/utils/formatters';
@@ -46,11 +47,11 @@ export function LiveHeroCard({
   const totals =
     mainFight.roundStats.length > 0 ? sumRoundStats(mainFight.roundStats) : null;
 
-  const redSig = totals?.red.sigStrikesLanded ?? 0;
-  const redAtt = totals?.red.sigStrikesAttempted ?? 0;
-  const blueSig = totals?.blue.sigStrikesLanded ?? 0;
-  const blueAtt = totals?.blue.sigStrikesAttempted ?? 0;
-  const totalSig = Math.max(1, redSig + blueSig);
+  const redSig = totals?.red.sigStrikesLanded ?? null;
+  const redAtt = totals?.red.sigStrikesAttempted ?? null;
+  const blueSig = totals?.blue.sigStrikesLanded ?? null;
+  const blueAtt = totals?.blue.sigStrikesAttempted ?? null;
+  const totalSig = redSig !== null && blueSig !== null ? Math.max(1, redSig + blueSig) : 1;
 
   return (
     <Card onPress={onPressFight} noPadding>
@@ -67,7 +68,7 @@ export function LiveHeroCard({
               style={[typography.caption, { color: colors.textSecondary, flexShrink: 1 }]}
               numberOfLines={1}
             >
-              {t.divisions[mainFight.division]}
+              {(mainFight.division ? t.divisions[mainFight.division] : mainFight.weightClass ?? '—')}
             </Text>
             {mainFight.isTitleFight ? (
               <View style={[styles.titleTag, { backgroundColor: colors.goldSurface }]}>
@@ -82,10 +83,10 @@ export function LiveHeroCard({
             <View style={[styles.livePill, { backgroundColor: colors.accent }]}>
               <LivePulseDot size={6} color={colors.accentText} />
               <Text style={[typography.micro, { color: colors.accentText }]}>
-                {t.common.live}
+                {t.common.liveDelayed}
               </Text>
             </View>
-          ) : (
+          ) : mainFight.status !== 'unknown' ? (
             <View
               style={[styles.upcomingPill, { backgroundColor: colors.surfaceElevated }]}
             >
@@ -93,10 +94,11 @@ export function LiveHeroCard({
                 style={[typography.micro, { color: colors.textSecondary }]}
                 numberOfLines={1}
               >
-                {t.common.upcoming}
+                {mainFight.status === 'completed' ? t.common.final
+                  : mainFight.status === 'cancelled' ? t.common.cancelled : t.common.upcoming}
               </Text>
             </View>
-          )}
+          ) : null}
         </View>
 
         <View style={styles.stageRow}>
@@ -136,13 +138,13 @@ export function LiveHeroCard({
             {isLive ? (
               <>
                 <Text style={[styles.roundTag, { color: colors.accent }]}>
-                  R{mainFight.currentRound ?? 1}
+                  {mainFight.currentRound == null ? '—' : `R${mainFight.currentRound}`}
                 </Text>
                 <Text style={[styles.clockBig, { color: colors.textPrimary }]}>
                   {formatClock(liveClock)}
                 </Text>
                 <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  / {mainFight.scheduledRounds}R
+                  / {mainFight.scheduledRounds == null ? '—' : `${mainFight.scheduledRounds}R`}
                 </Text>
               </>
             ) : (
@@ -151,7 +153,7 @@ export function LiveHeroCard({
                   {t.common.vs}
                 </Text>
                 <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  {mainFight.scheduledRounds} {t.common.rounds}
+                  {mainFight.scheduledRounds ?? '—'} {t.common.rounds}
                 </Text>
               </>
             )}
@@ -195,7 +197,7 @@ export function LiveHeroCard({
             <View style={styles.strikesHeader}>
               <View style={styles.strikeSideLeft}>
                 <Text style={[styles.strikeNum, { color: colors.redCorner }]}>
-                  {redSig}
+                  {formatValue(redSig)}
                 </Text>
                 <Text
                   style={[
@@ -204,7 +206,7 @@ export function LiveHeroCard({
                     { color: colors.textMuted },
                   ]}
                 >
-                  {formatPct(redSig, redAtt)}%
+                  {formatValue(formatPct(redSig, redAtt), '%')}
                 </Text>
               </View>
 
@@ -220,14 +222,15 @@ export function LiveHeroCard({
                     { color: colors.textMuted },
                   ]}
                 >
-                  {formatPct(blueSig, blueAtt)}%
+                  {formatValue(formatPct(blueSig, blueAtt), '%')}
                 </Text>
                 <Text style={[styles.strikeNum, { color: colors.blueCorner }]}>
-                  {blueSig}
+                  {formatValue(blueSig)}
                 </Text>
               </View>
             </View>
 
+            {redSig !== null && blueSig !== null ? (
             <View style={[styles.dualTrack, { backgroundColor: colors.surfaceRecessed }]}>
               <View
                 style={[
@@ -248,6 +251,7 @@ export function LiveHeroCard({
                 ]}
               />
             </View>
+            ) : null}
           </View>
         ) : null}
 

@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/Card';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
@@ -35,16 +36,24 @@ import {
   formatFighterFullName,
   formatPct,
   formatRecord,
+  formatValue,
+  missingRoundStats,
   sumRoundStats,
 } from '@/utils/formatters';
 
+function comparison(landed: number | null, attempted: number | null, ofWord: string) {
+  if (landed === null || attempted === null) return undefined;
+  const pct = formatPct(landed, attempted);
+  return `${landed} ${ofWord} ${attempted}${pct === null ? '' : ` · ${pct}%`}`;
+}
+
 export default function FightDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, eventId } = useLocalSearchParams<{ id: string; eventId?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const { locale, t } = useI18n();
-  const { data, fighters, loading, error, refresh } = useFightDetail(id ?? '');
+  const { data, fighters, loading, error, status, refresh } = useFightDetail(id ?? '', eventId);
   const [selectedRound, setSelectedRound] = useState<number | 'all'>('all');
 
   const fight = data?.fight;
@@ -95,7 +104,7 @@ export default function FightDetailScreen() {
     if (!found) {
       return summaryTotals;
     }
-    return { red: found.red, blue: found.blue };
+    return { red: found.red ?? missingRoundStats, blue: found.blue ?? missingRoundStats };
   }, [rounds, effectiveRound, summaryTotals]);
 
   const redWon = fight?.result?.winnerCorner === 'red';
@@ -119,10 +128,10 @@ export default function FightDetailScreen() {
 
   const tapeRows = useMemo(() => {
     if (!redFighter || !blueFighter) return [];
-    const redHeightAdv = redFighter.heightCm > blueFighter.heightCm;
-    const blueHeightAdv = blueFighter.heightCm > redFighter.heightCm;
-    const redReachAdv = redFighter.reachCm > blueFighter.reachCm;
-    const blueReachAdv = blueFighter.reachCm > redFighter.reachCm;
+    const redHeightAdv = redFighter.heightCm !== null && blueFighter.heightCm !== null && redFighter.heightCm > blueFighter.heightCm;
+    const blueHeightAdv = blueFighter.heightCm !== null && redFighter.heightCm !== null && blueFighter.heightCm > redFighter.heightCm;
+    const redReachAdv = redFighter.reachCm !== null && blueFighter.reachCm !== null && redFighter.reachCm > blueFighter.reachCm;
+    const blueReachAdv = blueFighter.reachCm !== null && redFighter.reachCm !== null && blueFighter.reachCm > redFighter.reachCm;
 
     return [
       {
@@ -134,29 +143,29 @@ export default function FightDetailScreen() {
       },
       {
         label: t.fight.age,
-        red: `${redFighter.age}`,
-        blue: `${blueFighter.age}`,
+        red: formatValue(redFighter.age),
+        blue: formatValue(blueFighter.age),
         redAdv: false,
         blueAdv: false,
       },
       {
         label: t.fight.height,
-        red: `${redFighter.heightCm} cm (${formatCmToFeetInches(redFighter.heightCm)})`,
-        blue: `${blueFighter.heightCm} cm (${formatCmToFeetInches(blueFighter.heightCm)})`,
+        red: redFighter.heightCm === null ? '—' : `${redFighter.heightCm} cm (${formatCmToFeetInches(redFighter.heightCm)})`,
+        blue: blueFighter.heightCm === null ? '—' : `${blueFighter.heightCm} cm (${formatCmToFeetInches(blueFighter.heightCm)})`,
         redAdv: redHeightAdv,
         blueAdv: blueHeightAdv,
       },
       {
         label: t.fight.reach,
-        red: `${redFighter.reachCm} cm`,
-        blue: `${blueFighter.reachCm} cm`,
+        red: formatValue(redFighter.reachCm, ' cm'),
+        blue: formatValue(blueFighter.reachCm, ' cm'),
         redAdv: redReachAdv,
         blueAdv: blueReachAdv,
       },
       {
         label: t.fight.stance,
-        red: redFighter.stance,
-        blue: blueFighter.stance,
+        red: redFighter.stance ?? '—',
+        blue: blueFighter.stance ?? '—',
         redAdv: false,
         blueAdv: false,
       },
@@ -179,10 +188,11 @@ export default function FightDetailScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {loading ? (
+        <DataNotice status={status} />
+        {loading && !data ? (
           <LoadingSkeletonList count={4} />
         ) : error ? (
-          <ErrorStateView onRetry={refresh} />
+          <ErrorStateView onRetry={refresh} issue={error} />
         ) : !fight || !redFighter || !blueFighter ? (
           <StateNotice icon="bolt" title={t.common.emptyTitle} />
         ) : (
@@ -208,7 +218,7 @@ export default function FightDetailScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      {t.divisions[fight.division]} · {fight.scheduledRounds}{' '}
+                      {(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')} · {formatValue(fight.scheduledRounds)}{' '}
                       {t.common.rounds}
                     </Text>
                     {fight.isTitleFight ? (
@@ -233,19 +243,22 @@ export default function FightDetailScreen() {
                           { color: colors.accent },
                         ]}
                       >
-                        {t.common.live}
+                        {t.common.liveDelayed}
                       </Text>
                     </View>
                   ) : fight.status === 'completed' ? (
                     <StatusBadge label={t.common.final} variant="final" />
-                  ) : (
+                  ) : fight.status === 'upcoming' ? (
                     <StatusBadge label={t.common.upcoming} variant="upcoming" />
-                  )}
+                  ) : fight.status === 'cancelled' ? (
+                    <StatusBadge label={t.common.cancelled} variant="final" />
+                  ) : null}
                 </View>
 
                 <View style={styles.matchupStage}>
                   {/* Red Corner Fighter */}
                   <Pressable
+                    disabled={!redFighter.id}
                     onPress={() =>
                       router.push({
                         pathname: '/fighter/[id]',
@@ -345,7 +358,7 @@ export default function FightDetailScreen() {
                             { color: colors.accent },
                           ]}
                         >
-                          R{fight.currentRound}/{fight.scheduledRounds}
+                          {fight.currentRound == null ? '—' : `R${fight.currentRound}`}{fight.scheduledRounds == null ? '' : `/${fight.scheduledRounds}`}
                         </Text>
                         <Text
                           style={[
@@ -372,7 +385,7 @@ export default function FightDetailScreen() {
                             { color: colors.textSecondary },
                           ]}
                         >
-                          R{fight.result.round}
+                          {fight.result.round == null ? '—' : `R${fight.result.round}`}
                         </Text>
                         <Text
                           style={[
@@ -380,7 +393,7 @@ export default function FightDetailScreen() {
                             { color: colors.textPrimary },
                           ]}
                         >
-                          {fight.result.time}
+                          {fight.result.time ?? '—'}
                         </Text>
                       </View>
                     ) : (
@@ -397,7 +410,7 @@ export default function FightDetailScreen() {
                             { color: colors.textMuted },
                           ]}
                         >
-                          {fight.scheduledRounds}R
+                          {fight.scheduledRounds == null ? '—' : `${fight.scheduledRounds}R`}
                         </Text>
                       </View>
                     )}
@@ -405,6 +418,7 @@ export default function FightDetailScreen() {
 
                   {/* Blue Corner Fighter */}
                   <Pressable
+                    disabled={!blueFighter.id}
                     onPress={() =>
                       router.push({
                         pathname: '/fighter/[id]',
@@ -522,7 +536,7 @@ export default function FightDetailScreen() {
                           { color: colors.textSecondary },
                         ]}
                       >
-                        R{fight.result.round} · {fight.result.time}
+                        {fight.result.round == null ? '—' : `R${fight.result.round}`} · {fight.result.time ?? '—'}
                       </Text>
                     </View>
 
@@ -536,8 +550,8 @@ export default function FightDetailScreen() {
                         ? formatFighterFullName(redFighter)
                         : blueWon
                           ? formatFighterFullName(blueFighter)
-                          : t.methods[fight.result.method]}{' '}
-                      · {t.methods[fight.result.method]}
+                          : (fight.result.method ? t.methods[fight.result.method] : fight.result.methodLabel ?? '—')}{' '}
+                      · {(fight.result.method ? t.methods[fight.result.method] : fight.result.methodLabel ?? '—')}
                     </Text>
 
                     <Text
@@ -551,6 +565,13 @@ export default function FightDetailScreen() {
                   </View>
                 </View>
               </Card>
+            ) : null}
+
+            {fight.status === 'completed' && !rounds?.length ? (
+              <View style={styles.section}>
+                <SectionHeader title={t.fight.statsTitle} />
+                <StateNotice icon="bolt" title={t.events.noPublishedStats} />
+              </View>
             ) : null}
 
             {/* Summary Strip + Comparative Stats + Body Map */}
@@ -584,8 +605,8 @@ export default function FightDetailScreen() {
                         label={t.fight.sigStrikes}
                         redVal={summaryTotals.red.sigStrikesLanded}
                         blueVal={summaryTotals.blue.sigStrikesLanded}
-                        redText={`${summaryTotals.red.sigStrikesLanded}`}
-                        blueText={`${summaryTotals.blue.sigStrikesLanded}`}
+                        redText={formatValue(summaryTotals.red.sigStrikesLanded)}
+                        blueText={formatValue(summaryTotals.blue.sigStrikesLanded)}
                       />
                       <View
                         style={[
@@ -597,8 +618,8 @@ export default function FightDetailScreen() {
                         label={t.fight.takedowns}
                         redVal={summaryTotals.red.takedownsLanded}
                         blueVal={summaryTotals.blue.takedownsLanded}
-                        redText={`${summaryTotals.red.takedownsLanded}`}
-                        blueText={`${summaryTotals.blue.takedownsLanded}`}
+                        redText={formatValue(summaryTotals.red.takedownsLanded)}
+                        blueText={formatValue(summaryTotals.blue.takedownsLanded)}
                       />
                       <View
                         style={[
@@ -646,7 +667,7 @@ export default function FightDetailScreen() {
                   </View>
 
                   <RoundSelector
-                    roundCount={rounds.length}
+                    roundNumbers={rounds.map((round) => round.round)}
                     selectedRound={effectiveRound}
                     onSelect={setSelectedRound}
                   />
@@ -658,46 +679,46 @@ export default function FightDetailScreen() {
                           label={t.fight.sigStrikes}
                           redValue={activeStats.red.sigStrikesLanded}
                           blueValue={activeStats.blue.sigStrikesLanded}
-                          redDisplay={`${activeStats.red.sigStrikesLanded}`}
-                          blueDisplay={`${activeStats.blue.sigStrikesLanded}`}
-                          redSub={`${activeStats.red.sigStrikesLanded} ${t.fight.ofWord} ${activeStats.red.sigStrikesAttempted} · ${formatPct(activeStats.red.sigStrikesLanded, activeStats.red.sigStrikesAttempted)}%`}
-                          blueSub={`${activeStats.blue.sigStrikesLanded} ${t.fight.ofWord} ${activeStats.blue.sigStrikesAttempted} · ${formatPct(activeStats.blue.sigStrikesLanded, activeStats.blue.sigStrikesAttempted)}%`}
+                          redDisplay={formatValue(activeStats.red.sigStrikesLanded)}
+                          blueDisplay={formatValue(activeStats.blue.sigStrikesLanded)}
+                          redSub={comparison(activeStats.red.sigStrikesLanded, activeStats.red.sigStrikesAttempted, t.fight.ofWord)}
+                          blueSub={comparison(activeStats.blue.sigStrikesLanded, activeStats.blue.sigStrikesAttempted, t.fight.ofWord)}
                         />
 
                         <StatComparisonBar
                           label={t.fight.totalStrikes}
                           redValue={activeStats.red.totalStrikesLanded}
                           blueValue={activeStats.blue.totalStrikesLanded}
-                          redDisplay={`${activeStats.red.totalStrikesLanded}`}
-                          blueDisplay={`${activeStats.blue.totalStrikesLanded}`}
-                          redSub={`${activeStats.red.totalStrikesLanded} ${t.fight.ofWord} ${activeStats.red.totalStrikesAttempted} · ${formatPct(activeStats.red.totalStrikesLanded, activeStats.red.totalStrikesAttempted)}%`}
-                          blueSub={`${activeStats.blue.totalStrikesLanded} ${t.fight.ofWord} ${activeStats.blue.totalStrikesAttempted} · ${formatPct(activeStats.blue.totalStrikesLanded, activeStats.blue.totalStrikesAttempted)}%`}
+                          redDisplay={formatValue(activeStats.red.totalStrikesLanded)}
+                          blueDisplay={formatValue(activeStats.blue.totalStrikesLanded)}
+                          redSub={comparison(activeStats.red.totalStrikesLanded, activeStats.red.totalStrikesAttempted, t.fight.ofWord)}
+                          blueSub={comparison(activeStats.blue.totalStrikesLanded, activeStats.blue.totalStrikesAttempted, t.fight.ofWord)}
                         />
 
                         <StatComparisonBar
                           label={t.fight.takedowns}
                           redValue={activeStats.red.takedownsLanded}
                           blueValue={activeStats.blue.takedownsLanded}
-                          redDisplay={`${activeStats.red.takedownsLanded}`}
-                          blueDisplay={`${activeStats.blue.takedownsLanded}`}
-                          redSub={`${activeStats.red.takedownsLanded} ${t.fight.ofWord} ${activeStats.red.takedownsAttempted} · ${formatPct(activeStats.red.takedownsLanded, activeStats.red.takedownsAttempted)}%`}
-                          blueSub={`${activeStats.blue.takedownsLanded} ${t.fight.ofWord} ${activeStats.blue.takedownsAttempted} · ${formatPct(activeStats.blue.takedownsLanded, activeStats.blue.takedownsAttempted)}%`}
+                          redDisplay={formatValue(activeStats.red.takedownsLanded)}
+                          blueDisplay={formatValue(activeStats.blue.takedownsLanded)}
+                          redSub={comparison(activeStats.red.takedownsLanded, activeStats.red.takedownsAttempted, t.fight.ofWord)}
+                          blueSub={comparison(activeStats.blue.takedownsLanded, activeStats.blue.takedownsAttempted, t.fight.ofWord)}
                         />
 
                         <StatComparisonBar
                           label={t.fight.knockdowns}
                           redValue={activeStats.red.knockdowns}
                           blueValue={activeStats.blue.knockdowns}
-                          redDisplay={`${activeStats.red.knockdowns}`}
-                          blueDisplay={`${activeStats.blue.knockdowns}`}
+                          redDisplay={formatValue(activeStats.red.knockdowns)}
+                          blueDisplay={formatValue(activeStats.blue.knockdowns)}
                         />
 
                         <StatComparisonBar
                           label={t.fight.subAttempts}
                           redValue={activeStats.red.subAttempts}
                           blueValue={activeStats.blue.subAttempts}
-                          redDisplay={`${activeStats.red.subAttempts}`}
-                          blueDisplay={`${activeStats.blue.subAttempts}`}
+                          redDisplay={formatValue(activeStats.red.subAttempts)}
+                          blueDisplay={formatValue(activeStats.blue.subAttempts)}
                         />
 
                         <StatComparisonBar
@@ -830,8 +851,8 @@ export default function FightDetailScreen() {
 
 interface SummaryMetricProps {
   label: string;
-  redVal: number;
-  blueVal: number;
+  redVal: number | null;
+  blueVal: number | null;
   redText: string;
   blueText: string;
 }
@@ -844,8 +865,8 @@ function SummaryMetric({
   blueText,
 }: SummaryMetricProps) {
   const { colors } = useTheme();
-  const redLead = redVal > blueVal;
-  const blueLead = blueVal > redVal;
+  const redLead = redVal !== null && blueVal !== null && redVal > blueVal;
+  const blueLead = redVal !== null && blueVal !== null && blueVal > redVal;
 
   return (
     <View style={styles.summaryItem}>

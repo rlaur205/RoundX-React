@@ -17,7 +17,7 @@ class MockMmaProvider implements MmaDataProvider {
   async getHomeSnapshot(): Promise<HomeSnapshot> {
     const liveEvent = MOCK_EVENTS.find((e) => e.status === 'live') ?? null;
     const upcomingEvents = MOCK_EVENTS.filter((e) => e.status === 'upcoming').sort(
-      (a, b) => new Date(a.dateIso).getTime() - new Date(b.dateIso).getTime()
+      (a, b) => Date.parse(a.dateIso ?? '') - Date.parse(b.dateIso ?? '')
     );
     const featuredEvent = liveEvent ?? upcomingEvents[0] ?? MOCK_EVENTS[0] ?? null;
     const nextCountdownEvent = upcomingEvents[0] ?? null;
@@ -38,8 +38,8 @@ class MockMmaProvider implements MmaDataProvider {
     const sorted = [...MOCK_EVENTS].sort((a, b) => {
       if (a.status === 'live' && b.status !== 'live') return -1;
       if (b.status === 'live' && a.status !== 'live') return 1;
-      const timeA = new Date(a.dateIso).getTime();
-      const timeB = new Date(b.dateIso).getTime();
+      const timeA = Date.parse(a.dateIso ?? '');
+      const timeB = Date.parse(b.dateIso ?? '');
       return filter === 'past' ? timeB - timeA : timeA - timeB;
     });
 
@@ -50,6 +50,11 @@ class MockMmaProvider implements MmaDataProvider {
       return sorted.filter((e) => e.status === 'completed');
     }
     return sorted;
+  }
+
+  async searchEvents(query: string) {
+    return MOCK_EVENTS.filter((event) =>
+      event.status === 'completed' && event.name.toLowerCase().includes(query));
   }
 
   async getEventById(eventId: string): Promise<MmaEvent | null> {

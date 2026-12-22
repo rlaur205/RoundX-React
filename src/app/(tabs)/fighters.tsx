@@ -30,6 +30,7 @@ import { Card } from '@/components/ui/Card';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import {
   DemoFooter,
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
@@ -83,7 +84,7 @@ export default function FightersScreen() {
     ? selectedDivision
     : 'all';
 
-  const { data, loading, error, refresh } = useFighterSearch(
+  const { data, loading, error, status, refresh, page, browsing, nextPage, setPage } = useFighterSearch(
     query,
     effectiveDivision
   );
@@ -138,6 +139,7 @@ export default function FightersScreen() {
           ? data.filter((f) => f.gender === 'women')
           : data;
 
+    if (query.trim()) return byGender;
     return [...byGender].sort((a, b) => {
       if (a.isChampion && !b.isChampion) return -1;
       if (!a.isChampion && b.isChampion) return 1;
@@ -146,7 +148,7 @@ export default function FightersScreen() {
       if (rankA !== rankB) return rankA - rankB;
       return a.lastName.localeCompare(b.lastName);
     });
-  }, [data, genderIdx]);
+  }, [data, genderIdx, query]);
 
   const countLabel =
     filteredFighters.length === 1
@@ -192,6 +194,7 @@ export default function FightersScreen() {
           />
           <TextInput
             value={query}
+            maxLength={60}
             onChangeText={setQuery}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
@@ -261,10 +264,11 @@ export default function FightersScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={[styles.animatedWrap, listAnimatedStyle]}>
-          {loading && !data ? (
+          <DataNotice status={status} />
+        {loading && !data ? (
             <LoadingSkeletonList count={5} />
           ) : error ? (
-            <ErrorStateView onRetry={refresh} />
+            <ErrorStateView onRetry={refresh} issue={error} />
           ) : filteredFighters.length === 0 ? (
             <Card>
               <StateNotice
@@ -291,6 +295,20 @@ export default function FightersScreen() {
             </GroupedSection>
           )}
 
+          {browsing && data && (page > 1 || nextPage !== null) ? (
+            <View style={styles.pageActions}>
+              {page > 1 ? (
+                <Card onPress={() => setPage(page - 1)}>
+                  <Text style={[typography.caption, { color: colors.accent }]}>{t.common.loadPrevious}</Text>
+                </Card>
+              ) : null}
+              {nextPage !== null ? (
+                <Card onPress={() => setPage(nextPage)}>
+                  <Text style={[typography.caption, { color: colors.accent }]}>{t.common.loadNext}</Text>
+                </Card>
+              ) : null}
+            </View>
+          ) : null}
           <DemoFooter />
         </Animated.View>
       </ScrollView>
@@ -299,6 +317,8 @@ export default function FightersScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageActions: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
+
   screen: {
     flex: 1,
   },

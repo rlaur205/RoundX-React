@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useSettings } from '@/hooks/useSettings';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
@@ -22,8 +21,8 @@ export function FighterAvatar({
   variant = 'circle',
 }: FighterAvatarProps) {
   const { colors } = useTheme();
-  const { settings } = useSettings();
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string>();
+  const photoUrl = fighter.photoUrl;
 
   const ringColor =
     corner === 'red'
@@ -34,8 +33,7 @@ export function FighterAvatar({
           ? colors.gold
           : colors.borderStrong;
 
-  const showRemoteImage =
-    Boolean(fighter.photoUrl) && !settings.dataSaver && !imageFailed;
+  const showRemoteImage = photoUrl && photoUrl !== failedPhotoUrl;
 
   if (variant === 'portrait') {
     const portraitWidth = size;
@@ -53,15 +51,16 @@ export function FighterAvatar({
           },
         ]}
       >
-        {showRemoteImage && fighter.photoUrl ? (
+        {showRemoteImage ? (
           <Image
-            source={{ uri: fighter.photoUrl }}
+            key={photoUrl}
+            source={{ uri: photoUrl }}
             style={styles.portraitImage}
             contentFit="cover"
             contentPosition="top"
             cachePolicy="memory-disk"
             transition={180}
-            onError={() => setImageFailed(true)}
+            onError={() => setFailedPhotoUrl(photoUrl)}
           />
         ) : (
           <View style={styles.portraitFallback}>
@@ -100,11 +99,12 @@ export function FighterAvatar({
     backgroundColor: colors.surfaceElevated,
   };
 
-  if (showRemoteImage && fighter.photoUrl) {
+  if (showRemoteImage) {
     return (
       <View style={[styles.wrapper, containerStyle]}>
         <Image
-          source={{ uri: fighter.photoUrl }}
+          key={photoUrl}
+          source={{ uri: photoUrl }}
           style={{
             width: size - 3,
             height: size - 3,
@@ -114,7 +114,7 @@ export function FighterAvatar({
           contentPosition="top"
           cachePolicy="memory-disk"
           transition={180}
-          onError={() => setImageFailed(true)}
+          onError={() => setFailedPhotoUrl(photoUrl)}
         />
       </View>
     );

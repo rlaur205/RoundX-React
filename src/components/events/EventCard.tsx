@@ -27,16 +27,17 @@ export const EventCard = React.memo(function EventCard({
   const { colors } = useTheme();
   const { locale, t } = useI18n();
 
-  const date = new Date(event.dateIso);
-  const weekday = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
+  const date = event.dateIso ? new Date(event.dateIso) : null;
+  const weekday = date ? new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     weekday: 'short',
+    timeZone: event.eventTimeZone,
   })
     .format(date)
     .replace('.', '')
-    .toUpperCase();
-  const day = String(date.getDate()).padStart(2, '0');
+    .toUpperCase() : '';
+  const day = date ? new Intl.DateTimeFormat('en-US', { day: '2-digit', timeZone: event.eventTimeZone }).format(date) : '—';
 
-  const mainFight = event.fights.find((f) => f.isMainEvent) ?? event.fights[0];
+  const mainFight = event.fights.find((f) => f.isMainEvent);
   const red = mainFight ? fighters[mainFight.redFighterId] : undefined;
   const blue = mainFight ? fighters[mainFight.blueFighterId] : undefined;
 
@@ -85,13 +86,13 @@ export const EventCard = React.memo(function EventCard({
               <View style={styles.liveTag}>
                 <LivePulseDot size={6} />
                 <Text style={[typography.micro, { color: colors.accent }]}>
-                  {t.common.live}
+                  {t.common.liveDelayed}
                 </Text>
               </View>
             ) : isCompleted ? (
               <Text style={[typography.micro, { color: colors.textMuted }]}>
                 {mainFight?.result
-                  ? `${mainFight.result.method} · R${mainFight.result.round}`
+                  ? `${mainFight.result.method ?? mainFight.result.methodLabel ?? t.common.final}${mainFight.result.round == null ? '' : ` · R${mainFight.result.round}`}`
                   : t.common.final}
               </Text>
             ) : (
@@ -102,7 +103,7 @@ export const EventCard = React.memo(function EventCard({
                   { color: colors.textSecondary },
                 ]}
               >
-                {formatEventTime(event.dateIso, locale)}
+                {event.status === 'cancelled' ? t.common.cancelled : formatEventTime(event.dateIso, locale, event.eventTimeZone)}
               </Text>
             )}
           </View>

@@ -10,7 +10,7 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
-import { formatClock, formatRecord, sumRoundStats } from '@/utils/formatters';
+import { formatClock, formatRecord, formatValue, sumRoundStats } from '@/utils/formatters';
 
 interface EventMainBoutCardProps {
   fight: Fight;
@@ -42,8 +42,8 @@ export function EventMainBoutCard({
       : null;
 
   const liveSigSummary = liveTotals
-    ? `${t.fight.sigStrikes}: ${liveTotals.red.sigStrikesLanded} – ${liveTotals.blue.sigStrikesLanded}`
-    : `${fight.scheduledRounds} ${t.common.rounds} · ${t.divisions[fight.division]}`;
+    ? `${t.fight.sigStrikes}: ${formatValue(liveTotals.red.sigStrikesLanded)} – ${formatValue(liveTotals.blue.sigStrikesLanded)}`
+    : `${formatValue(fight.scheduledRounds)} ${t.common.rounds} · ${(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')}`;
 
   return (
     <Card onPress={onPress} noPadding>
@@ -54,7 +54,7 @@ export function EventMainBoutCard({
         <View style={styles.topRow}>
           <View style={styles.metaLeft}>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              {t.divisions[fight.division]} · {fight.scheduledRounds} {t.common.rounds}
+              {(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')} · {fight.scheduledRounds ?? '—'} {t.common.rounds}
             </Text>
             {fight.isTitleFight ? (
               <StatusBadge label={t.common.titleFight} variant="gold" />
@@ -65,14 +65,16 @@ export function EventMainBoutCard({
             <View style={[styles.livePill, { backgroundColor: colors.accent }]}>
               <LivePulseDot size={6} color={colors.accentText} />
               <Text style={[typography.micro, { color: colors.accentText }]}>
-                {t.common.live}
+                {t.common.liveDelayed}
               </Text>
             </View>
           ) : fight.status === 'completed' ? (
             <StatusBadge label={t.common.final} variant="final" />
-          ) : (
+          ) : fight.status === 'upcoming' ? (
             <StatusBadge label={t.common.upcoming} variant="upcoming" />
-          )}
+          ) : fight.status === 'cancelled' ? (
+            <StatusBadge label={t.common.cancelled} variant="final" />
+          ) : null}
         </View>
 
         <View style={styles.stageRow}>
@@ -119,7 +121,7 @@ export function EventMainBoutCard({
             {isLive ? (
               <>
                 <Text style={[styles.roundTag, { color: colors.accent }]}>
-                  R{fight.currentRound ?? 1}
+                  {fight.currentRound == null ? '—' : `R${fight.currentRound}`}
                 </Text>
                 <Text style={[styles.clockBig, { color: colors.textPrimary }]}>
                   {formatClock(liveClock)}
@@ -128,10 +130,10 @@ export function EventMainBoutCard({
             ) : fight.result ? (
               <>
                 <Text style={[typography.micro, { color: colors.textSecondary }]}>
-                  {fight.result.method}
+                  {fight.result.method ?? fight.result.methodLabel ?? '—'}
                 </Text>
                 <Text style={[styles.clockBig, { color: colors.textPrimary }]}>
-                  R{fight.result.round}
+                  {fight.result.round == null ? '—' : `R${fight.result.round}`}
                 </Text>
                 <Text
                   style={[
@@ -149,7 +151,7 @@ export function EventMainBoutCard({
                   {t.common.vs}
                 </Text>
                 <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  {fight.scheduledRounds}R
+                  {fight.scheduledRounds == null ? '—' : `${formatValue(fight.scheduledRounds)}R`}
                 </Text>
               </>
             )}
@@ -201,7 +203,7 @@ export function EventMainBoutCard({
             numberOfLines={1}
           >
             {fight.result
-              ? `${t.methods[fight.result.method]} · ${fight.result.methodDetail[locale]}`
+              ? `${(fight.result.method ? t.methods[fight.result.method] : fight.result.methodLabel ?? '—')} · ${fight.result.methodDetail[locale]}`
               : liveSigSummary}
           </Text>
 

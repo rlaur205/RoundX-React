@@ -1,6 +1,8 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useMockMmaData } from '@/services/apiConfig';
+import type { DataIssue, DataStatus } from '@/services/mmaProvider';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radii, spacing, typography } from '@/theme/tokens';
@@ -90,22 +92,34 @@ export function StateNotice({
   );
 }
 
-export function ErrorStateView({ onRetry }: { onRetry: () => void }) {
+export function ErrorStateView({ onRetry, issue }: { onRetry: () => void; issue?: DataIssue | null }) {
   const { t } = useI18n();
   return (
     <StateNotice
       icon="error"
-      title={t.common.errorTitle}
-      description={t.common.errorDescription}
+      title={issue === 'network' ? t.common.offline : t.common.errorTitle}
+      description={issue === 'network' ? undefined : t.common.errorDescription}
       actionLabel={t.common.retry}
       onAction={onRetry}
     />
   );
 }
 
+export function DataNotice({ status }: { status: DataStatus }) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  if (!status.stale) return null;
+  return (
+    <Text accessibilityRole="text" style={[typography.caption, { color: colors.warning }]}>
+      {status.issue === 'network' ? t.common.offlineCache : t.common.staleData}
+    </Text>
+  );
+}
+
 export function DemoFooter() {
   const { colors } = useTheme();
   const { t } = useI18n();
+  if (!useMockMmaData) return null;
 
   return (
     <View style={styles.demoFooter}>

@@ -23,6 +23,7 @@ import { GroupedSection } from '@/components/ui/GroupedSection';
 import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
   DemoFooter,
+  DataNotice,
   ErrorStateView,
   LoadingSkeletonList,
   StateNotice,
@@ -68,7 +69,7 @@ export default function RankingsScreen() {
   const isP4p =
     activeDivision === 'p4p_men' || activeDivision === 'p4p_women';
 
-  const { data, fighters, loading, error, refresh } =
+  const { data, fighters, loading, error, status, refresh } =
     useRankingsData(activeDivision);
 
   const handleRefresh = useCallback(async () => {
@@ -193,10 +194,11 @@ export default function RankingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={[styles.animatedWrap, transitionStyle]}>
-          {loading && !data ? (
+          <DataNotice status={status} />
+        {loading && !data ? (
             <LoadingSkeletonList count={4} />
           ) : error ? (
-            <ErrorStateView onRetry={refresh} />
+            <ErrorStateView onRetry={refresh} issue={error} />
           ) : !rankingBlock ? (
             <StateNotice icon="trophy" title={t.common.emptyTitle} />
           ) : (
@@ -208,7 +210,7 @@ export default function RankingsScreen() {
                     <ChampionHeroCard
                       fighter={champion}
                       divisionLabel={t.divisions[rankingBlock.division]}
-                      titleDefenses={rankingBlock.titleDefenses ?? 0}
+                      titleDefenses={rankingBlock.titleDefenses}
                       onPress={() =>
                         router.push({
                           pathname: '/fighter/[id]',

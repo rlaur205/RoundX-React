@@ -7,4 +7,8 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'example/**'],
   },
+  {
+    files: ['backend/**/*.ts', 'backend/**/*.mts'],
+    settings: { 'import/core-modules': ['cloudflare:workers', 'cloudflare:test'] },
+  },
 ]);

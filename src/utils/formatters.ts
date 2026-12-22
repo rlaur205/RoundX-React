@@ -2,120 +2,137 @@ import type { SupportedLocale } from '@/i18n/translations';
 import type { Fighter, FighterRecord, FighterRoundStats, RoundBreakdown } from '@/types/mma';
 
 export function formatRecord(record: FighterRecord): string {
-  return `${record.wins}-${record.losses}-${record.draws}`;
+  return [record.wins, record.losses, record.draws].map((value) => formatValue(value)).join('-');
 }
 
 export function formatFighterFullName(fighter: Fighter): string {
-  return `${fighter.firstName} ${fighter.lastName}`;
+  return fighter.name ?? [fighter.firstName, fighter.lastName].filter(Boolean).join(' ');
 }
 
 export function formatFighterShortName(fighter: Fighter): string {
-  return `${fighter.firstName.charAt(0)}. ${fighter.lastName}`;
+  return fighter.firstName && fighter.lastName ? `${fighter.firstName.charAt(0)}. ${fighter.lastName}` : formatFighterFullName(fighter);
 }
 
 export function formatInitials(fighter: Fighter): string {
   return `${fighter.firstName.charAt(0)}${fighter.lastName.charAt(0)}`.toUpperCase();
 }
 
-export function formatClock(totalSeconds: number): string {
+export function formatValue(value: number | string | null | undefined, suffix = ''): string {
+  return value == null ? '—' : String(value) + suffix;
+}
+
+export function formatClock(totalSeconds: number | null | undefined): string {
+  if (totalSeconds == null) return '—';
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-export function formatPct(landed: number, attempted: number): number {
-  if (attempted <= 0) return 0;
+export function formatPct(landed: number | null, attempted: number | null): number | null {
+  if (landed === null || attempted === null || attempted <= 0) return null;
   return Math.round((landed / attempted) * 100);
 }
 
-export function formatEventDate(dateIso: string, locale: SupportedLocale): string {
-  const date = new Date(dateIso);
+export function formatEventDate(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || !Number.isFinite(date.getTime())) return '—';
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
+    timeZone,
   }).format(date);
 }
 
-export function formatEventTime(dateIso: string, locale: SupportedLocale): string {
-  const date = new Date(dateIso);
+export function formatEventTime(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || !Number.isFinite(date.getTime())) return '—';
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
+    timeZoneName: timeZone ? 'short' : undefined,
   }).format(date);
 }
 
-export function formatHistoryDate(dateIso: string, locale: SupportedLocale): string {
-  const date = new Date(dateIso);
+export function formatHistoryDate(dateIso: string | null, locale: SupportedLocale): string {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || !Number.isFinite(date.getTime())) return '—';
+  const dateOnly = dateIso?.length === 10;
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     month: 'short',
     year: 'numeric',
+    timeZone: dateOnly ? 'UTC' : undefined,
   }).format(date);
 }
 
-export function getMonthKey(dateIso: string): string {
-  const date = new Date(dateIso);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
+export function getMonthKey(dateIso: string | null, timeZone?: string): string {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || !Number.isFinite(date.getTime())) return '—';
+  const parts = new Intl.DateTimeFormat('en-US', { month: '2-digit', year: 'numeric', timeZone }).formatToParts(date);
+  const year = parts.find(({ type }) => type === 'year')?.value;
+  const month = parts.find(({ type }) => type === 'month')?.value;
   return `${year}-${month}`;
 }
 
-export function formatMonthYear(dateIso: string, locale: SupportedLocale): string {
-  const date = new Date(dateIso);
+export function formatMonthYear(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+  const date = dateIso ? new Date(dateIso) : null;
+  if (!date || !Number.isFinite(date.getTime())) return '—';
   const raw = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
     month: 'long',
     year: 'numeric',
+    timeZone,
   }).format(date);
   return raw.charAt(0).toUpperCase() + raw.slice(1);
 }
 
-export function formatCmToFeetInches(cm: number): string {
+export function formatCmToFeetInches(cm: number | null): string {
+  if (cm === null) return '—';
   const totalInches = Math.round(cm / 2.54);
   const feet = Math.floor(totalInches / 12);
   const inches = totalInches % 12;
   return `${feet}'${inches}"`;
 }
 
+export function sumKnown(values: readonly (number | null | undefined)[]): number | null {
+  let total = 0;
+  if (!values.length) return null;
+  for (const value of values) {
+    if (value == null) return null;
+    total += value;
+  }
+  return total;
+}
+
+export const missingRoundStats: FighterRoundStats = {
+  totalStrikesLanded: null, totalStrikesAttempted: null, sigStrikesLanded: null,
+  sigStrikesAttempted: null, takedownsLanded: null, takedownsAttempted: null,
+  knockdowns: null, subAttempts: null, controlTimeSeconds: null,
+  sigStrikesTarget: { head: null, body: null, leg: null },
+};
+
 export function sumRoundStats(rounds: RoundBreakdown[]): {
   red: FighterRoundStats;
   blue: FighterRoundStats;
 } {
-  const empty = (): FighterRoundStats => ({
-    totalStrikesLanded: 0,
-    totalStrikesAttempted: 0,
-    sigStrikesLanded: 0,
-    sigStrikesAttempted: 0,
-    takedownsLanded: 0,
-    takedownsAttempted: 0,
-    knockdowns: 0,
-    subAttempts: 0,
-    controlTimeSeconds: 0,
-    sigStrikesTarget: { head: 0, body: 0, leg: 0 },
-  });
-
-  const red = empty();
-  const blue = empty();
-
-  for (const r of rounds) {
-    accumulate(red, r.red);
-    accumulate(blue, r.blue);
-  }
-
-  return { red, blue };
-}
-
-function accumulate(target: FighterRoundStats, source: FighterRoundStats): void {
-  target.totalStrikesLanded += source.totalStrikesLanded;
-  target.totalStrikesAttempted += source.totalStrikesAttempted;
-  target.sigStrikesLanded += source.sigStrikesLanded;
-  target.sigStrikesAttempted += source.sigStrikesAttempted;
-  target.takedownsLanded += source.takedownsLanded;
-  target.takedownsAttempted += source.takedownsAttempted;
-  target.knockdowns += source.knockdowns;
-  target.subAttempts += source.subAttempts;
-  target.controlTimeSeconds += source.controlTimeSeconds;
-  target.sigStrikesTarget.head += source.sigStrikesTarget.head;
-  target.sigStrikesTarget.body += source.sigStrikesTarget.body;
-  target.sigStrikesTarget.leg += source.sigStrikesTarget.leg;
+  const sum = (corner: 'red' | 'blue'): FighterRoundStats => {
+    const add = (key: Exclude<keyof FighterRoundStats, 'sigStrikesTarget'>) =>
+      sumKnown(rounds.map((round) => round[corner]?.[key]));
+    const addTarget = (key: keyof FighterRoundStats['sigStrikesTarget']) =>
+      sumKnown(rounds.map((round) => round[corner]?.sigStrikesTarget[key]));
+    return {
+      totalStrikesLanded: add('totalStrikesLanded'),
+      totalStrikesAttempted: add('totalStrikesAttempted'),
+      sigStrikesLanded: add('sigStrikesLanded'),
+      sigStrikesAttempted: add('sigStrikesAttempted'),
+      takedownsLanded: add('takedownsLanded'),
+      takedownsAttempted: add('takedownsAttempted'),
+      knockdowns: add('knockdowns'),
+      subAttempts: add('subAttempts'),
+      controlTimeSeconds: add('controlTimeSeconds'),
+      sigStrikesTarget: { head: addTarget('head'), body: addTarget('body'), leg: addTarget('leg') },
+    };
+  };
+  return { red: sum('red'), blue: sum('blue') };
 }

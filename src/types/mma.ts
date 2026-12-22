@@ -1,4 +1,4 @@
-export type FightStatus = 'live' | 'upcoming' | 'completed';
+export type FightStatus = 'live' | 'upcoming' | 'completed' | 'cancelled' | 'unknown';
 
 export type CardSegment = 'main' | 'prelims' | 'early_prelims';
 
@@ -29,24 +29,24 @@ export type DivisionId =
   | 'women_strawweight';
 
 export interface FighterRecord {
-  wins: number;
-  losses: number;
-  draws: number;
-  noContests?: number;
-  koWins: number;
-  subWins: number;
-  decWins: number;
+  wins: number | null;
+  losses: number | null;
+  draws: number | null;
+  noContests?: number | null;
+  koWins: number | null;
+  subWins: number | null;
+  decWins: number | null;
 }
 
 export interface FighterCareerStats {
-  sigStrikesLandedPerMin: number;
-  strikingAccuracyPct: number;
-  sigStrikesAbsorbedPerMin: number;
-  strikingDefensePct: number;
-  takedownsAvgPer15Min: number;
-  takedownAccuracyPct: number;
-  takedownDefensePct: number;
-  submissionsAvgPer15Min: number;
+  sigStrikesLandedPerMin: number | null;
+  strikingAccuracyPct: number | null;
+  sigStrikesAbsorbedPerMin: number | null;
+  strikingDefensePct: number | null;
+  takedownsAvgPer15Min: number | null;
+  takedownAccuracyPct: number | null;
+  takedownDefensePct: number | null;
+  submissionsAvgPer15Min: number | null;
 }
 
 export interface FightHistoryEntry {
@@ -54,88 +54,95 @@ export interface FightHistoryEntry {
   fightId?: string;
   opponentName: string;
   result: 'W' | 'L' | 'D' | 'NC';
-  method: WinMethod;
+  method: WinMethod | null;
   methodDetail?: string;
-  round: number;
-  time: string;
-  eventName: string;
-  dateIso: string;
+  round: number | null;
+  time: string | null;
+  eventName: string | null;
+  dateIso: string | null;
   isTitleFight?: boolean;
 }
 
 export interface Fighter {
   id: string;
+  name?: string;
   firstName: string;
   lastName: string;
   nickname?: string;
-  countryCode: string;
+  countryCode?: string;
   countryName: {
-    es: string;
-    en: string;
+    es: string | null;
+    en: string | null;
   };
-  division: Exclude<DivisionId, 'p4p_men' | 'p4p_women'>;
-  gender: GenderCategory;
+  division: Exclude<DivisionId, 'p4p_men' | 'p4p_women'> | null;
+  gender: GenderCategory | null;
   isChampion?: boolean;
   rank?: number;
   p4pRank?: number;
-  age: number;
-  heightCm: number;
-  weightLbs: number;
-  reachCm: number;
-  stance: 'Orthodox' | 'Southpaw' | 'Switch';
+  age: number | null;
+  heightCm: number | null;
+  weightLbs: number | null;
+  reachCm: number | null;
+  stance: string | null;
   team?: string;
   photoUrl?: string;
   record: FighterRecord;
-  careerStats: FighterCareerStats;
+  careerStats: FighterCareerStats | null;
   history: FightHistoryEntry[];
+  historyWindowDays?: number | null;
+  historyHasMore?: boolean | null;
+  historyUnavailable?: boolean;
 }
 
 export interface StrikeTargets {
-  head: number;
-  body: number;
-  leg: number;
+  head: number | null;
+  body: number | null;
+  leg: number | null;
 }
 
 export interface FighterRoundStats {
-  totalStrikesLanded: number;
-  totalStrikesAttempted: number;
-  sigStrikesLanded: number;
-  sigStrikesAttempted: number;
-  takedownsLanded: number;
-  takedownsAttempted: number;
-  knockdowns: number;
-  subAttempts: number;
-  controlTimeSeconds: number;
+  totalStrikesLanded: number | null;
+  totalStrikesAttempted: number | null;
+  sigStrikesLanded: number | null;
+  sigStrikesAttempted: number | null;
+  takedownsLanded: number | null;
+  takedownsAttempted: number | null;
+  knockdowns: number | null;
+  subAttempts: number | null;
+  controlTimeSeconds: number | null;
   sigStrikesTarget: StrikeTargets;
 }
 
 export interface RoundBreakdown {
   round: number;
-  red: FighterRoundStats;
-  blue: FighterRoundStats;
+  red: FighterRoundStats | null;
+  blue: FighterRoundStats | null;
 }
 
 export interface FightResult {
-  winnerCorner: 'red' | 'blue' | 'draw' | 'nc';
-  method: WinMethod;
+  winnerCorner: 'red' | 'blue' | 'draw' | 'nc' | null;
+  method: WinMethod | null;
+  methodLabel?: string | null;
   methodDetail: {
     es: string;
     en: string;
   };
-  round: number;
-  time: string;
+  round: number | null;
+  time: string | null;
 }
 
 export interface Fight {
   id: string;
   eventId: string;
-  segment: CardSegment;
-  order: number;
+  segment: CardSegment | null;
+  order: number | null;
   isMainEvent?: boolean;
   isCoMainEvent?: boolean;
   isTitleFight?: boolean;
-  division: Exclude<DivisionId, 'p4p_men' | 'p4p_women'>;
-  scheduledRounds: 3 | 5;
+  division: Exclude<DivisionId, 'p4p_men' | 'p4p_women'> | null;
+  weightClass?: string | null;
+  scheduledRounds: number | null;
+  liveTrackingId?: string | null;
   status: FightStatus;
   currentRound?: number;
   clockSecondsRemaining?: number;
@@ -145,7 +152,7 @@ export interface Fight {
   result?: FightResult;
 }
 
-export type EventStatus = 'live' | 'upcoming' | 'completed';
+export type EventStatus = FightStatus;
 
 export interface MmaEvent {
   id: string;
@@ -154,19 +161,22 @@ export interface MmaEvent {
   subtitle: string;
   promotion: 'UFC';
   status: EventStatus;
-  dateIso: string;
+  dateIso: string | null;
+  eventTimeZone?: string;
   prelimsDateIso?: string;
   earlyPrelimsDateIso?: string;
   venue: string;
   city: string;
-  countryCode: string;
+  countryCode?: string;
+  countryName?: string | null;
+  cardAvailable?: boolean;
   fights: Fight[];
 }
 
 export interface RankingEntry {
   rank: number;
   fighterId: string;
-  delta: number;
+  delta: number | null;
 }
 
 export interface DivisionRankings {
@@ -198,4 +208,19 @@ export interface HomeSnapshot {
   nextCountdownEvent: MmaEvent | null;
   liveFights: Fight[];
   recentResults: Fight[];
+  live?: LiveSnapshot | null;
+}
+
+export interface LiveSnapshot {
+  state: 'outside_event_window' | 'tracking' | 'idle';
+  fetchedAt: string | null;
+  providerLagSeconds: number | null;
+  events: { eventId: string }[];
+  liveFights: {
+    fightId: string;
+    eventId: string | null;
+    status: string;
+    currentRound: number | null;
+    clock: string | null;
+  }[];
 }

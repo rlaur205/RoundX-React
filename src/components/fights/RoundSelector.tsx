@@ -7,13 +7,13 @@ import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
 
 interface RoundSelectorProps {
-  roundCount: number;
+  roundNumbers: number[];
   selectedRound: number | 'all';
   onSelect: (round: number | 'all') => void;
 }
 
 export function RoundSelector({
-  roundCount,
+  roundNumbers,
   selectedRound,
   onSelect,
 }: RoundSelectorProps) {
@@ -22,10 +22,7 @@ export function RoundSelector({
 
   const items: { key: number | 'all'; label: string }[] = [
     { key: 'all', label: t.common.total },
-    ...Array.from({ length: roundCount }, (_, idx) => ({
-      key: idx + 1,
-      label: `R${idx + 1}`,
-    })),
+    ...roundNumbers.map((round) => ({ key: round, label: `R${round}` })),
   ];
 
   return (

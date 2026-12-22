@@ -12,8 +12,8 @@ import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 
 interface StatComparisonBarProps {
   label: string;
-  redValue: number;
-  blueValue: number;
+  redValue: number | null;
+  blueValue: number | null;
   redDisplay: string;
   blueDisplay: string;
   redSub?: string;
@@ -32,12 +32,11 @@ export const StatComparisonBar = React.memo(function StatComparisonBar({
   const { colors } = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
 
-  const hasRed = redValue > 0;
-  const hasBlue = blueValue > 0;
-  const hasData = hasRed || hasBlue;
-  const total = Math.max(1, redValue + blueValue);
-  const redRatio = hasData ? Math.min(1, Math.max(0, redValue / total)) : 0;
-  const blueRatio = hasData ? Math.min(1, Math.max(0, blueValue / total)) : 0;
+  const total = redValue !== null && blueValue !== null ? redValue + blueValue : null;
+  const redRatio = total && redValue !== null ? redValue / total : 0;
+  const blueRatio = total && blueValue !== null ? blueValue / total : 0;
+  const hasRed = redRatio > 0;
+  const hasBlue = blueRatio > 0;
 
   const animatedRedRatio = useSharedValue(redRatio);
   const animatedBlueRatio = useSharedValue(blueRatio);
@@ -65,8 +64,8 @@ export const StatComparisonBar = React.memo(function StatComparisonBar({
     animatedBlueOpacity,
   ]);
 
-  const redLead = redValue > blueValue;
-  const blueLead = blueValue > redValue;
+  const redLead = redValue !== null && blueValue !== null && redValue > blueValue;
+  const blueLead = redValue !== null && blueValue !== null && blueValue > redValue;
   const halfGap = hasRed && hasBlue ? 1 : 0;
 
   const redFillStyle = useAnimatedStyle(() => {

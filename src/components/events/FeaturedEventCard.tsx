@@ -57,12 +57,14 @@ export function FeaturedEventCard({
             <View style={[styles.livePill, { backgroundColor: colors.accent }]}>
               <LivePulseDot size={6} color={colors.accentText} />
               <Text style={[typography.micro, { color: colors.accentText }]}>
-                {t.common.live}
+                {t.common.liveDelayed}
               </Text>
             </View>
-          ) : (
+          ) : event.status === 'upcoming' ? (
             <StatusBadge label={t.common.upcoming} variant="upcoming" />
-          )}
+          ) : event.status === 'completed' || event.status === 'cancelled' ? (
+            <StatusBadge label={event.status === 'completed' ? t.common.final : t.common.cancelled} variant="final" />
+          ) : null}
         </View>
 
         {mainFight && redFighter && blueFighter ? (
@@ -103,7 +105,7 @@ export function FeaturedEventCard({
               {isLive && mainFight.status === 'live' ? (
                 <>
                   <Text style={[styles.roundTag, { color: colors.accent }]}>
-                    R{mainFight.currentRound ?? 1}
+                    {mainFight.currentRound == null ? '—' : `R${mainFight.currentRound}`}
                   </Text>
                   <Text style={[styles.clockVal, { color: colors.textPrimary }]}>
                     {formatClock(liveClock)}
@@ -112,7 +114,7 @@ export function FeaturedEventCard({
               ) : (
                 <>
                   <Text style={[styles.dateTop, { color: colors.textPrimary }]}>
-                    {formatEventDate(event.dateIso, locale)}
+                    {formatEventDate(event.dateIso, locale, event.eventTimeZone)}
                   </Text>
                   <Text
                     style={[
@@ -121,10 +123,10 @@ export function FeaturedEventCard({
                       { color: colors.textSecondary },
                     ]}
                   >
-                    {formatEventTime(event.dateIso, locale)}
+                    {formatEventTime(event.dateIso, locale, event.eventTimeZone)}
                   </Text>
                   <Text style={[typography.micro, { color: colors.textMuted }]}>
-                    {t.divisions[mainFight.division]}
+                    {(mainFight.division ? t.divisions[mainFight.division] : mainFight.weightClass ?? '—')}
                   </Text>
                 </>
               )}

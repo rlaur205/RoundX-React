@@ -82,8 +82,8 @@ export const FighterProfileHero = React.memo(function FighterProfileHero({
             style={[typography.caption, { color: colors.textSecondary }]}
             numberOfLines={2}
           >
-            {t.divisions[fighter.division]} · {fighter.countryName[locale]} (
-            {fighter.countryCode})
+            {[fighter.division && t.divisions[fighter.division], fighter.countryName[locale],
+              fighter.countryCode && `(${fighter.countryCode})`].filter(Boolean).join(' · ') || '—'}
           </Text>
         </View>
       </View>

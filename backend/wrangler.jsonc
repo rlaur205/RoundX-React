@@ -1,0 +1,33 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "roundx-api",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-17",
+	"preview_urls": false,
+	"observability": {
+		"enabled": true
+	},
+	"upload_source_maps": true,
+	"secrets": {
+		"required": ["CITO_API_KEY"]
+	},
+	"vars": {
+		"CITO_MONTHLY_BUDGET": "500",
+		"LIVE_REFRESH_SECONDS": "360"
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "MMA_DATA", "class_name": "MmaDataStore" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["MmaDataStore"] }
+	],
+	"ratelimits": [
+		{
+			"name": "API_RATE_LIMIT",
+			"namespace_id": "17302401",
+			"simple": { "limit": 120, "period": 60 }
+		}
+	]
+}

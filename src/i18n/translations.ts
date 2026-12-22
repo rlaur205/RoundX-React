@@ -21,6 +21,18 @@ export interface Translations {
     rounds: string;
     total: string;
     vs: string;
+    liveDelayed: string;
+    offline: string;
+    offlineCache: string;
+    staleData: string;
+    unavailable: string;
+    timeUnknown: string;
+    cancelled: string;
+    loadNext: string;
+    loadPrevious: string;
+    historyWindow: string;
+    historyPartial: string;
+    liveUnavailable: string;
     demoTag: string;
     demoNotice: string;
     retry: string;
@@ -57,6 +69,12 @@ export interface Translations {
     upcoming: string;
     past: string;
     noEvents: string;
+    historicalSearch: string;
+    historicalHint: string;
+    historicalResults: string;
+    historicalEmpty: string;
+    noPublishedStats: string;
+    clearSearch: string;
     eventDetails: string;
     nextSpotlight: string;
     liveSpotlight: string;
@@ -216,12 +234,24 @@ const es: Translations = {
     rounds: 'Rounds',
     total: 'Total',
     vs: 'VS',
+    liveDelayed: 'En vivo · retrasado',
+    offline: 'Sin conexión',
+    offlineCache: 'Sin conexión · copia guardada',
+    staleData: 'Datos desactualizados',
+    unavailable: 'Datos no disponibles',
+    timeUnknown: 'Fecha por confirmar',
+    cancelled: 'Cancelado',
+    loadNext: 'Siguiente página',
+    loadPrevious: 'Página anterior',
+    historyWindow: 'Historial disponible de los últimos {days} días.',
+    historyPartial: 'Cito indica que puede haber más registros.',
+    liveUnavailable: 'Seguimiento en vivo temporalmente no disponible.',
     demoTag: 'DEMO',
     demoNotice: 'Datos simulados para demostración. Sin conexión a APIs externas.',
     retry: 'Reintentar',
     loading: 'Cargando datos',
     errorTitle: 'No se pudo cargar la información',
-    errorDescription: 'Ocurrió un problema inesperado al obtener los datos locales.',
+    errorDescription: 'No se pudieron cargar los datos.',
     emptyTitle: 'Sin resultados disponibles',
     viewCard: 'Ver cartelera',
     seeAll: 'Ver todo',
@@ -252,6 +282,12 @@ const es: Translations = {
     upcoming: 'Próximos',
     past: 'Pasados',
     noEvents: 'No hay eventos en esta categoría',
+    historicalSearch: 'Buscar cartelera histórica',
+    historicalHint: 'Escribe al menos dos caracteres.',
+    historicalResults: 'Resultados de búsqueda',
+    historicalEmpty: 'No se encontraron carteleras finalizadas.',
+    noPublishedStats: 'Estadísticas por asalto no disponibles',
+    clearSearch: 'Borrar búsqueda',
     eventDetails: 'Cartelera del evento',
     nextSpotlight: 'Próximo destacado',
     liveSpotlight: 'Evento en directo',
@@ -376,7 +412,7 @@ const es: Translations = {
     notifResultsDesc: 'Resumen breve al finalizar un evento.',
     dataSection: 'Consumo de datos',
     dataSaver: 'Modo ahorro de datos',
-    dataSaverDesc: 'Desactiva fotografías remotas y reduce la frecuencia de actualización para seguir eventos con mínimo consumo.',
+    dataSaverDesc: 'Reduce la frecuencia de actualización durante los eventos para ahorrar datos.',
     languageSection: 'Idioma',
     languageLabel: 'Idioma de la interfaz',
     langSystem: 'Sistema',
@@ -437,12 +473,24 @@ const en: Translations = {
     rounds: 'Rounds',
     total: 'Total',
     vs: 'VS',
+    liveDelayed: 'Live · delayed',
+    offline: 'No connection',
+    offlineCache: 'Offline · saved copy',
+    staleData: 'Data may be out of date',
+    unavailable: 'Data unavailable',
+    timeUnknown: 'Date to be confirmed',
+    cancelled: 'Cancelled',
+    loadNext: 'Next page',
+    loadPrevious: 'Previous page',
+    historyWindow: 'History available for the last {days} days.',
+    historyPartial: 'Cito indicates more records may be available.',
+    liveUnavailable: 'Live tracking is temporarily unavailable.',
     demoTag: 'DEMO',
     demoNotice: 'Simulated demo data. External APIs are not connected yet.',
     retry: 'Retry',
     loading: 'Loading data',
     errorTitle: 'Unable to load data',
-    errorDescription: 'An unexpected issue occurred while loading local data.',
+    errorDescription: 'The data could not be loaded.',
     emptyTitle: 'No results available',
     viewCard: 'View fight card',
     seeAll: 'See all',
@@ -473,6 +521,12 @@ const en: Translations = {
     upcoming: 'Upcoming',
     past: 'Past',
     noEvents: 'No events in this category',
+    historicalSearch: 'Search historical events',
+    historicalHint: 'Enter at least two characters.',
+    historicalResults: 'Search results',
+    historicalEmpty: 'No completed events found.',
+    noPublishedStats: 'Round statistics unavailable',
+    clearSearch: 'Clear search',
     eventDetails: 'Event fight card',
     nextSpotlight: 'Up next',
     liveSpotlight: 'Live event',
@@ -597,7 +651,7 @@ const en: Translations = {
     notifResultsDesc: 'Brief summary when an event concludes.',
     dataSection: 'Data usage',
     dataSaver: 'Data saver mode',
-    dataSaverDesc: 'Disables remote fighter photos and lowers live polling cadence to minimize mobile data usage.',
+    dataSaverDesc: 'Reduces how often live events refresh to save data.',
     languageSection: 'Language',
     languageLabel: 'App language',
     langSystem: 'System',

@@ -19,7 +19,7 @@ interface CareerStatsCardProps {
 
 interface PctBarProps {
   label: string;
-  pct: number;
+  pct: number | null;
   fillColor: string;
 }
 
@@ -30,7 +30,7 @@ const PctStatBar = React.memo(function PctStatBar({
 }: PctBarProps) {
   const { colors } = useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
-  const ratio = Math.min(1, Math.max(0, pct / 100));
+  const ratio = Math.min(1, Math.max(0, (pct ?? 0) / 100));
   const progress = useSharedValue(0);
 
   useEffect(() => {
@@ -45,7 +45,7 @@ const PctStatBar = React.memo(function PctStatBar({
   const fillStyle = useAnimatedStyle(() => {
     const val = progress.get();
     return {
-      opacity: pct > 0 ? 1 : 0,
+      opacity: pct !== null && pct > 0 ? 1 : 0,
       transform: [{ translateX: -(1 - val) * trackWidth }],
     };
   }, [trackWidth, pct]);
@@ -60,7 +60,7 @@ const PctStatBar = React.memo(function PctStatBar({
           {label}
         </Text>
         <Text style={[styles.barValue, { color: colors.textPrimary }]}>
-          {pct}%
+          {pct === null ? '—' : `${pct}%`}
         </Text>
       </View>
 
@@ -92,19 +92,19 @@ export const CareerStatsCard = React.memo(function CareerStatsCard({
   const paceMetrics = [
     {
       label: t.fighters.sigStrikesPerMin,
-      value: stats.sigStrikesLandedPerMin.toFixed(2),
+      value: stats.sigStrikesLandedPerMin?.toFixed(2) ?? '—',
     },
     {
       label: t.fighters.sigStrikesAbsorbedPerMin,
-      value: stats.sigStrikesAbsorbedPerMin.toFixed(2),
+      value: stats.sigStrikesAbsorbedPerMin?.toFixed(2) ?? '—',
     },
     {
       label: t.fighters.takedownsPer15,
-      value: stats.takedownsAvgPer15Min.toFixed(2),
+      value: stats.takedownsAvgPer15Min?.toFixed(2) ?? '—',
     },
     {
       label: t.fighters.submissionsPer15,
-      value: stats.submissionsAvgPer15Min.toFixed(1),
+      value: stats.submissionsAvgPer15Min?.toFixed(1) ?? '—',
     },
   ];
 

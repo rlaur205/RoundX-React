@@ -23,7 +23,7 @@ export const FighterRow = React.memo(function FighterRow({
   showDivider = false,
 }: FighterRowProps) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   return (
     <GroupedRow
@@ -60,7 +60,7 @@ export const FighterRow = React.memo(function FighterRow({
             style={[typography.caption, { color: colors.textSecondary }]}
             numberOfLines={1}
           >
-            {fighter.countryCode} · {t.divisions[fighter.division]}
+            {[fighter.countryCode ?? fighter.countryName[locale], fighter.division && t.divisions[fighter.division]].filter(Boolean).join(' · ') || '—'}
           </Text>
         </View>
 
