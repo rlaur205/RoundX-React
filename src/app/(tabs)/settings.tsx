@@ -1,10 +1,13 @@
+import { router } from 'expo-router';
 import Constants from 'expo-constants';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { SettingToggleRow } from '@/components/settings/SettingToggleRow';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { EditorialTabs, PageHeading, SectionHeading, Wordmark, editorialStyles } from '@/components/ui/Editorial';
+import { PageHeading, SectionHeading, Wordmark, editorialStyles } from '@/components/ui/Editorial';
+import { languages } from '@/i18n/languages';
 import { useSettings } from '@/hooks/useSettings';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
@@ -22,7 +25,7 @@ export default function SettingsScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { settings, setThemePreference, setLanguagePreference, setDataSaver, setNotificationPref } = useSettings();
+  const { settings, setThemePreference, setDataSaver, setNotificationPref } = useSettings();
   const themeLabels: Record<ThemePreference, string> = {
     system: t.settings.themeSystem,
     light: t.settings.themeLight,
@@ -70,9 +73,17 @@ export default function SettingsScreen() {
 
       <View style={styles.section}>
         <SectionHeading title={t.settings.languageSection} />
-        <EditorialTabs selected={settings.languagePreference} label={t.settings.languageLabel}
-          options={[{ id: 'system', label: t.settings.langSystem }, { id: 'es', label: t.settings.langEs }, { id: 'en', label: t.settings.langEn }]}
-          onSelect={setLanguagePreference} />
+        <Pressable accessibilityRole="button" onPress={() => router.push('/language')}
+          style={({ pressed }) => [styles.languageRow, {
+            backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border,
+          }]}>
+          <AppIcon name="language" size={19} color={colors.accent} />
+          <Text style={[typography.bodyMedium, styles.languageLabel, { color: colors.textPrimary }]}>{t.settings.languageLabel}</Text>
+          <Text style={[typography.caption, styles.languageValue, { color: colors.textSecondary }]}>
+            {settings.languagePreference === 'system' ? t.settings.langSystem : languages[settings.languagePreference].name}
+          </Text>
+          <AppIcon name="chevronRight" size={16} color={colors.textMuted} />
+        </Pressable>
       </View>
 
       <View style={styles.section}>
@@ -115,6 +126,9 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { gap: 22 },
   section: { gap: 6 },
+  languageRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: radii.inner, borderWidth: StyleSheet.hairlineWidth },
+  languageLabel: { flex: 1 },
+  languageValue: { flexShrink: 1, maxWidth: '40%' },
   themeOptions: { flexDirection: 'row', gap: 8 },
   theme: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.inner, padding: 4, paddingBottom: 6, alignItems: 'stretch', gap: 4 },
   chip: { height: 43, borderRadius: radii.control, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },

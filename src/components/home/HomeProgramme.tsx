@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
 import { FightCardRow } from '@/components/fights/FightCardRow';
@@ -31,8 +32,8 @@ export const ScheduleEvent = memo(function ScheduleEvent({ event, afterFeatured,
   event: MmaEvent;
   afterFeatured: boolean;
 }) {
-  const { t, locale } = useI18n();
-  const date = eventDateParts(event.dateIso, locale, event.eventTimeZone);
+  const { t, formatLocale } = useI18n();
+  const date = eventDateParts(event.dateIso, formatLocale, event.eventTimeZone);
   const countdown = !afterFeatured && event.status === 'upcoming' && Boolean(event.dateIso);
   const title = eventHeadline(event) || event.shortName || event.name;
   const series = eventSeriesTitle(event);

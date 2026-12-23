@@ -7,7 +7,7 @@ import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/
 import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
@@ -16,27 +16,29 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { SettingsProvider, useSettings } from '@/hooks/useSettings';
-import { I18nProvider } from '@/i18n/I18nContext';
+import { I18nProvider, useI18n } from '@/i18n/I18nContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { colors, isDark } = useTheme();
+  const { direction } = useI18n();
   const reduced = useMotionPreference();
 
   return (
-    <>
+    <LocaleProvider direction={direction}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.textPrimary,
           headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: colors.background, direction },
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="language" options={{ headerBackButtonDisplayMode: 'minimal' }} />
         <Stack.Screen
           name="event/[id]"
           options={{
@@ -60,7 +62,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
-    </>
+    </LocaleProvider>
   );
 }
 

@@ -1,8 +1,10 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
 import { useLiveClock } from '@/hooks/useLiveClock';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radii, spacing, typography } from '@/theme/tokens';
@@ -19,16 +21,16 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
-  const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
+  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const role = fight.isMainEvent ? t.common.mainEvent : fight.isCoMainEvent ? t.common.coMainEvent : null;
   const result = fight.result;
   const completed = fight.status === 'completed';
-  const method = result?.method ? t.methods[result.method] : result?.methodLabel;
+  const method = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const round = live ? fight.currentRound : completed ? result?.round : null;
-  const digits = live ? formatClock(clock)
+  const digits = live ? formatClock(clock, formatLocale)
     : round != null ? `R${round}`
     : fight.status === 'upcoming' && fight.scheduledRounds != null ? `${fight.scheduledRounds}R` : null;
   const status = {
@@ -84,7 +86,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
                 </Text>
                 {won ? <WinnerBadge /> : (
                   <Text style={[typography.micro, typography.tabular, styles.record, { color: colors.textMuted }]}>
-                    {formatRecord(fighter.record)}
+                    {formatRecord(fighter.record, formatLocale)}
                   </Text>
                 )}
               </View>

@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
 import { FightPortraits } from '@/components/fights/FightPortraits';
@@ -6,6 +7,7 @@ import { LiveMark, TitleMark } from '@/components/fights/FightMarks';
 import { RoundProgress } from '@/components/fights/RoundProgress';
 import { ScoreValue } from '@/components/fights/ScoreValue';
 import { EditorialAction } from '@/components/ui/Editorial';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import type { HomeColors } from '@/theme/home';
@@ -25,12 +27,12 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
   onEvent: () => void;
 }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const live = fight?.status === 'live';
-  const division = fight?.division ? t.divisions[fight.division] : fight?.weightClass;
+  const division = fight?.division ? t.divisions[fight.division] : translateApiLabel(fight?.weightClass, t);
   const venue = [event.venue, event.city].filter(Boolean).join(' · ');
-  const date = event.dateIso && formatEventDate(event.dateIso, locale, event.eventTimeZone);
-  const time = event.dateIso && formatEventTime(event.dateIso, locale, event.eventTimeZone);
+  const date = event.dateIso && formatEventDate(event.dateIso, formatLocale, event.eventTimeZone);
+  const time = event.dateIso && formatEventTime(event.dateIso, formatLocale, event.eventTimeZone);
   const status = event.status === 'upcoming' ? t.home.nextEvent
     : event.status === 'completed' ? t.common.final : event.status === 'cancelled' ? t.common.cancelled : null;
 
@@ -71,7 +73,7 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
         </View>
         {live ? (
           <View style={styles.clock}>
-            <ScoreValue value={formatClock(fight.clockSecondsRemaining)} style={[editorial.number, { color: colors.textPrimary }]} reduced={reduced} />
+            <ScoreValue value={formatClock(fight.clockSecondsRemaining, formatLocale)} style={[editorial.number, { color: colors.textPrimary }]} reduced={reduced} />
             <RoundProgress current={fight.currentRound} total={fight.scheduledRounds}
               ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />
           </View>

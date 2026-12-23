@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { eventHeadline } from '@/components/events/EventCard';
@@ -15,12 +16,13 @@ import {
   StateNotice,
 } from '@/components/ui/StateView';
 import { useEventDetail } from '@/hooks/useMmaData';
+import { localizeRegion } from '@/i18n/regions';
 import { useI18n } from '@/i18n/I18nContext';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, spacing, typography } from '@/theme/tokens';
 import type { CardSegment } from '@/types/mma';
-import { formatEventDate, formatEventTime } from '@/utils/formatters';
+import { formatNumber, formatEventDate, formatEventTime } from '@/utils/formatters';
 
 const SEGMENTS: (CardSegment | null)[] = ['main', 'prelims', 'early_prelims', null];
 
@@ -28,7 +30,7 @@ export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const { data: event, fighters, loading, error, status, refresh } = useEventDetail(
     id ?? ''
   );
@@ -74,7 +76,7 @@ export default function EventDetailScreen() {
               <View style={styles.statusStrip}>
                 <Text style={[editorial.label, styles.promotion, { color: colors.textSecondary }]}>
                   <Text style={{ color: colors.accent, fontFamily: typography.micro.fontFamily }}>{event.promotion}</Text>
-                  {event.cardAvailable !== false ? `  ·  ${event.fights.length} ${t.events.boutsCount}` : null}
+                  {event.cardAvailable !== false ? `  ·  ${formatNumber(event.fights.length, formatLocale)} ${t.events.boutsCount}` : null}
                 </Text>
                 {event.status !== 'unknown' ? <Text style={[editorial.label, styles.status, { backgroundColor: colors.surfaceElevated, color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
                   {{ live: t.common.liveDelayed, completed: t.common.final, upcoming: t.common.upcoming, cancelled: t.common.cancelled }[event.status]}
@@ -94,7 +96,7 @@ export default function EventDetailScreen() {
                     ]}
                   >
                     {event.dateIso
-                      ? `${formatEventDate(event.dateIso, locale, event.eventTimeZone)} · ${formatEventTime(event.dateIso, locale, event.eventTimeZone)}${event.eventTimeZone ? '' : ` (${t.common.localTime})`}`
+                      ? `${formatEventDate(event.dateIso, formatLocale, event.eventTimeZone)} · ${formatEventTime(event.dateIso, formatLocale, event.eventTimeZone)}${event.eventTimeZone ? '' : ` (${t.common.localTime})`}`
                       : t.common.timeUnknown}
                   </Text>
                 </View>
@@ -102,7 +104,7 @@ export default function EventDetailScreen() {
                 <View style={styles.metaRow}>
                   <AppIcon name="location" size={14} color={colors.textMuted} />
                   <Text style={[typography.caption, { color: colors.textSecondary, flexShrink: 1 }]}>
-                    {[event.venue, event.city, event.countryName ?? event.countryCode].filter(Boolean).join(', ') || '—'}
+                    {[event.venue, event.city, localizeRegion(event.countryCode, event.countryName, formatLocale)].filter(Boolean).join(', ') || '—'}
                   </Text>
                 </View>
               </View>
@@ -140,7 +142,7 @@ export default function EventDetailScreen() {
 
               const timeIso = segmentTime(segment);
               const section = segment ? t.events.segments[segment] : t.common.viewCard;
-              const time = timeIso && formatEventTime(timeIso, locale, event.eventTimeZone);
+              const time = timeIso && formatEventTime(timeIso, formatLocale, event.eventTimeZone);
 
               return (
                 <View key={segment} style={styles.section}>

@@ -1,3 +1,5 @@
+import type { LanguagePreference } from '../i18n/languages';
+
 export type FightStatus = 'live' | 'upcoming' | 'completed' | 'cancelled' | 'unknown';
 
 export type CardSegment = 'main' | 'prelims' | 'early_prelims';
@@ -188,7 +190,7 @@ export interface DivisionRankings {
 }
 
 export type ThemePreference = 'system' | 'light' | 'dark';
-export type LanguagePreference = 'system' | 'es' | 'en';
+export type { LanguagePreference };
 
 export interface NotificationPreferences {
   liveFightStart: boolean;

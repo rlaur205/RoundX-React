@@ -1,22 +1,24 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
+import { fighterCountry } from '@/i18n/regions';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
-import { formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterPhoto } from './FighterPhoto';
 
 export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: { fighter: Fighter }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 315;
   const division = fighter.division && t.divisions[fighter.division];
-  const origin = fighter.countryName[locale] || fighter.countryCode;
-  const seed = fighter.isChampion ? t.common.champion : fighter.rank ? `#${fighter.rank}` : null;
-  const designation = [seed, fighter.p4pRank && `#${fighter.p4pRank} ${t.rankings.p4p}`].filter(Boolean).join(' · ');
+  const origin = fighterCountry(fighter, locale, formatLocale);
+  const seed = fighter.isChampion ? t.common.champion : fighter.rank ? `#${formatNumber(fighter.rank, formatLocale)}` : null;
+  const designation = [seed, fighter.p4pRank && `#${formatNumber(fighter.p4pRank, formatLocale)} ${t.rankings.p4p}`].filter(Boolean).join(' · ');
   const metrics = [
     { label: t.common.win, value: fighter.record.wins, ink: colors.success },
     { label: t.common.loss, value: fighter.record.losses, ink: colors.accent },
@@ -44,13 +46,13 @@ export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: 
       </View>
       <View style={[styles.score, { backgroundColor: colors.surfaceElevated }, stacked && styles.stackedScore]}>
         <View style={[styles.record, !stacked && { borderEndWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong }]}>
-          <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
+          <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>{t.fight.record}</Text>
         </View>
         <View style={[styles.metrics, stacked && styles.stackedMetrics]}>
           {metrics.map(({ label, value, ink }) => (
             <View key={label} style={styles.metric}>
-              <Text style={[editorial.number, styles.metricValue, { color: ink }]}>{value ?? '—'}</Text>
+              <Text style={[editorial.number, styles.metricValue, { color: ink }]}>{formatNumber(value, formatLocale)}</Text>
               <Text style={[typography.micro, { color: colors.textMuted }]}>{label}</Text>
             </View>
           ))}

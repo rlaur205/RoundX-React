@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
 import { useTheme } from '@/theme/ThemeContext';

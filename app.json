@@ -33,7 +33,12 @@
           "imageWidth": 76
         }
       ],
-      "expo-localization"
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["es", "en", "pt", "fr", "it", "de", "ru", "ar", "ja", "ko", "zh-Hans", "zh-Hant", "tr", "id", "hi", "pl"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

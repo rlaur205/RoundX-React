@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { EventCard } from '@/components/events/EventCard';
 import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
@@ -19,7 +20,7 @@ import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
 import { typography } from '@/theme/tokens';
 import type { MmaEvent } from '@/types/mma';
-import { formatMonthYear, getMonthKey } from '@/utils/formatters';
+import { formatNumber, formatMonthYear, getMonthKey } from '@/utils/formatters';
 
 interface MonthGroup {
   key: string;
@@ -30,7 +31,7 @@ interface MonthGroup {
 export default function EventsScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const { results } = useLocalSearchParams<{ results?: string }>();
   const [selection, setSelection] = useState({ request: results, index: results ? 1 : 0 });
   const segmentIndex = selection.request === results ? selection.index : results ? 1 : 0;
@@ -66,7 +67,7 @@ export default function EventsScreen() {
       if (!group) {
         group = {
           key,
-          label: event.dateIso ? formatMonthYear(event.dateIso, locale, event.eventTimeZone) : t.common.timeUnknown,
+          label: event.dateIso ? formatMonthYear(event.dateIso, formatLocale, event.eventTimeZone) : t.common.timeUnknown,
           events: [],
         };
         byKey.set(key, group);
@@ -76,7 +77,7 @@ export default function EventsScreen() {
     }
 
     return groups;
-  }, [remainingEvents, locale, t.common.timeUnknown]);
+  }, [remainingEvents, formatLocale, t.common.timeUnknown]);
 
   const featuredMainFight = featuredEvent
     ? featuredEvent.fights.find((f) => f.isMainEvent)
@@ -90,8 +91,8 @@ export default function EventsScreen() {
 
   const countLabel =
     eventsList.length === 1
-      ? `1 ${t.events.eventSingular}`
-      : `${eventsList.length} ${t.events.eventPlural}`;
+      ? `${formatNumber(1, formatLocale)} ${t.events.eventSingular}`
+      : `${formatNumber(eventsList.length, formatLocale)} ${t.events.eventPlural}`;
 
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 

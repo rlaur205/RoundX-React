@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { memo, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii } from '@/theme/tokens';

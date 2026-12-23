@@ -230,3 +230,60 @@ test('UFC portraits use the equivalent CDN size and preserve encoded asset keys'
   assert.equal(ufcPortraitCdn('https://ufc.com/images/banner.png'), undefined);
   assert.equal(ufcPortraitCdn('https://ufc.com/images/styles/teaser/s3/'), undefined);
 });
+
+test('the language catalogs cover every message, placeholder and declared native locale', async () => {
+  const { translations } = await import('../src/i18n/translations.ts');
+  const { supportedLocales } = await import('../src/i18n/languages.ts');
+  const { readFile } = await import('node:fs/promises');
+  const app = JSON.parse(await readFile(new URL('../app.json', import.meta.url), 'utf8'));
+  const [, localization] = app.expo.plugins.find((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-localization');
+  const keys = (obj, prefix = '') => Object.entries(obj).flatMap(([key, value]) =>
+    typeof value === 'string' ? [[prefix + key, value]] : keys(value, prefix + key + '.'));
+  const placeholders = (value) => [...value.matchAll(/\{\w+\}/g)].map((match) => match[0]).sort();
+  const english = new Map(keys(translations.en));
+  assert.equal(supportedLocales.length, 16);
+  assert.deepEqual([...localization.supportedLocales].sort(), [...supportedLocales].sort());
+  for (const locale of supportedLocales) {
+    const catalog = new Map(keys(translations[locale]));
+    assert.deepEqual([...catalog.keys()].sort(), [...english.keys()].sort(), locale);
+    for (const [key, value] of catalog) {
+      assert(value.trim(), `${locale} ${key}`);
+      assert.deepEqual(placeholders(value), placeholders(english.get(key)), `${locale} ${key}`);
+    }
+    assert.equal(catalog.get('rankings.p4p'), 'PxP');
+  }
+});
+
+test('device detection preserves supported regions and resolves both Chinese writing systems', async () => {
+  const { resolveLocale, readLanguagePreference, supportedLocales } = await import('../src/i18n/languages.ts');
+  for (const locale of supportedLocales) {
+    assert.equal(readLanguagePreference(locale), locale);
+    assert.equal(resolveLocale(locale, [{ languageTag: 'sv-SE' }]).locale, locale);
+  }
+  assert.deepEqual(resolveLocale('system', [{ languageTag: 'es', regionCode: 'PE' }]), { locale: 'es', formatLocale: 'es-PE' });
+  assert.deepEqual(resolveLocale('system', [{ languageTag: 'pt-PT' }]), { locale: 'pt', formatLocale: 'pt-PT' });
+  assert.deepEqual(resolveLocale('system', [{ languageTag: 'zh-HK' }]), { locale: 'zh-Hant', formatLocale: 'zh-HK' });
+  assert.equal(resolveLocale('system', [{ languageTag: 'zh-Hans-TW' }]).locale, 'zh-Hans');
+  assert.equal(resolveLocale('system', [{ languageTag: 'sv-SE' }]).locale, 'en');
+  assert.equal(resolveLocale('system', []).locale, 'en');
+  assert.equal(readLanguagePreference('constructor'), 'system');
+  assert.equal(readLanguagePreference(undefined), 'system');
+  assert.equal(resolveLocale('ar', [{ languageTag: 'es-PE' }]).locale, 'ar');
+});
+
+test('regional formatting uses the selected decimal mark and digits, preserving unknown values', async () => {
+  const { formatNumber, formatPercent, formatDigits } = await import('../src/utils/formatters.ts');
+  assert.equal(formatNumber(1.5, 'de-DE', 2), '1,50');
+  assert.equal(formatPercent(62.07, 'fr-FR').replace(/\s/g, ''), '62,07%');
+  assert.equal(formatDigits('R1 · 0:58', 'ar-EG'), '\u2066R١ \u200E·\u200E ٠:٥٨\u2069');
+  assert.equal(formatNumber(null, 'ja-JP'), '—');
+});
+
+test('known MMA labels are translated without replacing unknown source data', async () => {
+  const { translateApiLabel } = await import('../src/i18n/api-labels.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  assert.equal(translateApiLabel('Catch Weight', translations.de), 'Vereinbartes Gewicht');
+  assert.equal(translateApiLabel('Southpaw', translations.ar), 'وقفة يسارية');
+  assert.equal(translateApiLabel('Technical decision', translations.ja), 'テクニカル判定');
+  assert.equal(translateApiLabel('UFC Apex', translations.es), 'UFC Apex');
+});

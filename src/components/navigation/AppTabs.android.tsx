@@ -1,6 +1,6 @@
 import { TabList, Tabs, TabSlot, TabTrigger, useTabTrigger } from 'expo-router/ui';
 import { useEffect, useState } from 'react';
-import { I18nManager, Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cubicBezier } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,7 +24,7 @@ const selectionCurve = cubicBezier(0.23, 1, 0.32, 1);
 
 function FloatingDock() {
   const { colors, isDark } = useTheme();
-  const { t } = useI18n();
+  const { direction, t } = useI18n();
   const { bottom } = useSafeAreaInsets();
   const reducedMotion = useMotionPreference();
   const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
@@ -64,7 +64,7 @@ function FloatingDock() {
             <Animated.View pointerEvents="none" importantForAccessibility="no-hide-descendants" style={[styles.indicator, {
               width: indicatorWidth,
               backgroundColor: colors.accentSubtle,
-              transform: [{ translateX: I18nManager.isRTL ? -x : x }],
+              transform: [{ translateX: direction === 'rtl' ? -x : x }],
               transitionProperty: 'transform',
               transitionDuration: reducedMotion ? 0 : 135,
               transitionTimingFunction: selectionCurve,
@@ -94,9 +94,10 @@ function FloatingDock() {
 
 export function AppTabs() {
   const { colors } = useTheme();
+  const { direction } = useI18n();
   const { top } = useSafeAreaInsets();
   return (
-    <Tabs style={[styles.root, { backgroundColor: colors.background, paddingTop: top }]}>
+    <Tabs style={[styles.root, { backgroundColor: colors.background, paddingTop: top, direction }]}>
       <TabSlot style={styles.root} />
       <TabList style={styles.registration}>
         {routes.map((route) => <TabTrigger key={route.name} name={route.name} href={route.href} />)}

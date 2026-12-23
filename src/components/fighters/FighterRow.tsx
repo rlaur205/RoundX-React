@@ -1,7 +1,9 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { AppIcon } from '@/components/ui/AppIcon';
+import { fighterCountry } from '@/i18n/regions';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, typography } from '@/theme/tokens';
@@ -16,9 +18,9 @@ export const FighterRow = memo(function FighterRow({ fighter, first, last, onPre
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const division = fighter.division && t.divisions[fighter.division];
-  const place = fighter.countryCode ?? fighter.countryName[locale];
+  const place = fighterCountry(fighter, locale, formatLocale);
   const designation = fighter.isChampion ? t.common.champion : fighter.rank ? `#${fighter.rank}` : null;
   const detail = [place, division].filter(Boolean).join(' · ');
 
@@ -39,7 +41,7 @@ export const FighterRow = memo(function FighterRow({ fighter, first, last, onPre
             color: fighter.isChampion ? colors.gold : colors.textMuted,
           }]}>{designation}</Text>
         ) : null}
-        <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
+        <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
       </View>
       <AppIcon name="chevronRight" color={colors.textMuted} size={15} />
     </Pressable>

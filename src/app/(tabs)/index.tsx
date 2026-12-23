@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { setFightPortraitPreview } from '@/components/fights/fight-portrait-preview';
 import { HomeFeature } from '@/components/home/HomeFeature';
@@ -25,7 +26,7 @@ export default function HomeScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors, scheme } = useTheme();
   const palette = homeColors[scheme];
-  const { t, locale } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { data, fighters, loading, error, status, refresh, liveUnavailable } = useHomeSnapshot();
   const reduced = useMotionPreference();
   const [refreshing, setRefreshing] = useState(false);
@@ -72,7 +73,7 @@ export default function HomeScreen() {
         tintColor={colors.accent} colors={[colors.accent]} />}>
       <View style={styles.masthead}>
         <Wordmark />
-        <Text style={[editorial.label, styles.date, { color: colors.textMuted }]}>{formatEventDate(new Date().toISOString(), locale)}</Text>
+        <Text style={[editorial.label, styles.date, { color: colors.textMuted }]}>{formatEventDate(new Date().toISOString(), formatLocale)}</Text>
       </View>
       <DataNotice status={status} />
       {loading && !data ? <LoadingSkeletonList count={3} /> : null}

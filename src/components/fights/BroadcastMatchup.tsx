@@ -1,5 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
@@ -18,9 +20,9 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
   onOpenFighter: (id: string) => void;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const live = fight.status === 'live';
-  const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
+  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const status = { live: null, upcoming: t.common.upcoming, completed: t.common.final, cancelled: t.common.cancelled, unknown: null }[fight.status];
   const corners = [{ fighter: red, id: 'red', label: t.fight.redCorner, color: colors.redCorner },
     { fighter: blue, id: 'blue', label: t.fight.blueCorner, color: colors.blueCorner }] as const;
@@ -37,7 +39,7 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
       <View style={styles.matchup}>
         {corners.map(({ fighter, id, label, color }) => {
           const winner = fight.result?.winnerCorner === id;
-          const record = formatRecord(fighter.record);
+          const record = formatRecord(fighter.record, formatLocale);
           return (
             <Pressable key={id} accessibilityRole="button"
               accessibilityLabel={`${formatFighterFullName(fighter)}, ${label}, ${t.fight.record} ${record}${winner ? `, ${t.fight.winner}` : ''}`}
@@ -66,7 +68,7 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
           </Text>
           <RoundProgress current={live ? fight.currentRound : null} total={fight.scheduledRounds}
             ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />
-          {live ? <ScoreValue value={formatClock(fight.clockSecondsRemaining)}
+          {live ? <ScoreValue value={formatClock(fight.clockSecondsRemaining, formatLocale)}
             style={[editorial.number, { color: colors.textPrimary }]} reduced={reduced} /> : null}
         </View>
       ) : null}

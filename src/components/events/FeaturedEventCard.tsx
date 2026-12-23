@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { AppIcon } from '@/components/ui/AppIcon';
@@ -16,7 +17,7 @@ export function FeaturedEventCard({ event, redFighter, blueFighter, onPress }: {
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const place = [event.venue, event.city].filter(Boolean).join(' · ');
   const headline = redFighter && blueFighter
     ? `${redFighter.lastName} / ${blueFighter.lastName}`
@@ -27,7 +28,7 @@ export function FeaturedEventCard({ event, redFighter, blueFighter, onPress }: {
       <View style={styles.dateLine}>
         <Text style={[editorial.label, styles.label, { color: colors.textSecondary }]}>{eventSeriesTitle(event)}</Text>
         <Text style={[typography.caption, styles.date, { color: colors.textSecondary }]}>
-          {event.dateIso ? formatEventDate(event.dateIso, locale, event.eventTimeZone) : t.common.timeUnknown}
+          {event.dateIso ? formatEventDate(event.dateIso, formatLocale, event.eventTimeZone) : t.common.timeUnknown}
         </Text>
       </View>
       {redFighter || blueFighter ? <FightPortraits red={redFighter} blue={blueFighter} /> : null}

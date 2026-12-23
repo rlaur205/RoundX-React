@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,6 +21,7 @@ import {
 } from '@/components/ui/StateView';
 import { useFightDetail } from '@/hooks/useMmaData';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { homeColors, homeType } from '@/theme/home';
@@ -27,6 +29,8 @@ import { haptics } from '@/utils/haptics';
 import { editorial, fontFamilies, motion, radii, spacing, typography } from '@/theme/tokens';
 import {
   formatClock,
+  formatDigits,
+  formatPercent,
   formatCmToFeetInches,
   formatFighterFullName,
   formatPct,
@@ -36,10 +40,10 @@ import {
   sumRoundStats,
 } from '@/utils/formatters';
 
-function comparison(landed: number | null, attempted: number | null, ofWord: string) {
+function comparison(landed: number | null, attempted: number | null, ofWord: string, formatLocale: string) {
   if (landed === null || attempted === null) return undefined;
   const pct = formatPct(landed, attempted);
-  return `${landed} ${ofWord} ${attempted}${pct === null ? '' : ` · ${pct}%`}`;
+  return `${formatValue(landed, '', formatLocale)} ${ofWord} ${formatValue(attempted, '', formatLocale)}${pct === null ? '' : ` · ${formatPercent(pct, formatLocale)}`}`;
 }
 
 export default function FightDetailScreen() {
@@ -50,7 +54,7 @@ export default function FightDetailScreen() {
   const insets = useSafeAreaInsets();
   const { scheme, colors } = useTheme();
   const ink = homeColors[scheme];
-  const { locale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const { data, fighters, loading, error, status, refresh } = useFightDetail(id ?? '', eventId);
   const [selectedRound, setSelectedRound] = useState<number | 'all'>('all');
 
@@ -110,41 +114,41 @@ export default function FightDetailScreen() {
     return [
       {
         label: t.fight.record,
-        red: formatRecord(redFighter.record),
-        blue: formatRecord(blueFighter.record),
+        red: formatRecord(redFighter.record, formatLocale),
+        blue: formatRecord(blueFighter.record, formatLocale),
         redAdv: false,
         blueAdv: false,
       },
       {
         label: t.fight.age,
-        red: formatValue(redFighter.age),
-        blue: formatValue(blueFighter.age),
+        red: formatValue(redFighter.age, '', formatLocale),
+        blue: formatValue(blueFighter.age, '', formatLocale),
         redAdv: false,
         blueAdv: false,
       },
       {
         label: t.fight.height,
-        red: redFighter.heightCm === null ? '—' : `${redFighter.heightCm} cm (${formatCmToFeetInches(redFighter.heightCm)})`,
-        blue: blueFighter.heightCm === null ? '—' : `${blueFighter.heightCm} cm (${formatCmToFeetInches(blueFighter.heightCm)})`,
+        red: redFighter.heightCm === null ? '—' : `${formatValue(redFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(redFighter.heightCm)})`,
+        blue: blueFighter.heightCm === null ? '—' : `${formatValue(blueFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(blueFighter.heightCm)})`,
         redAdv: redHeightAdv,
         blueAdv: blueHeightAdv,
       },
       {
         label: t.fight.reach,
-        red: formatValue(redFighter.reachCm, ' cm'),
-        blue: formatValue(blueFighter.reachCm, ' cm'),
+        red: formatValue(redFighter.reachCm, ' cm', formatLocale),
+        blue: formatValue(blueFighter.reachCm, ' cm', formatLocale),
         redAdv: redReachAdv,
         blueAdv: blueReachAdv,
       },
       {
         label: t.fight.stance,
-        red: redFighter.stance ?? '—',
-        blue: blueFighter.stance ?? '—',
+        red: translateApiLabel(redFighter.stance, t) ?? '—',
+        blue: translateApiLabel(blueFighter.stance, t) ?? '—',
         redAdv: false,
         blueAdv: false,
       },
     ];
-  }, [redFighter, blueFighter, t]);
+  }, [redFighter, blueFighter, formatLocale, t]);
 
   const openFighter = (fighterId: string) => {
     haptics.light();
@@ -154,10 +158,10 @@ export default function FightDetailScreen() {
   const matchupLoaded = fight && redFighter && blueFighter;
   const result = matchupLoaded ? fight.result : undefined;
   const winner = redWon && redFighter ? formatFighterFullName(redFighter) : blueWon && blueFighter ? formatFighterFullName(blueFighter) : null;
-  const verdict = result?.method ? t.methods[result.method] : result?.methodLabel;
-  const verdictTime = [result?.round == null ? null : `R${result.round}`, result?.time].filter(Boolean).join(' · ');
+  const verdict = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
+  const verdictTime = formatDigits([result?.round == null ? null : `R${result.round}`, result?.time].filter(Boolean).join(' · '), formatLocale);
   const verdictColor = redWon ? ink.red : blueWon ? ink.blue : ink.secondary;
-  const detail = result?.methodDetail[locale]?.trim();
+  const detail = translateApiLabel(result?.methodDetail[locale === 'es' ? 'es' : 'en']?.trim(), t);
 
   const header = (
     <>
@@ -200,13 +204,13 @@ export default function FightDetailScreen() {
           <SectionHeading title={t.fight.cumulativeSummary} />
           <View style={[styles.summaryStrip, { backgroundColor: colors.surface }]}>
             <SummaryMetric label={t.fight.sigStrikes} redVal={summaryTotals.red.sigStrikesLanded} blueVal={summaryTotals.blue.sigStrikesLanded}
-              redText={formatValue(summaryTotals.red.sigStrikesLanded)} blueText={formatValue(summaryTotals.blue.sigStrikesLanded)} reduced={reduced} />
+              redText={formatValue(summaryTotals.red.sigStrikesLanded, '', formatLocale)} blueText={formatValue(summaryTotals.blue.sigStrikesLanded, '', formatLocale)} reduced={reduced} />
             <View style={[styles.summaryDivider, { backgroundColor: ink.line }]} />
             <SummaryMetric label={t.fight.takedowns} redVal={summaryTotals.red.takedownsLanded} blueVal={summaryTotals.blue.takedownsLanded}
-              redText={formatValue(summaryTotals.red.takedownsLanded)} blueText={formatValue(summaryTotals.blue.takedownsLanded)} reduced={reduced} />
+              redText={formatValue(summaryTotals.red.takedownsLanded, '', formatLocale)} blueText={formatValue(summaryTotals.blue.takedownsLanded, '', formatLocale)} reduced={reduced} />
             <View style={[styles.summaryDivider, { backgroundColor: ink.line }]} />
             <SummaryMetric label={t.fight.controlTime} redVal={summaryTotals.red.controlTimeSeconds} blueVal={summaryTotals.blue.controlTimeSeconds}
-              redText={formatClock(summaryTotals.red.controlTimeSeconds)} blueText={formatClock(summaryTotals.blue.controlTimeSeconds)} reduced={reduced} />
+              redText={formatClock(summaryTotals.red.controlTimeSeconds, formatLocale)} blueText={formatClock(summaryTotals.blue.controlTimeSeconds, formatLocale)} reduced={reduced} />
           </View>
         </View>
       ) : null}
@@ -217,14 +221,14 @@ export default function FightDetailScreen() {
   if (matchupLoaded && rounds?.length && activeStats) {
     const metrics = [
       { label: t.fight.sigStrikes, redValue: activeStats.red.sigStrikesLanded, blueValue: activeStats.blue.sigStrikesLanded,
-        redSub: comparison(activeStats.red.sigStrikesLanded, activeStats.red.sigStrikesAttempted, t.fight.ofWord),
-        blueSub: comparison(activeStats.blue.sigStrikesLanded, activeStats.blue.sigStrikesAttempted, t.fight.ofWord) },
+        redSub: comparison(activeStats.red.sigStrikesLanded, activeStats.red.sigStrikesAttempted, t.fight.ofWord, formatLocale),
+        blueSub: comparison(activeStats.blue.sigStrikesLanded, activeStats.blue.sigStrikesAttempted, t.fight.ofWord, formatLocale) },
       { label: t.fight.totalStrikes, redValue: activeStats.red.totalStrikesLanded, blueValue: activeStats.blue.totalStrikesLanded,
-        redSub: comparison(activeStats.red.totalStrikesLanded, activeStats.red.totalStrikesAttempted, t.fight.ofWord),
-        blueSub: comparison(activeStats.blue.totalStrikesLanded, activeStats.blue.totalStrikesAttempted, t.fight.ofWord) },
+        redSub: comparison(activeStats.red.totalStrikesLanded, activeStats.red.totalStrikesAttempted, t.fight.ofWord, formatLocale),
+        blueSub: comparison(activeStats.blue.totalStrikesLanded, activeStats.blue.totalStrikesAttempted, t.fight.ofWord, formatLocale) },
       { label: t.fight.takedowns, redValue: activeStats.red.takedownsLanded, blueValue: activeStats.blue.takedownsLanded,
-        redSub: comparison(activeStats.red.takedownsLanded, activeStats.red.takedownsAttempted, t.fight.ofWord),
-        blueSub: comparison(activeStats.blue.takedownsLanded, activeStats.blue.takedownsAttempted, t.fight.ofWord) },
+        redSub: comparison(activeStats.red.takedownsLanded, activeStats.red.takedownsAttempted, t.fight.ofWord, formatLocale),
+        blueSub: comparison(activeStats.blue.takedownsLanded, activeStats.blue.takedownsAttempted, t.fight.ofWord, formatLocale) },
       { label: t.fight.knockdowns, redValue: activeStats.red.knockdowns, blueValue: activeStats.blue.knockdowns },
       { label: t.fight.subAttempts, redValue: activeStats.red.subAttempts, blueValue: activeStats.blue.subAttempts },
       { label: t.fight.controlTime, redValue: activeStats.red.controlTimeSeconds, blueValue: activeStats.blue.controlTimeSeconds, clock: true },
@@ -239,8 +243,8 @@ export default function FightDetailScreen() {
           <View style={[styles.statsList, { backgroundColor: colors.surface }]}>
             {metrics.map(({ clock, ...metric }) => (
               <StatComparisonBar key={metric.label} {...metric} reduced={reduced}
-                redDisplay={clock ? formatClock(metric.redValue) : formatValue(metric.redValue)}
-                blueDisplay={clock ? formatClock(metric.blueValue) : formatValue(metric.blueValue)} />
+                redDisplay={clock ? formatClock(metric.redValue, formatLocale) : formatValue(metric.redValue, '', formatLocale)}
+                blueDisplay={clock ? formatClock(metric.blueValue, formatLocale) : formatValue(metric.blueValue, '', formatLocale)} />
             ))}
           </View>
         </View>

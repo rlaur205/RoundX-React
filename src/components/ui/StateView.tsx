@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { useMockMmaData } from '@/services/apiConfig';
 import type { DataIssue, DataStatus } from '@/services/mmaProvider';

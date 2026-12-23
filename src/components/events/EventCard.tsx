@@ -1,9 +1,11 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
 import { eventDateParts } from '@/components/home/event-date';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, spacing, typography } from '@/theme/tokens';
@@ -29,18 +31,18 @@ export const EventCard = memo(function EventCard({ event, fighters, first, sched
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
-  const date = eventDateParts(event.dateIso, locale, event.eventTimeZone);
+  const { formatLocale, t } = useI18n();
+  const date = eventDateParts(event.dateIso, formatLocale, event.eventTimeZone);
   const main = event.fights.find((fight) => fight.isMainEvent);
   const red = main && fighters?.[main.redFighterId];
   const blue = main && fighters?.[main.blueFighterId];
-  const versus = schedule ? ` ${t.common.vs.toLocaleLowerCase(locale)} ` : ' / ';
+  const versus = schedule ? ` ${t.common.vs.toLocaleLowerCase(formatLocale)} ` : ' / ';
   const names = red && blue ? [formatFighterFullName(red), formatFighterFullName(blue)].join(versus) : eventHeadline(event);
   const method = main?.result?.method;
   const meta = {
     live: t.common.liveDelayed,
-    completed: method ? t.methods[method] : main?.result?.methodLabel ?? t.common.final,
-    upcoming: event.dateIso ? formatEventTime(event.dateIso, locale, event.eventTimeZone) : t.common.timeUnknown,
+    completed: method ? t.methods[method] : translateApiLabel(main?.result?.methodLabel, t) ?? t.common.final,
+    upcoming: event.dateIso ? formatEventTime(event.dateIso, formatLocale, event.eventTimeZone) : t.common.timeUnknown,
     cancelled: t.common.cancelled,
     unknown: t.common.timeUnknown,
   }[event.status];

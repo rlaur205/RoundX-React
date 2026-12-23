@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { AppIcon } from '@/components/ui/AppIcon';
+import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
@@ -112,12 +114,13 @@ export function EditorialTabs<T extends string | number>({ options, selected, on
 
 export function EditorialSearch({ clearLabel, ...props }: TextInputProps & { clearLabel: string }) {
   const { colors } = useTheme();
+  const { direction } = useI18n();
   return (
     <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <AppIcon name="search" size={19} color={colors.textMuted} />
       <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         placeholderTextColor={colors.textMuted} returnKeyType="search"
-        style={[typography.body, styles.input, { color: colors.textPrimary }]} />
+        style={[styles.input, { color: colors.textPrimary, writingDirection: direction, textAlign: 'left' }]} />
       {props.value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={clearLabel} onPress={() => props.onChangeText?.('')}
           style={styles.clear}>

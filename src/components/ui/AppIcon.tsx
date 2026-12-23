@@ -2,6 +2,7 @@ import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import React from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 
+import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 
 export type AppIconName =
@@ -87,7 +88,10 @@ interface AppIconProps {
 
 export function AppIcon({ name, size = 18, color, style }: AppIconProps) {
   const { colors } = useTheme();
-  const entry = ICON_MAP[name];
+  const { direction } = useI18n();
+  const icon = direction === 'rtl' && name === 'chevronRight' ? 'chevronLeft'
+    : direction === 'rtl' && name === 'chevronLeft' ? 'chevronRight' : name;
+  const entry = ICON_MAP[icon];
 
   return (
     <SymbolView

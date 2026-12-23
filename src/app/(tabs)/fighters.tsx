@@ -7,6 +7,7 @@ import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/compone
 import { EditorialAction, EditorialSearch, EditorialTabs, PageHeading, editorialStyles } from '@/components/ui/Editorial';
 import { DataNotice, DemoFooter, ErrorStateView, LoadingSkeletonList, StateNotice } from '@/components/ui/StateView';
 import { useFighterSearch } from '@/hooks/useMmaData';
+import { formatNumber } from '@/utils/formatters';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import type { DivisionId } from '@/types/mma';
@@ -31,7 +32,7 @@ const WOMEN_DIVISIONS: DivisionId[] = [
 export default function FightersScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
 
   const [query, setQuery] = useState('');
   const [genderIdx, setGenderIdx] = useState(0);
@@ -88,14 +89,14 @@ export default function FightersScreen() {
       const rankA = a.rank ?? 999;
       const rankB = b.rank ?? 999;
       if (rankA !== rankB) return rankA - rankB;
-      return a.lastName.localeCompare(b.lastName);
+      return a.lastName.localeCompare(b.lastName, formatLocale);
     });
-  }, [data, genderIdx, query]);
+  }, [data, formatLocale, genderIdx, query]);
 
   const countLabel =
     filteredFighters.length === 1
-      ? `1 ${t.fighters.fighterSingular}`
-      : `${filteredFighters.length} ${t.fighters.fighterPlural}`;
+      ? `${formatNumber(1, formatLocale)} ${t.fighters.fighterSingular}`
+      : `${formatNumber(filteredFighters.length, formatLocale)} ${t.fighters.fighterPlural}`;
 
   const header = (
     <View style={styles.header}>

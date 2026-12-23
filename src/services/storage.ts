@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { readLanguagePreference } from '@/i18n/languages';
 import type { AppSettings } from '@/types/mma';
 
 const SETTINGS_STORAGE_KEY = '@mma_live/app_settings_v1';
@@ -23,6 +24,7 @@ export async function loadSettings(): Promise<AppSettings> {
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      languagePreference: readLanguagePreference(parsed.languagePreference),
       notifications: {
         ...DEFAULT_SETTINGS.notifications,
         ...(parsed.notifications ?? {}),

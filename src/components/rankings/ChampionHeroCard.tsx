@@ -1,13 +1,15 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterPhoto } from '@/components/fighters/FighterPhoto';
 import { AppIcon } from '@/components/ui/AppIcon';
+import { fighterCountry } from '@/i18n/regions';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter, RankingEntry } from '@/types/mma';
-import { formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { formatDigits, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
 export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisionLabel, titleDefenses, entry, onPress }: {
   fighter: Fighter;
@@ -17,12 +19,12 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 300;
   const delta = entry?.delta ?? 0;
-  const rank = entry ? String(entry.rank).padStart(2, '0') : t.common.champion;
-  const country = fighter.countryName[locale] || fighter.countryCode;
+  const rank = entry ? formatDigits(String(entry.rank).padStart(2, '0'), formatLocale) : t.common.champion;
+  const country = fighterCountry(fighter, locale, formatLocale);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
       styles.feature, stacked && styles.stack, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },
@@ -42,7 +44,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
         <View style={styles.metrics}>
           <View>
             <Text style={[editorial.label, { color: colors.textMuted }]}>{t.rankings.recordLabel}</Text>
-            <Text style={[editorial.number, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
+            <Text style={[editorial.number, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
           </View>
           {!entry ? (
             <View>

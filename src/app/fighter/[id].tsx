@@ -1,11 +1,9 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import {
-  Pressable,
+import { Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+  View, } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CareerStatsCard } from '@/components/fighters/CareerStatsCard';
@@ -22,6 +20,7 @@ import {
   StateNotice,
 } from '@/components/ui/StateView';
 import { useFighterProfile } from '@/hooks/useMmaData';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, spacing, typography } from '@/theme/tokens';
@@ -35,7 +34,7 @@ export default function FighterProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const { data: fighter, loading, error, status, refresh } = useFighterProfile(id ?? '');
   const completedHistory = fighter?.history ?? [];
 
@@ -73,22 +72,22 @@ export default function FighterProfileScreen() {
                   {[
                     {
                       label: t.fighters.age,
-                      value: formatValue(fighter.age),
+                      value: formatValue(fighter.age, '', formatLocale),
                       sub: fighter.age === null ? undefined : t.fighters.years,
                     },
                     {
                       label: t.fighters.height,
-                      value: formatValue(fighter.heightCm, ' cm'),
+                      value: formatValue(fighter.heightCm, ' cm', formatLocale),
                       sub: formatCmToFeetInches(fighter.heightCm),
                     },
                     {
                       label: t.fighters.weight,
-                      value: formatValue(fighter.weightLbs, ' lb'),
+                      value: formatValue(fighter.weightLbs, ' lb', formatLocale),
                       sub: undefined,
                     },
                     {
                       label: t.fighters.reach,
-                      value: formatValue(fighter.reachCm, ' cm'),
+                      value: formatValue(fighter.reachCm, ' cm', formatLocale),
                       sub: fighter.reachCm === null ? undefined : `${Math.round(fighter.reachCm / 2.54)}` + '"',
                     },
                   ].map((attr) => (
@@ -142,7 +141,7 @@ export default function FighterProfileScreen() {
                         { color: colors.textPrimary },
                       ]}
                     >
-                      {fighter.stance ?? '—'}
+                      {translateApiLabel(fighter.stance, t) ?? '—'}
                     </Text>
                   </View>
                   {fighter.team ? (
@@ -180,7 +179,7 @@ export default function FighterProfileScreen() {
               <SectionHeading title={t.fighters.fightHistory} />
               {fighter.historyWindowDays != null ? (
                 <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                  {t.common.historyWindow.replace('{days}', String(fighter.historyWindowDays))}
+                  {t.common.historyWindow.replace('{days}', formatValue(fighter.historyWindowDays, '', formatLocale))}
                 </Text>
               ) : null}
               {fighter.historyHasMore ? (
@@ -198,7 +197,7 @@ export default function FighterProfileScreen() {
                   NC: { label: t.common.noContest, color: colors.textSecondary },
                 }[item.result];
                 const fightId = item.fightId;
-                const method = item.method ? t.methods[item.method] : item.methodDetail;
+                const method = item.method ? t.methods[item.method] : translateApiLabel(item.methodDetail, t);
                 const time = [item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · ');
                 const row = (
                   <>
@@ -208,7 +207,7 @@ export default function FighterProfileScreen() {
                     <View style={styles.historyInfo}>
                       <Text style={[typography.fighterName, { color: colors.textPrimary }]}>{item.opponentName}</Text>
                       <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                        {[item.eventName, formatHistoryDate(item.dateIso, locale), item.method && item.methodDetail].filter(Boolean).join(' · ')}
+                        {[item.eventName, formatHistoryDate(item.dateIso, formatLocale), item.method && translateApiLabel(item.methodDetail, t)].filter(Boolean).join(' · ')}
                       </Text>
                       <Text style={[typography.micro, { color: colors.textMuted }]}>
                         {[item.isTitleFight ? t.common.titleFight : null, method, time].filter(Boolean).join(' · ') || '—'}

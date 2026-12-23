@@ -1,9 +1,40 @@
-import type { SupportedLocale } from '@/i18n/translations';
 import type { Fighter, FighterRecord, FighterRoundStats, RoundBreakdown } from '@/types/mma';
 
-export function formatRecord(record: FighterRecord): string {
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
+  const key = locale + JSON.stringify(options);
+  const cached = numberFormats.get(key);
+  if (cached) return cached;
+  const formatter = new Intl.NumberFormat(locale, options);
+  numberFormats.set(key, formatter);
+  return formatter;
+}
+
+export function formatNumber(value: number | null | undefined, locale: string, digits?: number): string {
+  return value == null ? '—' : numberFormat(locale, digits === undefined ? {} : {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }).format(value);
+}
+
+export function formatPercent(value: number | null | undefined, locale: string): string {
+  return value == null ? '—' : numberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(value / 100);
+}
+
+export function formatDigits(value: string, locale: string): string {
+  const formatter = numberFormat(locale, { useGrouping: false });
+  const sample = formatter.format(0);
+  const localized = sample === '0' ? value : value.replace(/[0-9]/g, (digit) => formatter.format(Number(digit)));
+  // Keep the parts of a round, timecode or record in their original order in Arabic text.
+  return /^ar(?:-|$)/i.test(locale) && (/[·:-]/.test(value) || /^R\d/.test(value))
+    ? `\u2066${localized.replace(/[·-]/g, (separator) => `\u200E${separator}\u200E`)}\u2069` : localized;
+}
+
+export function formatRecord(record: FighterRecord, locale?: string): string {
   const results = [record.wins, record.losses, record.draws];
-  return results.every((value) => value === null) ? '—' : results.map((value) => formatValue(value)).join('-');
+  if (results.every((value) => value === null)) return '—';
+  const label = results.map((value) => formatValue(value)).join('-');
+  return locale ? formatDigits(label, locale) : label;
 }
 
 export function formatFighterFullName(fighter: Pick<Fighter, 'name' | 'firstName' | 'lastName'>): string {
@@ -18,16 +49,17 @@ export function formatInitials(fighter: Pick<Fighter, 'firstName' | 'lastName'>)
   return `${fighter.firstName.charAt(0)}${fighter.lastName.charAt(0)}`.toUpperCase();
 }
 
-export function formatValue(value: number | string | null | undefined, suffix = ''): string {
-  return value == null ? '—' : String(value) + suffix;
+export function formatValue(value: number | string | null | undefined, suffix = '', locale?: string): string {
+  return value == null ? '—' : (locale && typeof value === 'number' ? formatNumber(value, locale) : String(value)) + suffix;
 }
 
-export function formatClock(totalSeconds: number | null | undefined): string {
+export function formatClock(totalSeconds: number | null | undefined, locale?: string): string {
   if (totalSeconds == null) return '—';
   const safe = Math.max(0, Math.floor(totalSeconds));
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
+  const time = `${mins}:${secs.toString().padStart(2, '0')}`;
+  return locale ? formatDigits(time, locale) : time;
 }
 
 export function formatPct(landed: number | null, attempted: number | null): number | null {
@@ -35,21 +67,21 @@ export function formatPct(landed: number | null, attempted: number | null): numb
   return Math.round((landed / attempted) * 100);
 }
 
-export function formatEventDate(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+export function formatEventDate(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
-    weekday: 'short',
+  return new Intl.DateTimeFormat(locale, {
+    calendar: 'gregory', weekday: 'short',
     month: 'short',
     day: 'numeric',
     timeZone,
   }).format(date);
 }
 
-export function formatEventTime(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+export function formatEventTime(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
+  return new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone,
@@ -57,11 +89,11 @@ export function formatEventTime(dateIso: string | null, locale: SupportedLocale,
   }).format(date);
 }
 
-export function formatHistoryDate(dateIso: string | null, locale: SupportedLocale): string {
+export function formatHistoryDate(dateIso: string | null, locale: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
   const dateOnly = dateIso?.length === 10;
-  return new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     year: 'numeric',
     timeZone: dateOnly ? 'UTC' : undefined,
@@ -77,15 +109,16 @@ export function getMonthKey(dateIso: string | null, timeZone?: string): string {
   return `${year}-${month}`;
 }
 
-export function formatMonthYear(dateIso: string | null, locale: SupportedLocale, timeZone?: string): string {
+export function formatMonthYear(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  const raw = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
+  const raw = new Intl.DateTimeFormat(locale, {
+    calendar: 'gregory',
     month: 'long',
     year: 'numeric',
     timeZone,
   }).format(date);
-  return raw.charAt(0).toUpperCase() + raw.slice(1);
+  return raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1);
 }
 
 export function formatCmToFeetInches(cm: number | null): string {

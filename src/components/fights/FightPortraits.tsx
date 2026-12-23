@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterPhoto, type PortraitFighter } from '@/components/fighters/FighterPhoto';
 import { useI18n } from '@/i18n/I18nContext';

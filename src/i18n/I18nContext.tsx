@@ -1,46 +1,33 @@
-import { getLocales } from 'expo-localization';
-import React, { createContext, useContext, useMemo } from 'react';
+import { useLocales } from 'expo-localization';
+import { createContext, useContext, type ReactNode } from 'react';
 
 import { useSettings } from '@/hooks/useSettings';
-import { translations, type SupportedLocale, type Translations } from './translations';
+import { resolveLocale, type SupportedLocale } from './languages';
+import { translations, type Translations } from './translations';
 
 interface I18nContextValue {
   locale: SupportedLocale;
+  formatLocale: string;
+  direction: 'ltr' | 'rtl';
   t: Translations;
 }
 
-function detectDeviceLocale(): SupportedLocale {
-  try {
-    const code = getLocales()[0]?.languageCode?.toLowerCase();
-    return code === 'es' ? 'es' : 'en';
-  } catch {
-    return 'es';
-  }
-}
-
 const I18nContext = createContext<I18nContextValue>({
-  locale: 'es',
-  t: translations.es,
+  locale: 'en',
+  formatLocale: 'en-US',
+  direction: 'ltr',
+  t: translations.en,
 });
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
+export function I18nProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
-
-  const locale = useMemo<SupportedLocale>(() => {
-    if (settings.languagePreference === 'es') return 'es';
-    if (settings.languagePreference === 'en') return 'en';
-    return detectDeviceLocale();
-  }, [settings.languagePreference]);
-
-  const value = useMemo<I18nContextValue>(
-    () => ({
-      locale,
-      t: translations[locale],
-    }),
-    [locale]
+  const deviceLocales = useLocales();
+  const { locale, formatLocale } = resolveLocale(settings.languagePreference, deviceLocales);
+  return (
+    <I18nContext.Provider value={{ locale, formatLocale, direction: locale === 'ar' ? 'rtl' : 'ltr', t: translations[locale] }}>
+      {children}
+    </I18nContext.Provider>
   );
-
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nContextValue {

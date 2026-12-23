@@ -1,6 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
+import { formatNumber } from '@/utils/formatters';
 import { useI18n } from '@/i18n/I18nContext';
 import { homeMotion, homeType } from '@/theme/home';
 
@@ -16,15 +18,15 @@ interface Props {
 }
 
 export function RoundProgress({ current, total, ink, accent, reduced }: Props) {
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
   const knownRound = current != null && Number.isInteger(current) && current > 0 ? current : null;
   const knownTotal = total != null && Number.isInteger(total) && total > 0 ? total : null;
   const validProgress = knownTotal !== null && knownTotal <= 5 && (knownRound === null || knownRound <= knownTotal);
   const label = knownRound === null
-    ? knownTotal === null ? null : `${knownTotal} ${t.home.roundsLower}`
+    ? knownTotal === null ? null : `${formatNumber(knownTotal, formatLocale)} ${t.home.roundsLower}`
     : knownTotal !== null && knownRound <= knownTotal
-      ? `${t.home.round} ${knownRound} ${t.home.outOf} ${knownTotal}`
-      : `${t.home.round} ${knownRound}`;
+      ? `${t.home.round} ${formatNumber(knownRound, formatLocale)} ${t.home.outOf} ${formatNumber(knownTotal, formatLocale)}`
+      : `${t.home.round} ${formatNumber(knownRound, formatLocale)}`;
 
   if (!label) return null;
   if (!validProgress) return <Text style={[homeType.small, { color: ink }]}>{label}</Text>;

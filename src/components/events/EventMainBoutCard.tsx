@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/ui/LocalizedText';
 
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { useLiveClock } from '@/hooks/useLiveClock';
+import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
@@ -16,15 +18,15 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
-  const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
+  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const result = fight.result;
-  const method = result?.method ? t.methods[result.method] : result?.methodLabel;
+  const method = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const outcome = result?.winnerCorner === 'red' ? redFighter : result?.winnerCorner === 'blue' ? blueFighter : null;
   const meta = live
-    ? [t.common.liveDelayed, fight.currentRound != null ? `R${fight.currentRound}` : null, formatClock(clock)]
+    ? [t.common.liveDelayed, fight.currentRound != null ? `R${fight.currentRound}` : null, formatClock(clock, formatLocale)]
     : result ? [outcome ? `${t.fight.winner} · ${outcome.lastName}` : t.common.final,
       method, result.round != null ? `R${result.round}` : null, result.time]
     : [fight.status === 'cancelled' ? t.common.cancelled : fight.scheduledRounds ? `${fight.scheduledRounds} ${t.home.roundsLower}` : null];
@@ -39,7 +41,7 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
             <View style={[styles.cornerMark, { backgroundColor: color }]} />
             <View style={styles.copy}>
               <Text style={[editorial.section, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record)}</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
             </View>
           </View>
         ))}
