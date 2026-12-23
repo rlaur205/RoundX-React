@@ -54,7 +54,7 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
               </View>
               <Text style={[editorial.headline, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
               <View style={styles.record}>
-                {winner ? <WinnerMark color={color} ink={colors.background} /> : null}
+                {winner ? <WinnerMark color={color} ink={colors.winnerInk} /> : null}
                 <Text style={[typography.caption, { color: colors.textSecondary }]}>{record}</Text>
               </View>
             </Pressable>

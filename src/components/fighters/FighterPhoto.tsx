@@ -11,16 +11,22 @@ import { ufcPortraitCdn } from './portrait-source';
 
 export type PortraitFighter = Pick<Fighter, 'id' | 'name' | 'firstName' | 'lastName' | 'photoUrl'>;
 
+export const largePhotoInsets = { top: 7, left: 4, right: 4 } as const;
+
 interface Props {
   fighter?: PortraitFighter;
   style?: StyleProp<ViewStyle>;
   alternate?: boolean;
   small?: boolean;
   emphasizeHeadshot?: boolean;
+  fitStandingWidth?: boolean;
+  onAspectRatio?: (ratio: number) => void;
   priority?: 'low' | 'normal' | 'high';
 }
 
-export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alternate, small, emphasizeHeadshot, priority }: Props) {
+export const FighterPhoto = memo(function FighterPhoto({
+  fighter, style, alternate, small, emphasizeHeadshot, fitStandingWidth, onAspectRatio, priority,
+}: Props) {
   const { colors } = useTheme();
   const [failure, setFailure] = useState<{ original: string; attempt: number }>();
   const [tallUrl, setTallUrl] = useState<string>();
@@ -34,11 +40,12 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
     ? `${words[0].charAt(0)}${words.at(-1)?.charAt(0) ?? ''}`.toUpperCase()
     : formatInitials(fighter) : '—';
   const tall = uri !== undefined && uri === tallUrl;
-  // Full-body cutouts need a closer crop in small spaces than the dedicated headshots.
-  const crop = tall && frame.width > 8 && frame.height > 14;
+  // Crop standing portraits below the head and keep shorter images at their fitted width.
+  const crop = !small && tall && frame.width > 8 && frame.height > 14;
   const focusHeadshot = emphasizeHeadshot && original?.includes('/styles/event_results_athlete_headshot/');
   const cover = small || crop || focusHeadshot;
-  const cropInset = Math.max(4, (frame.width - (frame.height - 7) * 0.96) / 2);
+  const cropInset = fitStandingWidth ? largePhotoInsets.left
+    : Math.max(largePhotoInsets.left, (frame.width - (frame.height - largePhotoInsets.top) * 0.96) / 2);
 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -49,11 +56,14 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
       {uri && original ? (
         <Image key={uri} accessible={false} source={{ uri, cacheKey: original }} recyclingKey={uri}
           cachePolicy="memory-disk" priority={priority}
-          contentFit={cover ? 'cover' : 'contain'} contentPosition={cover ? 'top center' : 'bottom center'}
+          contentFit={cover ? 'cover' : 'contain'} contentPosition="top center"
           style={[StyleSheet.absoluteFill, small ? tall && styles.smallFullBodyCrop : styles.paperMargin,
             crop && { left: cropInset, right: cropInset }]}
           onLoad={({ source }) => {
-            if (source.height > 0 && source.width / source.height < 0.53) setTallUrl(uri);
+            if (source.width <= 0 || source.height <= 0) return;
+            const ratio = source.width / source.height;
+            if (ratio < 0.53) setTallUrl(uri);
+            onAspectRatio?.(ratio);
           }}
           onError={() => setFailure({ original, attempt: attempt + 1 })} />
       ) : (
@@ -71,7 +81,7 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: radii.inner, borderCurve: 'continuous' },
   smallFrame: { borderRadius: radii.sm },
-  paperMargin: { top: 7, left: 4, right: 4 },
+  paperMargin: largePhotoInsets,
   smallFullBodyCrop: { top: 1, left: '-12%', right: '-12%' },
   registration: {
     position: 'absolute', width: '65%', height: '63%', borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control,

@@ -1,3 +1,4 @@
+import * as SystemUI from 'expo-system-ui';
 import React, { createContext, useContext, useEffect, useMemo } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
@@ -40,6 +41,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // Safe fallback when native bridge rejects scheme overrides
     }
   }, [settings.themePreference]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void SystemUI.setBackgroundColorAsync(resolvedScheme === 'dark' ? darkColors.background : null).catch(() => {});
+  }, [resolvedScheme]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

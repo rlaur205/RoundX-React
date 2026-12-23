@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import screenBackgrounds from './screen-backgrounds.json';
+
 export interface ThemeColors {
   background: string;
   surface: string;
@@ -37,12 +39,14 @@ export interface ThemeColors {
   skeleton: string;
   signal: string;
   signalInk: string;
+  winnerInk: string;
   photoPlate: string;
   photoAlternate: string;
+  photoGutter: string;
 }
 
 export const darkColors: ThemeColors = {
-  background: '#0D0D0D',
+  background: screenBackgrounds.dark,
   surface: '#171717',
   surfaceElevated: '#222222',
   surfaceRecessed: '#0A0A0A',
@@ -78,12 +82,14 @@ export const darkColors: ThemeColors = {
   skeleton: '#222222',
   signal: '#BD2434',
   signalInk: '#FFFFFF',
+  winnerInk: '#0D0D0D',
   photoPlate: '#202022',
   photoAlternate: '#2A2A2C',
+  photoGutter: '#0D0D0D',
 };
 
 export const lightColors: ThemeColors = {
-  background: '#F6F6F6',
+  background: screenBackgrounds.light,
   surface: '#FFFFFF',
   surfaceElevated: '#EEEEEE',
   surfaceRecessed: '#E5E5E5',
@@ -119,8 +125,10 @@ export const lightColors: ThemeColors = {
   skeleton: '#EAEAEA',
   signal: '#C91D2A',
   signalInk: '#FFFFFF',
+  winnerInk: '#F6F6F6',
   photoPlate: '#EAEAEA',
   photoAlternate: '#E2E2E4',
+  photoGutter: '#F6F6F6',
 };
 
 export const spacing = {

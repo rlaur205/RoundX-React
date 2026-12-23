@@ -7,7 +7,7 @@ function homePalette(colors: ThemeColors) {
     text: colors.textPrimary, secondary: colors.textSecondary, muted: colors.textMuted,
     line: colors.separator, plate: colors.surfaceElevated,
     red: colors.redCorner, blue: colors.blueCorner, gold: colors.gold,
-    winInk: colors.background, highlight: colors.surfacePressed,
+    winInk: colors.winnerInk, highlight: colors.surfacePressed,
   };
 }
 
