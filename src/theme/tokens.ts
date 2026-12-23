@@ -219,3 +219,30 @@ export const typography = {
     fontVariant: ['tabular-nums'] as ('tabular-nums')[],
   },
 } as const;
+
+export const broadcastColors = {
+  dark: { dock: 'rgba(25,25,25,0.80)', header: 'rgba(13,13,13,0.94)', liveLabel: '#FF6870', titleLabel: '#DFB352' },
+  light: { dock: 'rgba(255,255,255,0.83)', header: 'rgba(246,246,246,0.95)', liveLabel: '#AB1825', titleLabel: '#77560F' },
+  photo: '#242424',
+  photoAlternate: '#303030',
+  photoInk: '#FFFFFF',
+  photoMuted: '#CCCCCC',
+  photoWash: 'rgba(0,0,0,0.13)',
+  clock: '#141414',
+} as const;
+
+export const broadcastType = {
+  event: { fontFamily: fontFamilies.displayBold, fontSize: 54, letterSpacing: -0.8 },
+  name: { fontFamily: fontFamilies.displayBold, fontSize: 33 },
+  section: { fontFamily: fontFamilies.displayBold, fontSize: 29 },
+  initial: { fontFamily: fontFamilies.displayBold, fontSize: 70, letterSpacing: -2 },
+  label: { ...typography.micro, letterSpacing: 1.1 },
+  clock: { ...typography.displayClock, fontSize: 32 },
+} as const;
+
+export const motion = {
+  press: 115,
+  release: 155,
+  reveal: 230,
+  pulse: 850,
+} as const;

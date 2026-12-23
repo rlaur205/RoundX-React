@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 export interface CountdownParts {
   days: number;
@@ -8,36 +9,43 @@ export interface CountdownParts {
   isExpired: boolean;
 }
 
-function computeParts(targetIso: string | null | undefined, nowMs: number): CountdownParts {
-  if (!targetIso) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
-  }
-  const diffMs = new Date(targetIso).getTime() - nowMs;
-  if (diffMs <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
-  }
-  const totalSeconds = Math.floor(diffMs / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return { days, hours, minutes, seconds, isExpired: false };
+function computeParts(targetMs: number, nowMs: number): CountdownParts {
+  const remaining = Number.isFinite(targetMs) ? Math.max(0, targetMs - nowMs) : 0;
+  const seconds = Math.ceil(remaining / 1000);
+  return {
+    days: Math.floor(seconds / 86400),
+    hours: Math.floor((seconds % 86400) / 3600),
+    minutes: Math.floor((seconds % 3600) / 60),
+    seconds: seconds % 60,
+    isExpired: remaining === 0,
+  };
 }
 
-export function useCountdown(
-  targetIso: string | null | undefined,
-  dataSaver = false
-): CountdownParts {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+export function useCountdown(targetIso: string | null | undefined, dataSaver = false, visible = true): CountdownParts {
+  const target = targetIso ? Date.parse(targetIso) : NaN;
+  const [nowMs, setNowMs] = useState(Date.now);
 
   useEffect(() => {
-    if (!targetIso) return;
-    const intervalMs = dataSaver ? 5000 : 1000;
-    const timer = setInterval(() => {
-      setNowMs(Date.now());
-    }, intervalMs);
-    return () => clearInterval(timer);
-  }, [targetIso, dataSaver]);
+    if (!visible || !Number.isFinite(target)) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      clearTimeout(timer);
+      if (AppState.currentState !== 'active') return;
+      const now = Date.now();
+      setNowMs(now);
+      const remaining = target - now;
+      if (remaining <= 0) return;
+      const step = remaining > 86400000 ? 60000 : dataSaver ? 5000 : 1000;
+      timer = setTimeout(tick, remaining % step || step);
+    };
 
-  return computeParts(targetIso, nowMs);
+    timer = setTimeout(tick, 0);
+    const subscription = AppState.addEventListener('change', tick);
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [visible, target, dataSaver]);
+
+  return computeParts(target, nowMs);
 }

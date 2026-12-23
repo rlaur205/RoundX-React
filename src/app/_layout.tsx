@@ -1,15 +1,10 @@
-import {
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-  useFonts as useBarlowFonts,
-} from '@expo-google-fonts/barlow-condensed';
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  useFonts as useJakartaFonts,
-} from '@expo-google-fonts/plus-jakarta-sans';
+import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed/600SemiBold';
+import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -17,7 +12,8 @@ import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { SettingsProvider } from '@/hooks/useSettings';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
+import { SettingsProvider, useSettings } from '@/hooks/useSettings';
 import { I18nProvider } from '@/i18n/I18nContext';
 import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 
@@ -25,6 +21,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { colors, isDark } = useTheme();
+  const reduced = useMotionPreference();
 
   return (
     <>
@@ -49,6 +46,7 @@ function RootNavigator() {
           name="fight/[id]"
           options={{
             headerShown: true,
+            animation: reduced ? 'fade' : 'default',
             headerBackButtonDisplayMode: 'minimal',
           }}
         />
@@ -64,39 +62,40 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
-  const [barlowLoaded] = useBarlowFonts({
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
-  });
-  const [jakartaLoaded] = useJakartaFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-  });
+const fonts = {
+  BarlowCondensed_600SemiBold,
+  BarlowCondensed_700Bold,
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+};
 
-  const fontsReady = barlowLoaded && jakartaLoaded;
+function ReadyNavigator() {
+  const [fontsLoaded, fontError] = useFonts(fonts);
+  const { isLoaded: settingsReady } = useSettings();
+  const ready = (fontsLoaded || Boolean(fontError)) && settingsReady;
 
   useEffect(() => {
-    if (fontsReady) {
-      SplashScreen.hideAsync().catch(() => {});
-    }
-  }, [fontsReady]);
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
-  if (!fontsReady) {
-    return null;
-  }
+  if (!ready) return null;
+  return (
+    <ThemeProvider>
+      <I18nProvider>
+        <RootNavigator />
+      </I18nProvider>
+    </ThemeProvider>
+  );
+}
 
+export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <SettingsProvider>
-          <ThemeProvider>
-            <I18nProvider>
-              <RootNavigator />
-            </I18nProvider>
-          </ThemeProvider>
+          <ReadyNavigator />
         </SettingsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

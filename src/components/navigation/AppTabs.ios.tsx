@@ -15,28 +15,28 @@ export function AppTabs() {
 
   return (
     <NativeTabs tintColor={colors.accent}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>{t.tabs.home}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="index" accessibilityLabel={t.tabs.home}>
+        <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="events">
-        <NativeTabs.Trigger.Label>{t.tabs.events}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="events" accessibilityLabel={t.tabs.events}>
+        <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'calendar', selected: 'calendar' }} />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="rankings">
-        <NativeTabs.Trigger.Label>{t.tabs.rankings}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="rankings" accessibilityLabel={t.tabs.rankings}>
+        <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'trophy', selected: 'trophy.fill' }} />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="fighters">
-        <NativeTabs.Trigger.Label>{t.tabs.fighters}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="fighters" accessibilityLabel={t.tabs.fighters}>
+        <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>{t.tabs.settings}</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="settings" accessibilityLabel={t.tabs.settings}>
+        <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
       </NativeTabs.Trigger>
     </NativeTabs>

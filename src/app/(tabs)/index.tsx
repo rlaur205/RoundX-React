@@ -1,387 +1,196 @@
-import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { router, useIsFocused } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeOut, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
-import { FightCardRow } from '@/components/fights/FightCardRow';
-import { LiveHeroCard } from '@/components/fights/LiveHeroCard';
+import { setFightPortraitPreview } from '@/components/fights/fight-portrait-preview';
+import { HomePressable } from '@/components/home/HomePressable';
+import { HomeFeature } from '@/components/home/HomeFeature';
+import { FollowingEvent, RecentResults, ScheduleEvent } from '@/components/home/HomeProgramme';
+import { HomeSkeleton } from '@/components/home/HomeSkeleton';
+import { FLOATING_BAR } from '@/components/navigation/tabBarMetrics';
 import { useTabBarInset } from '@/components/navigation/useTabBarInset';
-import { Card } from '@/components/ui/Card';
-import { GroupedSection } from '@/components/ui/GroupedSection';
-import { SectionHeader } from '@/components/ui/ScreenHeader';
-import {
-  DemoFooter,
-  DataNotice,
-  ErrorStateView,
-  LoadingSkeletonList,
-  StateNotice,
-} from '@/components/ui/StateView';
-import { useCountdown } from '@/hooks/useCountdown';
+import { DataNotice, DemoFooter, ErrorStateView, StateNotice } from '@/components/ui/StateView';
 import { useHomeSnapshot } from '@/hooks/useMmaData';
-import { useSettings } from '@/hooks/useSettings';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
-import {
-  formatEventDate,
-  formatEventTime,
-  formatFighterFullName,
-} from '@/utils/formatters';
+import { homeColors, homeMotion, homeShape, homeType } from '@/theme/home';
+import { fontFamilies } from '@/theme/tokens';
+import type { Fight } from '@/types/mma';
+import { formatEventDate } from '@/utils/formatters';
+import { haptics } from '@/utils/haptics';
+
+const android = Platform.OS === 'android';
+const ios = Platform.OS === 'ios';
+const Feed = ios ? Animated.ScrollView : ScrollView;
+const noFights: Fight[] = [];
+const skeletonOut = FadeOut.duration(homeMotion.press.duration).easing(homeMotion.easeOut);
 
 export default function HomeScreen() {
+  const { colors, scheme, isDark } = useTheme();
+  const palette = homeColors[scheme];
+  const { t, locale } = useI18n();
+  const { data, fighters, loading, error, status, refresh, liveUnavailable } = useHomeSnapshot();
   const insets = useSafeAreaInsets();
   const tabInset = useTabBarInset();
-  const { colors } = useTheme();
-  const { locale, t } = useI18n();
-  const { settings } = useSettings();
-  const { data, fighters, loading, error, status, refresh, liveUnavailable } = useHomeSnapshot();
+  const { fontScale } = useWindowDimensions();
+  const focused = useIsFocused();
+  const reduced = useMotionPreference();
+
   const [refreshing, setRefreshing] = useState(false);
-
-  const countdown = useCountdown(
-    data?.nextCountdownEvent?.dateIso,
-    settings.dataSaver
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [blurVisible, setBlurVisible] = useState(false);
+  const scroll = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(({ contentOffset }) => {
+    const limit = ios && !reduced ? homeShape.portraitHeight : 36;
+    const position = Math.max(0, Math.min(contentOffset.y, limit));
+    if (scroll.get() !== position) scroll.set(position);
+  });
+  useAnimatedReaction(
+    () => ios && scroll.get() > 6,
+    (visible, previous) => {
+      if (visible !== previous && (visible || previous)) scheduleOnRN(setBlurVisible, visible);
+    },
   );
+  const material = useAnimatedStyle(() => ({
+    opacity: interpolate(scroll.get(), [4, 36], [0, 1], 'clamp'),
+  }));
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refresh();
-    setRefreshing(false);
-  };
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refresh]);
 
-  const featuredEvent = data?.featuredEvent ?? null;
-  const featuredMainFight =
-    featuredEvent?.fights.find((f) => f.isMainEvent);
-  const featuredRed = featuredMainFight
-    ? fighters[featuredMainFight.redFighterId]
-    : undefined;
-  const featuredBlue = featuredMainFight
-    ? fighters[featuredMainFight.blueFighterId]
-    : undefined;
+  const featured = data?.featuredEvent ?? null;
+  const next = data?.nextCountdownEvent ?? null;
+  const primaryEvent = featured?.status === 'live' || !next || featured?.status === 'upcoming' ? featured ?? next : next;
+  const primaryFight = primaryEvent?.fights.find((fight) => fight.isMainEvent && fight.status === 'live')
+    ?? primaryEvent?.fights.find((fight) => fight.status === 'live')
+    ?? primaryEvent?.fights.find((fight) => fight.isMainEvent);
+  const red = primaryFight && fighters[primaryFight.redFighterId];
+  const blue = primaryFight && fighters[primaryFight.blueFighterId];
+  const live = primaryFight?.status === 'live';
+  const drawHeaderBlur = ios && focused && blurVisible;
+  const nextEvent = next?.id !== primaryEvent?.id ? next : null;
 
-  const nextEvent = data?.nextCountdownEvent ?? null;
-  const nextMainFight =
-    nextEvent?.fights.find((f) => f.isMainEvent);
-  const nextRed = nextMainFight ? fighters[nextMainFight.redFighterId] : undefined;
-  const nextBlue = nextMainFight ? fighters[nextMainFight.blueFighterId] : undefined;
+  const openEvent = useCallback(() => {
+    if (primaryEvent) router.navigate({ pathname: '/event/[id]', params: { id: primaryEvent.id } });
+  }, [primaryEvent]);
+  const openFight = useCallback(() => {
+    if (!primaryFight || !primaryEvent) return;
+    if (red && blue) setFightPortraitPreview({ fight: primaryFight, title: primaryEvent.shortName, red, blue });
+    haptics.light();
+    router.navigate({ pathname: '/fight/[id]', params: { id: primaryFight.id, eventId: primaryEvent.id, fromHome: '1' } });
+  }, [primaryFight, primaryEvent, red, blue]);
 
-  const otherLiveFights = useMemo(
-    () =>
-      (data?.liveFights ?? []).filter(
-        (fight) => fight.id !== featuredMainFight?.id
-      ),
-    [data?.liveFights, featuredMainFight?.id]
-  );
-  const recentResults = useMemo(
-    () =>
-      (data?.recentResults ?? []).filter(
-        (fight) => fight.id !== featuredMainFight?.id
-      ),
-    [data?.recentResults, featuredMainFight?.id]
-  );
-  const todayFormatted = formatEventDate(new Date().toISOString(), locale);
+  const recent = useMemo(() => (data?.recentResults ?? noFights).filter((fight) => fight.id !== primaryFight?.id),
+    [data?.recentResults, primaryFight?.id]);
+  const otherLive = useMemo(() => (data?.liveFights ?? noFights).filter((fight) => fight.id !== primaryFight?.id),
+    [data?.liveFights, primaryFight?.id]);
+
+  const topInset = Math.max(insets.top, 12);
+  const contentTop = headerHeight || topInset + Math.max(homeShape.headerHeight, 30 * fontScale + 8);
+  // NativeTabs already handles the system bar. Android reserves just the floating dock and its breathing room.
+  const bottom = android ? Math.max(insets.bottom, 14) + FLOATING_BAR.bottomGap + FLOATING_BAR.height + 12 : tabInset;
+  const showSkeleton = loading && !data;
+  const date = formatEventDate(new Date().toISOString(), locale);
 
   return (
-    <ScrollView
-      style={[styles.screen, { backgroundColor: colors.background }]}
-      contentContainerStyle={[
-        styles.content,
-        {
-          paddingTop: Math.max(insets.top, 16) + spacing.md,
-          paddingBottom: tabInset,
-        },
-      ]}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
-          tintColor={colors.accent}
-        />
-      }
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.brandHeader}>
-        <View style={styles.brandTitleBlock}>
-          <View style={styles.brandWordmark}>
-            <Text style={[styles.brandPrimary, { color: colors.textPrimary }]}>
-              ROUND
-            </Text>
-            <Text style={[styles.brandAccent, { color: colors.accent }]}>
-              X
-            </Text>
+    <View style={[styles.screen, { backgroundColor: palette.base }]}>
+      <Feed
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={[styles.content, { paddingTop: contentTop, paddingBottom: bottom }]}
+        onScroll={ios ? onScroll : undefined}
+        scrollEventThrottle={ios ? 16 : undefined}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh}
+          progressViewOffset={contentTop} tintColor={palette.text} colors={[colors.accent]} />}
+        showsVerticalScrollIndicator={false}
+      >
+        <DataNotice status={status} />
+        {showSkeleton ? <HomeSkeleton palette={palette} reduced={reduced} animate={focused} exit={reduced ? undefined : skeletonOut} /> : null}
+        {error ? <View style={styles.inset}><ErrorStateView onRetry={refresh} issue={error} /></View> : null}
+        {data ? (
+          <>
+            {primaryEvent ? (
+              <HomeFeature event={primaryEvent} fight={primaryFight} red={red} blue={blue} palette={palette}
+                reduced={reduced} scroll={ios ? scroll : undefined} onFight={openFight} onEvent={openEvent} />
+            ) : null}
+            {liveUnavailable ? <Text style={[styles.inset, homeType.meta, { color: palette.secondary }]}>{t.common.liveUnavailable}</Text> : null}
+            {!primaryEvent && !nextEvent && !recent.length && !otherLive.length ? (
+              <View style={styles.inset}><StateNotice icon="events" title={t.events.noEvents} /></View>
+            ) : null}
+            {nextEvent || primaryEvent?.status === 'upcoming' ? (
+              <View style={styles.programme}>
+                {nextEvent ? <ScheduleEvent event={nextEvent} afterFeatured={!live && primaryEvent?.status === 'upcoming'} palette={palette} reduced={reduced} />
+                  : primaryEvent ? <FollowingEvent featuredId={primaryEvent.id} palette={palette} reduced={reduced} /> : null}
+              </View>
+            ) : null}
+            {otherLive.length ? (
+              <View style={styles.inset}>
+                <Text accessibilityRole="header" style={[homeType.heading, { color: palette.text }]}>{t.common.liveDelayed}</Text>
+                {otherLive.map((fight) => {
+                  const r = fighters[fight.redFighterId];
+                  const b = fighters[fight.blueFighterId];
+                  return r && b ? (
+                    <HomePressable key={fight.id} reduced={reduced} highlight={palette.highlight}
+                      contentStyle={[styles.liveLink, { borderColor: palette.line }]}
+                      onPress={() => router.navigate({ pathname: '/fight/[id]', params: { id: fight.id, eventId: fight.eventId } })}>
+                      <Text style={[homeType.control, { color: palette.text }]}>
+                        {r.lastName} · {b.lastName} · {fight.currentRound ? `R${fight.currentRound}` : t.common.live}
+                      </Text>
+                    </HomePressable>
+                  ) : null;
+                })}
+              </View>
+            ) : null}
+            {recent.length ? <RecentResults fights={recent} fighters={fighters} palette={palette} reduced={reduced} /> : null}
+            <DemoFooter />
+          </>
+        ) : null}
+      </Feed>
+      <View pointerEvents="none" style={[styles.header, { paddingTop: topInset, backgroundColor: ios ? 'transparent' : palette.base }]}
+        onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
+        {ios ? (
+          <Animated.View style={[StyleSheet.absoluteFill, styles.headerMaterial, material, { borderBottomColor: palette.line }]}>
+            {drawHeaderBlur ? <BlurView intensity={34} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: palette.header }]} />
+          </Animated.View>
+        ) : null}
+        <View style={styles.headerLine}>
+          <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel={t.home.title}>
+            <Text style={[styles.wordmark, { color: palette.text }]}>ROUND<Text style={[styles.logoX, { color: colors.accent }]}>X</Text></Text>
           </View>
-          <Text style={[typography.caption, { color: colors.textMuted }]}>
-            {todayFormatted}
-          </Text>
+          <Text style={[homeType.small, styles.date, { color: palette.secondary }]}>{date}</Text>
         </View>
       </View>
-
-      <DataNotice status={status} />
-        {loading && !data ? (
-        <LoadingSkeletonList count={4} />
-      ) : error ? (
-        <ErrorStateView onRetry={refresh} issue={error} />
-      ) : (
-        <>
-          {featuredEvent && featuredMainFight && featuredRed && featuredBlue ? (
-            <LiveHeroCard
-              event={featuredEvent}
-              mainFight={featuredMainFight}
-              redFighter={featuredRed}
-              blueFighter={featuredBlue}
-              onPressFight={() =>
-                router.push({
-                  pathname: '/fight/[id]',
-                  params: { id: featuredMainFight.id },
-                })
-              }
-              onPressEvent={() =>
-                router.push({
-                  pathname: '/event/[id]',
-                  params: { id: featuredEvent.id },
-                })
-              }
-            />
-          ) : featuredEvent ? (
-            <FeaturedEventCard
-              event={featuredEvent}
-              onPress={() => router.push({ pathname: '/event/[id]', params: { id: featuredEvent.id } })}
-            />
-          ) : null}
-
-          {liveUnavailable ? (
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>{t.common.liveUnavailable}</Text>
-          ) : null}
-          {!featuredEvent && !nextEvent && !recentResults.length && !otherLiveFights.length ? (
-            <StateNotice icon="events" title={t.events.noEvents} />
-          ) : null}
-
-          {nextEvent && !countdown.isExpired ? (
-            <View style={styles.section}>
-              <SectionHeader
-                title={t.home.nextEventCountdown}
-                actionLabel={t.common.viewCard}
-                onAction={() =>
-                  router.push({
-                    pathname: '/event/[id]',
-                    params: { id: nextEvent.id },
-                  })
-                }
-              />
-              <Card
-                onPress={() =>
-                  router.push({
-                    pathname: '/event/[id]',
-                    params: { id: nextEvent.id },
-                  })
-                }
-              >
-                <View style={styles.nextTopRow}>
-                  <View style={styles.nextInfo}>
-                    <Text style={[styles.nextEventCode, { color: colors.textPrimary }]}>
-                      {nextEvent.shortName}
-                    </Text>
-                    <Text
-                      style={[typography.caption, { color: colors.textSecondary }]}
-                      numberOfLines={1}
-                    >
-                      {formatEventDate(nextEvent.dateIso, locale, nextEvent.eventTimeZone)} ·{' '}
-                      {formatEventTime(nextEvent.dateIso, locale, nextEvent.eventTimeZone)}
-                    </Text>
-                  </View>
-
-                  <View style={styles.countdownDigits}>
-                    {[
-                      { value: countdown.days, label: 'D' },
-                      { value: countdown.hours, label: 'H' },
-                      { value: countdown.minutes, label: 'M' },
-                      { value: countdown.seconds, label: 'S' },
-                    ].map((unit, idx) => (
-                      <React.Fragment key={unit.label}>
-                        {idx > 0 ? (
-                          <Text style={[styles.colon, { color: colors.textMuted }]}>
-                            :
-                          </Text>
-                        ) : null}
-                        <View style={styles.digitGroup}>
-                          <Text style={[styles.digitVal, { color: colors.textPrimary }]}>
-                            {String(unit.value).padStart(2, '0')}
-                          </Text>
-                          <Text style={[typography.micro, { color: colors.textMuted }]}>
-                            {unit.label}
-                          </Text>
-                        </View>
-                      </React.Fragment>
-                    ))}
-                  </View>
-                </View>
-
-                {nextRed && nextBlue ? (
-                  <View
-                    style={[
-                      styles.nextHeadliner,
-                      { borderTopColor: colors.separator },
-                    ]}
-                  >
-                    <Text
-                      style={[typography.fighterName, { color: colors.textPrimary }]}
-                      numberOfLines={1}
-                    >
-                      {formatFighterFullName(nextRed)} {t.common.vs.toLowerCase()}{' '}
-                      {formatFighterFullName(nextBlue)}
-                    </Text>
-                  </View>
-                ) : null}
-              </Card>
-            </View>
-          ) : null}
-
-          {otherLiveFights.length > 0 ? (
-            <View style={styles.section}>
-              <SectionHeader title={t.common.liveDelayed} />
-              <GroupedSection>
-                {otherLiveFights.map((fight, idx) => {
-                  const red = fighters[fight.redFighterId];
-                  const blue = fighters[fight.blueFighterId];
-                  if (!red || !blue) return null;
-                  return (
-                    <FightCardRow
-                      key={fight.id}
-                      fight={fight}
-                      redFighter={red}
-                      blueFighter={blue}
-                      showDivider={idx < otherLiveFights.length - 1}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/fight/[id]',
-                          params: { id: fight.id },
-                        })
-                      }
-                    />
-                  );
-                })}
-              </GroupedSection>
-            </View>
-          ) : null}
-
-          {recentResults.length > 0 ? (
-            <View style={styles.section}>
-              <SectionHeader
-                title={t.home.recentResults}
-                actionLabel={t.common.seeAll}
-                onAction={() => router.push('/(tabs)/events')}
-              />
-              <GroupedSection>
-                {recentResults.map((fight, idx) => {
-                  const red = fighters[fight.redFighterId];
-                  const blue = fighters[fight.blueFighterId];
-                  if (!red || !blue) return null;
-                  return (
-                    <FightCardRow
-                      key={fight.id}
-                      fight={fight}
-                      redFighter={red}
-                      blueFighter={blue}
-                      showDivider={idx < recentResults.length - 1}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/fight/[id]',
-                          params: { id: fight.id },
-                        })
-                      }
-                    />
-                  );
-                })}
-              </GroupedSection>
-            </View>
-          ) : null}
-
-          <DemoFooter />
-        </>
-      )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  screen: { flex: 1 },
+  content: { width: '100%', maxWidth: homeShape.maxWidth, alignSelf: 'center' },
+  inset: { marginHorizontal: homeShape.edge, marginTop: 12 },
+  liveLink: { minHeight: 48, justifyContent: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  programme: { marginTop: 12 },
+  header: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
+  headerMaterial: { borderBottomWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  headerLine: {
+    width: '100%', maxWidth: homeShape.maxWidth, minHeight: homeShape.headerHeight, paddingHorizontal: homeShape.edge,
+    paddingVertical: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
   },
-  content: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.xl,
-  },
-  brandHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  brandTitleBlock: {
-    flex: 1,
-    flexShrink: 1,
-    gap: 2,
-  },
-  brandWordmark: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 1,
-  },
-  brandPrimary: {
-    fontFamily: fontFamilies.sansBold,
-    fontSize: 25,
-    lineHeight: 29,
-    letterSpacing: -0.6,
-  },
-  brandAccent: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 27,
-    lineHeight: 29,
-    letterSpacing: 0.4,
-  },
-  section: {
-    gap: spacing.md,
-  },
-  nextTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  nextInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  nextEventCode: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 20,
-    lineHeight: 22,
-    letterSpacing: 0.3,
-  },
-  countdownDigits: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: spacing.xs,
-  },
-  digitGroup: {
-    alignItems: 'center',
-    minWidth: 26,
-  },
-  digitVal: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 22,
-    lineHeight: 24,
-    fontVariant: ['tabular-nums'],
-  },
-  colon: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 18,
-    lineHeight: 22,
-  },
-  nextHeadliner: {
-    marginTop: spacing.md,
-    paddingTop: spacing.sm + 2,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
+  brand: { flexShrink: 1 },
+  wordmark: { fontFamily: fontFamilies.sansBold, fontSize: 25, letterSpacing: -0.6 },
+  logoX: { fontFamily: fontFamilies.displayBold, fontSize: 27, letterSpacing: 0.4 },
+  date: { fontFamily: fontFamilies.sansBold, letterSpacing: 1.05, textTransform: 'uppercase', flexShrink: 1, textAlign: 'right' },
 });

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,7 +35,10 @@ export default function EventsScreen() {
   const tabInset = useTabBarInset();
   const { colors } = useTheme();
   const { locale, t } = useI18n();
-  const [segmentIndex, setSegmentIndex] = useState(0);
+  const { results } = useLocalSearchParams<{ results?: string }>();
+  const [selection, setSelection] = useState({ request: results, index: results ? 1 : 0 });
+  const segmentIndex = selection.request === results ? selection.index : results ? 1 : 0;
+  const setSegmentIndex = (index: number) => setSelection({ request: results, index });
   const [term, setTerm] = useState('');
   const search = useHistoricalEventSearch(segmentIndex === 1 ? term : '');
   const filter = segmentIndex === 0 ? 'upcoming' : 'past';

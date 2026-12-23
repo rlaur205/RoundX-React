@@ -184,10 +184,10 @@ export function useHomeSnapshot() {
   return { ...query, data, liveUnavailable: inWindow && (!home?.live || query.status.stale) };
 }
 
-export function useEventsList(filter: 'upcoming' | 'past') {
+export function useEventsList(filter: 'upcoming' | 'past', trackLive = true) {
   const loader = useCallback<Loader<MmaEvent[]>>((provider, options) => provider.getEvents(filter, options), [filter]);
   const query = useQuery(loader);
-  const { live } = useEventLive(filter === 'upcoming' ? (query.data ?? []).flatMap(pollingDates) : [], query.visible);
+  const { live } = useEventLive(trackLive && filter === 'upcoming' ? (query.data ?? []).flatMap(pollingDates) : [], query.visible);
   const data = useMemo(() => query.data?.map((event) => applyLiveEvent(event, live)) ?? null, [query.data, live]);
   return { ...query, data };
 }

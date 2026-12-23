@@ -63,6 +63,15 @@ export interface Translations {
     noLiveFights: string;
     recentResults: string;
     openMatchup: string;
+    viewFight: string;
+    nextEvent: string;
+    alsoScheduled: string;
+    card: string;
+    outOf: string;
+    round: string;
+    allResults: string;
+    roundsLower: string;
+    titleBout: string;
   };
   events: {
     title: string;
@@ -276,6 +285,15 @@ const es: Translations = {
     noLiveFights: 'No hay combates en curso en este momento',
     recentResults: 'Resultados recientes',
     openMatchup: 'Ver estadísticas',
+    viewFight: 'Ver combate',
+    nextEvent: 'Próximo evento',
+    alsoScheduled: 'También en agenda',
+    card: 'Cartelera',
+    outOf: 'de',
+    round: 'Asalto',
+    allResults: 'Ver todos',
+    roundsLower: 'asaltos',
+    titleBout: 'Combate por el título',
   },
   events: {
     title: 'Eventos',
@@ -515,6 +533,15 @@ const en: Translations = {
     noLiveFights: 'No live bouts currently in progress',
     recentResults: 'Recent results',
     openMatchup: 'Matchup stats',
+    viewFight: 'View fight',
+    nextEvent: 'Next event',
+    alsoScheduled: 'Also on the schedule',
+    card: 'Fight card',
+    outOf: 'of',
+    round: 'Round',
+    allResults: 'See all',
+    roundsLower: 'rounds',
+    titleBout: 'Title fight',
   },
   events: {
     title: 'Events',

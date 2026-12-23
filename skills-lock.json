@@ -1,9 +1,25 @@
 {
   "skills": {
+    "expo-animation": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "b16ce0b66ffeb70479baa0095e06495a352debe12894b81ab98dbd40d93d43cd",
+      "ref": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "skillPath": "plugins/expo/skills/expo-animation/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
     "expo-design-system": {
       "commit": "d7589dd9875ad491421babcd1cc530a330cee9d4",
       "computedHash": "254dcadd51eadecb0582b8b2ae5083cf958f55fad13bc5d97ebac1f511f770c5",
       "skillPath": "plugins/expo/skills/expo-design-system/SKILL.md",
+      "source": "expo/skills",
+      "sourceType": "github"
+    },
+    "expo-native-ui": {
+      "commit": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "computedHash": "6f2514b968534810bbabec5003d7ff9caa8553385e19fe6d6a7685ab5882e744",
+      "ref": "759923e0f388dbdab41d014a47fbf87a74bf6621",
+      "skillPath": "plugins/expo/skills/expo-native-ui/SKILL.md",
       "source": "expo/skills",
       "sourceType": "github"
     },

@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -17,8 +18,10 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AppIconName } from '@/components/ui/AppIcon';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
+import { homeColors, homeMotion } from '@/theme/home';
 import { radii } from '@/theme/tokens';
 import { FloatingTabButton } from './FloatingTabButton';
 import { FLOATING_BAR } from './tabBarMetrics';
@@ -30,16 +33,16 @@ const TAB_ROUTES: {
 }[] = [
   { name: 'index', href: '/', icon: 'home' },
   { name: 'events', href: '/events', icon: 'events' },
-  { name: 'rankings', href: '/rankings', icon: 'rankings' },
+  { name: 'rankings', href: '/rankings', icon: 'podium' },
   { name: 'fighters', href: '/fighters', icon: 'fighters' },
-  { name: 'settings', href: '/settings', icon: 'settings' },
+  { name: 'settings', href: '/settings', icon: 'sliders' },
 ];
 
 function useHideOnKeyboard(hiddenOffset: number) {
   const offset = useSharedValue(0);
 
   useEffect(() => {
-    const config = { duration: 200, easing: Easing.out(Easing.cubic) };
+    const config = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
     const show = Keyboard.addListener('keyboardDidShow', () =>
       offset.set(withTiming(hiddenOffset, config))
     );
@@ -59,7 +62,9 @@ function useHideOnKeyboard(hiddenOffset: number) {
 }
 
 function FloatingTabBar() {
-  const { colors } = useTheme();
+  const { scheme } = useTheme();
+  const palette = homeColors[scheme];
+  const reducedMotion = useMotionPreference();
   const { t } = useI18n();
   const insets = useSafeAreaInsets();
   const [innerWidth, setInnerWidth] = useState(0);
@@ -82,28 +87,25 @@ function FloatingTabBar() {
   const focusedIdx = triggers.findIndex((item) => item.state.isFocused);
   const activeIndex = focusedIdx >= 0 ? focusedIdx : 0;
   const tabSlotWidth = innerWidth > 0 ? innerWidth / triggers.length : 0;
+  const selectedWidth = Math.min(FLOATING_BAR.selectedWidth, tabSlotWidth);
   const targetX =
     tabSlotWidth > 0
-      ? activeIndex * tabSlotWidth + (tabSlotWidth - FLOATING_BAR.pillWidth) / 2
+      ? activeIndex * tabSlotWidth + (tabSlotWidth - selectedWidth) / 2
       : 0;
 
   const indicatorX = useSharedValue(0);
 
   useEffect(() => {
     if (tabSlotWidth <= 0) return;
-    if (!hasPositionedRef.current) {
+    if (!hasPositionedRef.current || reducedMotion) {
       hasPositionedRef.current = true;
       indicatorX.set(targetX);
       return;
     }
     indicatorX.set(
-      withSpring(targetX, {
-        damping: 22,
-        stiffness: 280,
-        mass: 0.65,
-      })
+      withSpring(targetX, homeMotion.dockSpring)
     );
-  }, [targetX, tabSlotWidth, indicatorX]);
+  }, [targetX, tabSlotWidth, indicatorX, reducedMotion]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: indicatorX.get() }],
@@ -124,14 +126,9 @@ function FloatingTabBar() {
     >
       <View
         accessibilityRole="tablist"
-        style={[
-          styles.bar,
-          {
-            backgroundColor: colors.tabBarBg,
-            borderColor: colors.tabBarBorder,
-          },
-        ]}
+        style={[styles.bar, { backgroundColor: palette.dockMaterial, borderColor: palette.glassEdge }]}
       >
+        <View pointerEvents="none" style={[styles.rim, { borderTopColor: palette.rim }]} />
         <View
           style={styles.barInner}
           onLayout={(event) => {
@@ -144,11 +141,13 @@ function FloatingTabBar() {
           <Animated.View
             pointerEvents="none"
             style={[
-              styles.activeCapsule,
-              { backgroundColor: colors.surfaceElevated },
+              styles.selected,
+              { backgroundColor: palette.selected, width: selectedWidth },
               indicatorStyle,
             ]}
-          />
+          >
+            <View style={[styles.activeIndicator, { backgroundColor: palette.text }]} />
+          </Animated.View>
 
           {triggers.map((item) => (
             <FloatingTabButton
@@ -156,6 +155,7 @@ function FloatingTabBar() {
               icon={item.icon}
               label={item.label}
               isFocused={item.state.isFocused}
+              reducedMotion={reducedMotion}
               onPress={item.state.onPress}
               onLongPress={item.state.onLongPress}
             />
@@ -203,25 +203,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bar: {
-    width: '100%',
-    maxWidth: FLOATING_BAR.maxWidth,
+    width: '100%', maxWidth: FLOATING_BAR.maxWidth,
     height: FLOATING_BAR.height,
     paddingHorizontal: FLOATING_BAR.paddingHorizontal,
-    paddingVertical: FLOATING_BAR.paddingVertical,
     borderRadius: radii.pill,
     borderWidth: 1,
+    overflow: 'hidden',
   },
+  rim: { ...StyleSheet.absoluteFill, borderRadius: radii.pill, borderTopWidth: 1 },
   barInner: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     position: 'relative',
   },
-  activeCapsule: {
-    position: 'absolute',
-    left: 0,
-    width: FLOATING_BAR.pillWidth,
-    height: FLOATING_BAR.pillHeight,
+  selected: {
+    position: 'absolute', left: 0, height: FLOATING_BAR.selectedHeight, borderRadius: radii.pill,
+    alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4,
+  },
+  activeIndicator: {
+    width: FLOATING_BAR.indicatorWidth,
+    height: FLOATING_BAR.indicatorHeight,
     borderRadius: radii.pill,
   },
 });

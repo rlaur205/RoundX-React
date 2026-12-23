@@ -1,80 +1,52 @@
-import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { homeColors, homeShape, homeType } from '@/theme/home';
+import { typography } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
 
-interface RoundSelectorProps {
+interface Props {
   roundNumbers: number[];
   selectedRound: number | 'all';
+  activeRound?: number;
+  reduced: boolean;
   onSelect: (round: number | 'all') => void;
 }
 
-export function RoundSelector({
-  roundNumbers,
-  selectedRound,
-  onSelect,
-}: RoundSelectorProps) {
-  const { colors } = useTheme();
+export function RoundSelector({ roundNumbers, selectedRound, activeRound, reduced, onSelect }: Props) {
+  const { scheme } = useTheme();
   const { t } = useI18n();
-
-  const items: { key: number | 'all'; label: string }[] = [
-    { key: 'all', label: t.common.total },
-    ...roundNumbers.map((round) => ({ key: round, label: `R${round}` })),
+  const ink = homeColors[scheme];
+  const items = [
+    { key: 'all' as const, label: t.common.total, spoken: t.fight.cumulativeLabel },
+    ...roundNumbers.map((round) => ({ key: round, label: String(round), spoken: `${t.home.round} ${round}` })),
   ];
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
-    >
-      <View
-        style={[
-          styles.track,
-          {
-            backgroundColor: colors.surfaceRecessed,
-            borderColor: colors.border,
-          },
-        ]}
-        accessibilityRole="tablist"
-      >
-        {items.map((item) => {
-          const active = item.key === selectedRound;
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+      <View style={[styles.track, { borderColor: ink.line }]} accessibilityRole="tablist">
+        {items.map(({ key, label, spoken }) => {
+          const selected = key === selectedRound;
+          const live = key === activeRound;
           return (
-            <Pressable
-              key={String(item.key)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
+            <Pressable key={key} accessibilityRole="tab"
+              accessibilityLabel={`${spoken}${live ? `, ${t.common.liveDelayed}` : ''}`}
+              accessibilityState={{ selected }}
               onPress={() => {
-                if (!active) {
-                  haptics.selection();
-                  onSelect(item.key);
-                }
-              }}
-              style={[
-                styles.pill,
-                active && {
-                  backgroundColor: colors.textPrimary,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.pillText,
-                  typography.tabular,
-                  {
-                    color: active ? colors.background : colors.textSecondary,
-                    fontFamily: active
-                      ? fontFamilies.sansSemiBold
-                      : fontFamilies.sansMedium,
-                  },
-                ]}
-              >
-                {item.label}
-              </Text>
+                if (selected) return;
+                haptics.tabSelection();
+                onSelect(key);
+              }} style={({ pressed }) => [
+                styles.target, { opacity: pressed ? reduced ? 0.7 : 0.63 : 1 },
+              ]}>
+              <View style={[styles.item, key === 'all' && styles.total, {
+                backgroundColor: selected ? ink.button : 'transparent',
+                borderColor: live && !selected ? ink.red : 'transparent',
+              }]}>
+                <Text style={[homeType.control, typography.tabular, { color: selected ? ink.buttonText : ink.secondary }]}>{label}</Text>
+                {live && selected ? <View style={[styles.live, { backgroundColor: ink.red }]} /> : null}
+              </View>
             </Pressable>
           );
         })}
@@ -84,27 +56,13 @@ export function RoundSelector({
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    flexGrow: 1,
+  scroll: { flexGrow: 1 },
+  track: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, alignItems: 'center' },
+  target: { minWidth: homeShape.touchTarget, minHeight: homeShape.touchTarget, justifyContent: 'center', alignItems: 'center' },
+  item: {
+    minWidth: 31, minHeight: 30, paddingHorizontal: 6, paddingVertical: 3, alignItems: 'center',
+    justifyContent: 'center', borderRadius: 9, borderCurve: 'continuous', borderWidth: 1,
   },
-  track: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 3,
-    borderRadius: radii.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 2,
-  },
-  pill: {
-    paddingHorizontal: spacing.md + 4,
-    paddingVertical: spacing.xs + 3,
-    borderRadius: radii.inner,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 48,
-  },
-  pillText: {
-    fontSize: 13,
-    lineHeight: 16,
-  },
+  total: { marginEnd: 5, paddingHorizontal: 10 },
+  live: { position: 'absolute', width: 4, height: 4, borderRadius: 2, right: 3, top: 3 },
 });

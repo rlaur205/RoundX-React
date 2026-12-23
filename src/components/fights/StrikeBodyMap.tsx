@@ -1,398 +1,135 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import { memo } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { homeColors, homeType } from '@/theme/home';
+import { typography } from '@/theme/tokens';
 import type { StrikeTargets } from '@/types/mma';
 import { formatPct, formatValue, sumKnown } from '@/utils/formatters';
 
-interface StrikeBodyMapProps {
+interface Props {
   redTargets: StrikeTargets;
   blueTargets: StrikeTargets;
   redName: string;
   blueName: string;
 }
 
-type ZoneKey = keyof StrikeTargets;
-type IntensityRamp = readonly [string, string, string];
+type Ramp = readonly [string, string, string];
 
-function getCornerRamp(
-  corner: 'red' | 'blue',
-  isDark: boolean,
-  peakColor: string
-): IntensityRamp {
-  if (corner === 'red') {
-    return isDark
-      ? ['#5A2025', '#A32830', peakColor]
-      : ['#F0B6BC', '#DD646E', peakColor];
-  }
-  return isDark
-    ? ['#1B325C', '#2A5BB0', peakColor]
-    : ['#C0D6FD', '#6B9AF2', peakColor];
+const anatomy = {
+  arms: 'M28 35 Q20 34 16 40 Q12 46 11 54 L7 66 Q6 71 7 76 L8 94 Q8 98 12 98 L15 97 Q17 96 17 92 L16 75 L21 62 Q24 54 27 49 Z M52 35 Q60 34 64 40 Q68 46 69 54 L73 66 Q74 71 73 76 L72 94 Q72 98 68 98 L65 97 Q63 96 63 92 L64 75 L59 62 Q56 54 53 49 Z',
+  head: 'M32 17 C31 11 34 6 40 6 C46 6 49 11 48 17 L48 21 L45 27 Q43 30 40 30 Q37 30 35 27 L32 21 Z',
+  body: 'M36 29 Q40 32 44 29 L46 34 L53 36 Q59 38 58 45 Q56 54 52 62 L49 72 Q48 77 51 84 Q48 89 40 90 Q32 89 29 84 Q32 77 31 72 L28 62 Q24 54 22 45 Q21 38 27 36 L34 34 Z',
+  legs: 'M29 86 Q33 91 40 92 Q47 91 51 86 Q55 94 54 107 L53 118 Q56 125 54 135 L52 149 L54 154 Q55 158 50 158 L46 157 Q44 156 45 152 L46 142 Q43 134 44 126 L42 111 L40 102 L38 111 L36 126 Q37 134 34 142 L35 152 Q36 156 34 157 L30 158 Q25 158 26 154 L28 149 L26 135 Q24 125 27 118 L26 107 Q25 94 29 86 Z',
+  contour: 'M32 41 Q37 40 40 44 Q43 40 48 41 M40 49 L40 68 M32 55 Q35 57 37 56 M43 56 Q45 57 48 55 M32 103 Q30 109 31 117 M48 103 Q50 109 49 117',
+};
+
+function zoneFill(count: number | null, max: number, ramp: Ramp, empty: string) {
+  if (count === null || count <= 0) return empty;
+  const share = count / max;
+  return ramp[share <= 0.34 ? 0 : share <= 0.68 ? 1 : 2];
 }
 
-function getZoneFill(
-  count: number | null,
-  maxCount: number,
-  ramp: IntensityRamp,
-  emptyFill: string
-): string {
-  if (count === null || count <= 0 || maxCount <= 0) return emptyFill;
-  const ratio = count / maxCount;
-  if (ratio <= 0.34) return ramp[0];
-  if (ratio <= 0.68) return ramp[1];
-  return ramp[2];
-}
-
-interface SilhouetteProps {
-  targets: StrikeTargets;
-  maxCount: number;
-  ramp: IntensityRamp;
-  emptyFill: string;
-  armFill: string;
-  strokeColor: string;
-  accessibilityLabel: string;
-}
-
-function FighterSilhouette({
-  targets,
-  maxCount,
-  ramp,
-  emptyFill,
-  armFill,
-  strokeColor,
-  accessibilityLabel,
-}: SilhouetteProps) {
-  const headFill = getZoneFill(targets.head, maxCount, ramp, emptyFill);
-  const bodyFill = getZoneFill(targets.body, maxCount, ramp, emptyFill);
-  const legFill = getZoneFill(targets.leg, maxCount, ramp, emptyFill);
-
+const FighterSilhouette = memo(function FighterSilhouette({ targets, max, ramp, empty, line, contour, label, name }: {
+  targets: StrikeTargets; max: number; ramp: Ramp; empty: string; line: string; contour: string; label: string; name: string;
+}) {
   return (
-    <View accessible accessibilityLabel={accessibilityLabel}>
-      <Svg width={68} height={144} viewBox="0 0 88 184">
-        {/* Arms (neutral frame so only Head, Body, Leg carry strike intensity) */}
-        <G fill={armFill} stroke={strokeColor} strokeWidth={1.1}>
-          <Path d="M 22 45 C 16 47, 13 54, 12 67 L 11 91 C 11 94, 14 96, 17 96 C 20 96, 21 93, 21 90 L 23 64 Z" />
-          <Path d="M 66 45 C 72 47, 75 54, 76 67 L 77 91 C 77 94, 74 96, 71 96 C 68 96, 67 93, 67 90 L 65 64 Z" />
-        </G>
-
-        {/* Head zone */}
-        <G fill={headFill} stroke={strokeColor} strokeWidth={1.2}>
-          <Rect x={38} y={33} width={12} height={7} rx={3} />
-          <Circle cx={44} cy={20} r={13} />
-        </G>
-
-        {/* Body / torso zone */}
-        <Path
-          d="M 25 44 C 25 41, 31 39, 44 39 C 57 39, 63 41, 63 44 L 59 88 C 58 93, 54 96, 44 96 C 34 96, 30 93, 29 88 Z"
-          fill={bodyFill}
-          stroke={strokeColor}
-          strokeWidth={1.2}
-        />
-
-        {/* Legs zone */}
-        <G fill={legFill} stroke={strokeColor} strokeWidth={1.2}>
-          <Path d="M 28 100 L 42 100 L 40 142 L 38 174 C 38 177, 35 179, 32 179 C 29 179, 27 177, 27 173 L 26 140 Z" />
-          <Path d="M 46 100 L 60 100 L 62 140 L 61 173 C 61 177, 59 179, 56 179 C 53 179, 50 177, 50 174 L 48 142 Z" />
-        </G>
+    <View accessible accessibilityLabel={label} style={styles.figure}>
+      <Svg width={59} height={120} viewBox="0 0 80 164">
+        <Path d={anatomy.arms} fill={empty} stroke={line} strokeWidth={1.2} />
+        <Path d={anatomy.legs} fill={zoneFill(targets.leg, max, ramp, empty)} stroke={line} strokeWidth={1.2} />
+        <Path d={anatomy.body} fill={zoneFill(targets.body, max, ramp, empty)} stroke={line} strokeWidth={1.2} />
+        <Path d={anatomy.head} fill={zoneFill(targets.head, max, ramp, empty)} stroke={line} strokeWidth={1.2} />
+        <Path d={anatomy.contour} fill="none" stroke={contour} strokeWidth={1} strokeLinecap="round" />
       </Svg>
+      <Text style={[homeType.small, styles.name, { color: ramp[2] }]}>{name}</Text>
     </View>
   );
-}
+});
 
-export const StrikeBodyMap = React.memo(function StrikeBodyMap({
-  redTargets,
-  blueTargets,
-  redName,
-  blueName,
-}: StrikeBodyMapProps) {
-  const { colors, isDark } = useTheme();
+export const StrikeBodyMap = memo(function StrikeBodyMap({ redTargets, blueTargets, redName, blueName }: Props) {
+  const { scheme, isDark } = useTheme();
+  const ink = homeColors[scheme];
   const { t } = useI18n();
-
-  const maxCount = useMemo(
-    () =>
-      Math.max(
-        1,
-        redTargets.head ?? 0,
-        redTargets.body ?? 0,
-        redTargets.leg ?? 0,
-        blueTargets.head ?? 0,
-        blueTargets.body ?? 0,
-        blueTargets.leg ?? 0
-      ),
-    [redTargets, blueTargets]
-  );
-
-  const redTotal = sumKnown(Object.values(redTargets));
-  const blueTotal = sumKnown(Object.values(blueTargets));
-
-  const emptyFill = isDark ? '#242424' : '#E5E5E5';
-  const armFill = isDark ? '#1D1D1D' : '#ECECEC';
-  const strokeColor = isDark ? '#3A3A3A' : '#BFBFBF';
-
-  const redRamp = useMemo(
-    () => getCornerRamp('red', isDark, colors.redCorner),
-    [isDark, colors.redCorner]
-  );
-  const blueRamp = useMemo(
-    () => getCornerRamp('blue', isDark, colors.blueCorner),
-    [isDark, colors.blueCorner]
-  );
-
-  const zones: { key: ZoneKey; label: string }[] = [
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 308;
+  const zones = [
     { key: 'head', label: t.fight.head },
     { key: 'body', label: t.fight.body },
     { key: 'leg', label: t.fight.leg },
-  ];
+  ] as const;
+  const maximum = Math.max(1, ...Object.values(redTargets).map((n) => n ?? 0), ...Object.values(blueTargets).map((n) => n ?? 0));
+  const redRamp: Ramp = isDark ? ['#53282c', '#a54349', ink.red] : ['#efd0d1', '#d77e83', ink.red];
+  const blueRamp: Ramp = isDark ? ['#233955', '#3f6a9c', ink.blue] : ['#d1def1', '#7da2da', ink.blue];
 
-  const redA11y = `${redName}: ${t.fight.head} ${formatValue(redTargets.head)}, ${t.fight.body} ${formatValue(redTargets.body)}, ${t.fight.leg} ${formatValue(redTargets.leg)}`;
-  const blueA11y = `${blueName}: ${t.fight.head} ${formatValue(blueTargets.head)}, ${t.fight.body} ${formatValue(blueTargets.body)}, ${t.fight.leg} ${formatValue(blueTargets.leg)}`;
+  const figures = [
+    { name: redName, targets: redTargets, ramp: redRamp },
+    { name: blueName, targets: blueTargets, ramp: blueRamp },
+  ].map(({ name, targets, ramp }) => (
+    <FighterSilhouette key={name} name={name} targets={targets} ramp={ramp} max={maximum}
+      empty={ink.plate} line={ink.muted} contour={isDark ? '#ffffff40' : '#16161a40'}
+      label={`${name}. ${zones.map(({ key, label }) => `${label} ${formatValue(targets[key])}`).join('. ')}`} />
+  ));
+
+  const redTotal = sumKnown(Object.values(redTargets));
+  const blueTotal = sumKnown(Object.values(blueTargets));
+  const table = (
+    <View style={styles.table}>
+      {zones.map(({ key, label }, idx) => (
+        <View key={key} style={[styles.zone, idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: ink.line }]}>
+          <ZoneValue value={redTargets[key]} total={redTotal} color={ink.red} secondary={ink.secondary} />
+          <Text style={[homeType.meta, styles.zoneLabel, { color: ink.text }]}>{label}</Text>
+          <ZoneValue value={blueTargets[key]} total={blueTotal} color={ink.blue} secondary={ink.secondary} />
+        </View>
+      ))}
+    </View>
+  );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.stageRow}>
-        <View style={styles.figureCol}>
-          <FighterSilhouette
-            targets={redTargets}
-            maxCount={maxCount}
-            ramp={redRamp}
-            emptyFill={emptyFill}
-            armFill={armFill}
-            strokeColor={strokeColor}
-            accessibilityLabel={redA11y}
-          />
-          <Text
-            style={[styles.cornerTag, { color: colors.redCorner }]}
-            numberOfLines={1}
-          >
-            {redName}
-          </Text>
-        </View>
-
-        <View style={styles.centerTable}>
-          {zones.map((zone, idx) => {
-            const redVal = redTargets[zone.key];
-            const blueVal = blueTargets[zone.key];
-            const redPct = formatPct(redVal, redTotal);
-            const bluePct = formatPct(blueVal, blueTotal);
-            const redLead = redVal !== null && blueVal !== null && redVal > blueVal;
-            const blueLead = redVal !== null && blueVal !== null && blueVal > redVal;
-
-            return (
-              <View
-                key={zone.key}
-                style={[
-                  styles.zoneRow,
-                  idx < zones.length - 1 && {
-                    borderBottomColor: colors.separator,
-                    borderBottomWidth: StyleSheet.hairlineWidth,
-                  },
-                ]}
-              >
-                <View style={styles.zoneValLeft}>
-                  <Text
-                    style={[
-                      styles.zoneCount,
-                      { color: redLead ? colors.redCorner : colors.textPrimary },
-                    ]}
-                  >
-                    {formatValue(redVal)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.zonePct,
-                      typography.tabular,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    {formatValue(redPct, '%')}
-                  </Text>
-                </View>
-
-                <Text
-                  style={[
-                    styles.zoneLabel,
-                    { color: colors.textPrimary },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {zone.label}
-                </Text>
-
-                <View style={styles.zoneValRight}>
-                  <Text
-                    style={[
-                      styles.zoneCount,
-                      { color: blueLead ? colors.blueCorner : colors.textPrimary },
-                    ]}
-                  >
-                    {formatValue(blueVal)}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.zonePct,
-                      typography.tabular,
-                      { color: colors.textSecondary },
-                    ]}
-                  >
-                    {formatValue(bluePct, '%')}
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={styles.figureCol}>
-          <FighterSilhouette
-            targets={blueTargets}
-            maxCount={maxCount}
-            ramp={blueRamp}
-            emptyFill={emptyFill}
-            armFill={armFill}
-            strokeColor={strokeColor}
-            accessibilityLabel={blueA11y}
-          />
-          <Text
-            style={[styles.cornerTag, { color: colors.blueCorner }]}
-            numberOfLines={1}
-          >
-            {blueName}
-          </Text>
-        </View>
-      </View>
-
-      <View style={[styles.legendRow, { borderTopColor: colors.separator }]}>
-        <View style={styles.legendSideLeft}>
-          <View
-            style={[
-              styles.legendEmptyChip,
-              { backgroundColor: emptyFill, borderColor: strokeColor },
-            ]}
-          />
-          <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-            {t.fight.intensityLow}
-          </Text>
-        </View>
-
-        <View style={styles.legendScale} accessibilityElementsHidden>
-          {[0, 1, 2].map((step) => (
-            <View key={step} style={styles.legendDualCol}>
-              <View
-                style={[styles.legendStepBar, { backgroundColor: redRamp[step] }]}
-              />
-              <View
-                style={[styles.legendStepBar, { backgroundColor: blueRamp[step] }]}
-              />
+    <View style={styles.content}>
+      {stacked ? <><View style={[styles.stage, styles.stacked]}>{figures}</View>{table}</>
+        : <View style={styles.stage}>{figures[0]}{table}{figures[1]}</View>}
+      <View style={[styles.legend, { borderColor: ink.line }]}>
+        <Text style={[homeType.small, styles.legendText, { color: ink.secondary }]}>{t.fight.intensityLow}</Text>
+        <View style={styles.legendScale} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {redRamp.map((color, index) => (
+            <View key={color} style={styles.legendPair}>
+              <View style={[styles.legendChip, { backgroundColor: color }]} />
+              <View style={[styles.legendChip, { backgroundColor: blueRamp[index] }]} />
             </View>
           ))}
         </View>
-
-        <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-          {t.fight.intensityHigh}
-        </Text>
+        <Text style={[homeType.small, styles.legendText, { color: ink.secondary }]}>{t.fight.intensityHigh}</Text>
       </View>
     </View>
   );
 });
 
+function ZoneValue({ value, total, color, secondary }: { value: number | null; total: number | null; color: string; secondary: string }) {
+  return (
+    <View style={styles.value}>
+      <Text style={[homeType.control, typography.tabular, styles.count, { color: value !== null ? color : secondary }]}>{formatValue(value)}</Text>
+      <Text style={[homeType.small, typography.tabular, { color: secondary }]}>{formatValue(formatPct(value, total), '%')}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    gap: spacing.md,
-  },
-  stageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-  },
-  figureCol: {
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    width: 72,
-  },
-  cornerTag: {
-    fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 12,
-    lineHeight: 16,
-    textAlign: 'center',
-  },
-  centerTable: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingVertical: spacing.xs,
-  },
-  zoneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm + 2,
-    gap: spacing.xs,
-  },
-  zoneValLeft: {
-    alignItems: 'flex-start',
-    minWidth: 38,
-  },
-  zoneValRight: {
-    alignItems: 'flex-end',
-    minWidth: 38,
-  },
-  zoneCount: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 19,
-    lineHeight: 22,
-    fontVariant: ['tabular-nums'],
-  },
-  zonePct: {
-    fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 12,
-    lineHeight: 15,
-  },
-  zoneLabel: {
-    fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 13,
-    lineHeight: 17,
-    textAlign: 'center',
-    flex: 1,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingTop: spacing.sm + 3,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  legendSideLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-  },
-  legendEmptyChip: {
-    width: 10,
-    height: 12,
-    borderRadius: radii.xs,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  legendScale: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  legendDualCol: {
-    gap: 2,
-  },
-  legendStepBar: {
-    width: 14,
-    height: 5,
-    borderRadius: 2,
-  },
-  legendText: {
-    fontFamily: fontFamilies.sansMedium,
-    fontSize: 12,
-    lineHeight: 16,
-  },
+  content: { gap: 9 },
+  stage: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stacked: { justifyContent: 'space-around' },
+  figure: { alignItems: 'center', gap: 2, flexShrink: 1, maxWidth: 70 },
+  name: { textAlign: 'center' },
+  table: { flex: 1, minWidth: 0 },
+  zone: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5, gap: 5, minHeight: 43 },
+  zoneLabel: { textAlign: 'center', flex: 1 },
+  value: { minWidth: 30, alignItems: 'center' },
+  count: { fontSize: 16, lineHeight: 20 },
+  legend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7, flexWrap: 'wrap', paddingTop: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  legendText: { flexShrink: 1 },
+  legendScale: { flexDirection: 'row', gap: 3 },
+  legendPair: { gap: 2 },
+  legendChip: { width: 13, height: 4, borderRadius: 2 },
 });

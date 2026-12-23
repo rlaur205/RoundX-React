@@ -14,7 +14,11 @@ export type AppIconName =
   | 'close'
   | 'chevronRight'
   | 'chevronLeft'
+  | 'arrowUpRight'
+  | 'podium'
+  | 'sliders'
   | 'clock'
+  | 'timer'
   | 'location'
   | 'trophy'
   | 'bell'
@@ -48,7 +52,11 @@ const ICON_MAP: Record<
   close: { ios: 'xmark.circle.fill', android: 'close' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right' },
   chevronLeft: { ios: 'chevron.left', android: 'chevron_left' },
+  arrowUpRight: { ios: 'arrow.up.right', android: 'north_east' },
+  podium: { ios: 'chart.bar.xaxis', android: 'leaderboard' },
+  sliders: { ios: 'slider.horizontal.3', android: 'tune' },
   clock: { ios: 'clock', android: 'schedule' },
+  timer: { ios: 'timer', android: 'timer' },
   location: { ios: 'mappin.and.ellipse', android: 'location_on' },
   trophy: { ios: 'trophy.fill', android: 'emoji_events' },
   bell: { ios: 'bell.fill', android: 'notifications' },

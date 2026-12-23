@@ -1,13 +1,14 @@
-/** Medidas de la barra inferior flotante de Android (rejilla de 4px). */
+/** Android floating dock dimensions in dp. */
 export const FLOATING_BAR = {
-  height: 62,
-  paddingHorizontal: 8,
-  paddingVertical: 7,
-  maxWidth: 320,
-  sideMargin: 24,
-  bottomGap: 14,
+  height: 58,
+  paddingHorizontal: 7,
+  maxWidth: 460,
+  sideMargin: 20,
+  bottomGap: 4,
   itemHeight: 48,
-  pillWidth: 54,
-  pillHeight: 44,
-  iconSize: 25,
+  selectedWidth: 49,
+  selectedHeight: 39,
+  indicatorWidth: 10,
+  indicatorHeight: 2,
+  iconSize: 22,
 } as const;

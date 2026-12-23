@@ -5,7 +5,7 @@ export function formatRecord(record: FighterRecord): string {
   return [record.wins, record.losses, record.draws].map((value) => formatValue(value)).join('-');
 }
 
-export function formatFighterFullName(fighter: Fighter): string {
+export function formatFighterFullName(fighter: Pick<Fighter, 'name' | 'firstName' | 'lastName'>): string {
   return fighter.name ?? [fighter.firstName, fighter.lastName].filter(Boolean).join(' ');
 }
 
@@ -13,7 +13,7 @@ export function formatFighterShortName(fighter: Fighter): string {
   return fighter.firstName && fighter.lastName ? `${fighter.firstName.charAt(0)}. ${fighter.lastName}` : formatFighterFullName(fighter);
 }
 
-export function formatInitials(fighter: Fighter): string {
+export function formatInitials(fighter: Pick<Fighter, 'firstName' | 'lastName'>): string {
   return `${fighter.firstName.charAt(0)}${fighter.lastName.charAt(0)}`.toUpperCase();
 }
 
