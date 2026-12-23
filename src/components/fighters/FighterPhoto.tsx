@@ -9,9 +9,7 @@ import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatInitials } from '@/utils/formatters';
 import { ufcPortraitCdn } from './portrait-source';
 
-export type PortraitFighter = Pick<Fighter, 'id' | 'name' | 'firstName' | 'lastName' | 'photoUrl'>;
-
-export const largePhotoInsets = { top: 7, left: 4, right: 4 } as const;
+export type PortraitFighter = Pick<Fighter, 'id' | 'name' | 'firstName' | 'lastName' | 'photoUrl' | 'standingPhotoUrl'>;
 
 interface Props {
   fighter?: PortraitFighter;
@@ -19,19 +17,23 @@ interface Props {
   alternate?: boolean;
   small?: boolean;
   emphasizeHeadshot?: boolean;
-  fitStandingWidth?: boolean;
+  preferredPhotoUrl?: string;
+  alignTop?: boolean;
   onAspectRatio?: (ratio: number) => void;
   priority?: 'low' | 'normal' | 'high';
 }
 
 export const FighterPhoto = memo(function FighterPhoto({
-  fighter, style, alternate, small, emphasizeHeadshot, fitStandingWidth, onAspectRatio, priority,
+  fighter, style, alternate, small, emphasizeHeadshot, preferredPhotoUrl, alignTop, onAspectRatio, priority,
 }: Props) {
   const { colors } = useTheme();
   const [failure, setFailure] = useState<{ original: string; attempt: number }>();
+  const [unavailablePreferred, setUnavailablePreferred] = useState<string>();
   const [tallUrl, setTallUrl] = useState<string>();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
-  const original = fighter?.photoUrl?.trim();
+  const fallback = fighter?.photoUrl?.trim();
+  const preferred = preferredPhotoUrl?.trim();
+  const original = (preferred !== unavailablePreferred ? preferred : undefined) || fallback;
   const attempt = original && failure?.original === original ? failure.attempt : 0;
   const cdn = original ? ufcPortraitCdn(original) : undefined;
   const uri = attempt === 0 ? cdn ?? original : attempt === 1 && cdn ? original : undefined;
@@ -40,12 +42,10 @@ export const FighterPhoto = memo(function FighterPhoto({
     ? `${words[0].charAt(0)}${words.at(-1)?.charAt(0) ?? ''}`.toUpperCase()
     : formatInitials(fighter) : '—';
   const tall = uri !== undefined && uri === tallUrl;
-  // Crop standing portraits below the head and keep shorter images at their fitted width.
   const crop = !small && tall && frame.width > 8 && frame.height > 14;
   const focusHeadshot = emphasizeHeadshot && original?.includes('/styles/event_results_athlete_headshot/');
   const cover = small || crop || focusHeadshot;
-  const cropInset = fitStandingWidth ? largePhotoInsets.left
-    : Math.max(largePhotoInsets.left, (frame.width - (frame.height - largePhotoInsets.top) * 0.96) / 2);
+  const cropInset = Math.max(4, (frame.width - (frame.height - 7) * 0.96) / 2);
 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -56,7 +56,7 @@ export const FighterPhoto = memo(function FighterPhoto({
       {uri && original ? (
         <Image key={uri} accessible={false} source={{ uri, cacheKey: original }} recyclingKey={uri}
           cachePolicy="memory-disk" priority={priority}
-          contentFit={cover ? 'cover' : 'contain'} contentPosition="top center"
+          contentFit={cover ? 'cover' : 'contain'} contentPosition={cover || alignTop ? 'top center' : 'bottom center'}
           style={[StyleSheet.absoluteFill, small ? tall && styles.smallFullBodyCrop : styles.paperMargin,
             crop && { left: cropInset, right: cropInset }]}
           onLoad={({ source }) => {
@@ -65,7 +65,13 @@ export const FighterPhoto = memo(function FighterPhoto({
             if (ratio < 0.53) setTallUrl(uri);
             onAspectRatio?.(ratio);
           }}
-          onError={() => setFailure({ original, attempt: attempt + 1 })} />
+          onError={() => {
+            if (original === preferred && fallback && fallback !== original && attempt === (cdn ? 1 : 0)) {
+              setUnavailablePreferred(original);
+            } else {
+              setFailure({ original, attempt: attempt + 1 });
+            }
+          }} />
       ) : (
         <>
           <View style={[styles.registration, { borderColor: colors.borderStrong }]} />
@@ -81,7 +87,7 @@ export const FighterPhoto = memo(function FighterPhoto({
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: radii.inner, borderCurve: 'continuous' },
   smallFrame: { borderRadius: radii.sm },
-  paperMargin: largePhotoInsets,
+  paperMargin: { top: 7, left: 4, right: 4 },
   smallFullBodyCrop: { top: 1, left: '-12%', right: '-12%' },
   registration: {
     position: 'absolute', width: '65%', height: '63%', borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control,

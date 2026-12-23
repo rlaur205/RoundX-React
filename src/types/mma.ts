@@ -88,6 +88,7 @@ export interface Fighter {
   stance: string | null;
   team?: string;
   photoUrl?: string;
+  standingPhotoUrl?: string;
   record: FighterRecord;
   careerStats: FighterCareerStats | null;
   history: FightHistoryEntry[];

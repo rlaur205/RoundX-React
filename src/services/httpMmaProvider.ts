@@ -2,6 +2,7 @@ import type {
   EventSummary, Fight as FightDto, FightHistory, FighterProfile, FighterSummary, LiveBoard,
   MmaEvent as EventDto, Resources,
 } from '../../backend/src/mma';
+import { standingPortraitUrl } from '../components/fighters/portrait-source';
 import type {
   DivisionId, DivisionRankings, Fight, Fighter, HomeSnapshot, LiveSnapshot, MmaEvent,
 } from '../types/mma';
@@ -34,6 +35,7 @@ function summary(dto: FighterSummary): Fighter {
     name: dto.name,
     lastName: dto.name,
     photoUrl: dto.photoUrl ?? undefined,
+    standingPhotoUrl: standingPortraitUrl(dto.photoUrl),
     countryName: { es: dto.countryName, en: dto.countryName },
   };
 }
@@ -180,7 +182,9 @@ export class HttpMmaProvider implements MmaDataProvider {
         checkCancelled(options?.signal);
         fighter.historyUnavailable = true;
       }
-      fighter.photoUrl ??= this.fighters.get(fighter.id)?.photoUrl;
+      const previous = this.fighters.get(fighter.id);
+      fighter.photoUrl ??= previous?.photoUrl;
+      fighter.standingPhotoUrl ??= previous?.standingPhotoUrl;
       this.fighters.set(fighter.id, fighter);
       return fighter;
     });
@@ -200,6 +204,7 @@ export class HttpMmaProvider implements MmaDataProvider {
     const hasHistory = previous?.historyWindowDays !== undefined || previous?.history.length;
     const fighter = hasHistory ? { ...previous, photoUrl: previous.photoUrl ?? dto.photoUrl ?? undefined } : profile(dto);
     fighter.photoUrl ??= previous?.photoUrl;
+    fighter.standingPhotoUrl ??= previous?.standingPhotoUrl ?? standingPortraitUrl(dto.photoUrl);
     this.fighters.set(fighter.id, fighter);
     return fighter;
   }
@@ -207,7 +212,13 @@ export class HttpMmaProvider implements MmaDataProvider {
   private addSummary(dto: FighterSummary, division: Fighter['division'], gender?: Fighter['gender']) {
     const previous = this.fighters.get(dto.id);
     if (!previous) this.fighters.set(dto.id, { ...summary(dto), division, gender: gender ?? null });
-    else if (!previous.photoUrl && dto.photoUrl) this.fighters.set(dto.id, { ...previous, photoUrl: dto.photoUrl });
+    else {
+      const photoUrl = !previous.photoUrl && dto.photoUrl ? dto.photoUrl : previous.photoUrl;
+      const standingPhotoUrl = previous.standingPhotoUrl ?? standingPortraitUrl(dto.photoUrl);
+      if (photoUrl !== previous.photoUrl || standingPhotoUrl !== previous.standingPhotoUrl) {
+        this.fighters.set(dto.id, { ...previous, photoUrl, standingPhotoUrl });
+      }
+    }
     return dto.id;
   }
 
