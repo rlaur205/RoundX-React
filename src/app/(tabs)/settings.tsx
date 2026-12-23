@@ -49,14 +49,17 @@ export default function SettingsScreen() {
                   haptics.selection();
                   setThemePreference(item.id);
                 }}
-                style={({ pressed }) => [styles.theme, { backgroundColor: active ? colors.accentSurface : colors.surface, borderColor: active ? colors.accent : colors.border, opacity: pressed ? 0.67 : 1 }]}>
-                <View style={[styles.chip, { backgroundColor: palette.background, borderColor: palette.border }]}>
-                  <AppIcon name={item.icon} size={23} color={palette.textPrimary} />
-                  {active ? <View style={[styles.mark, { backgroundColor: colors.accent }]}>
-                    <AppIcon name="check" size={11} color={colors.accentText} />
-                  </View> : null}
+                style={({ pressed }) => [styles.theme, {
+                  backgroundColor: active ? colors.signal : pressed ? colors.surfacePressed : colors.surface,
+                  borderColor: active ? colors.signal : colors.border,
+                }]}>
+                <View style={[styles.chip, {
+                  backgroundColor: active ? colors.signal : palette.background,
+                  borderColor: active ? colors.signal : palette.border,
+                }]}>
+                  <AppIcon name={item.icon} size={23} color={active ? colors.signalInk : palette.textPrimary} />
                 </View>
-                <Text style={[typography.caption, styles.optionText, { color: active ? colors.accent : colors.textSecondary }]}>
+                <Text style={[typography.caption, styles.optionText, { color: active ? colors.signalInk : colors.textSecondary }]}>
                   {label}
                 </Text>
               </Pressable>
@@ -115,7 +118,6 @@ const styles = StyleSheet.create({
   themeOptions: { flexDirection: 'row', gap: 8 },
   theme: { flex: 1, minWidth: 0, minHeight: 48, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.inner, padding: 4, paddingBottom: 6, alignItems: 'stretch', gap: 4 },
   chip: { height: 43, borderRadius: radii.control, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  mark: { position: 'absolute', right: 4, bottom: 4, width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   group: { borderRadius: radii.section, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 2 },
   optionText: { textAlign: 'center' },
   aboutRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 7 },

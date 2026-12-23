@@ -42,26 +42,28 @@ export function FilterChips<T extends string>({
             }}
             accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            style={[
+            style={styles.touch}
+          >
+            <View style={[
               styles.chip,
               {
                 backgroundColor: active
-                  ? colors.textPrimary
+                  ? colors.signal
                   : colors.surfaceElevated,
               },
-            ]}
-          >
+            ]}>
             <Text
               style={[
                 typography.caption,
                 {
-                  color: active ? colors.background : colors.textSecondary,
+                  color: active ? colors.signalInk : colors.textSecondary,
                 },
               ]}
               numberOfLines={1}
             >
               {option.label}
             </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -78,9 +80,10 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     borderRadius: radii.pill,
   },
+  touch: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
   endSpacer: {
     width: spacing.xs,
   },

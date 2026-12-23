@@ -25,6 +25,7 @@ export interface ThemeColors {
   goldSurface: string;
   goldSubtle: string;
   success: string;
+  successText: string;
   successSubtle: string;
   warning: string;
   warningSubtle: string;
@@ -65,6 +66,7 @@ export const darkColors: ThemeColors = {
   goldSurface: '#241E11',
   goldSubtle: '#241E11',
   success: '#22C55E',
+  successText: '#000000',
   successSubtle: '#12261A',
   warning: '#F59E0B',
   warningSubtle: '#2A2111',
@@ -105,6 +107,7 @@ export const lightColors: ThemeColors = {
   goldSurface: '#FBF4E2',
   goldSubtle: '#FBF4E2',
   success: '#176A38',
+  successText: '#FFFFFF',
   successSubtle: '#E9F8EF',
   warning: '#D97706',
   warningSubtle: '#FEF5E7',

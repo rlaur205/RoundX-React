@@ -72,7 +72,7 @@ export function EditorialTabs<T extends string | number>({ options, selected, on
   scroll?: boolean;
   label?: string;
 }) {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const tabs = (
     <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.tabs, scroll ? styles.scrollTabs : { backgroundColor: colors.surfaceRecessed }]}>
       {options.map(({ id, label, spoken, live }) => {
@@ -85,15 +85,22 @@ export function EditorialTabs<T extends string | number>({ options, selected, on
               haptics.tabSelection();
               onSelect(id);
             }}
-            style={({ pressed }) => [styles.tab, !scroll && styles.equalTab, {
-              backgroundColor: active ? (scroll ? colors.accentSubtle : isDark ? colors.surfaceElevated : colors.surface)
-                : pressed ? colors.surfacePressed : scroll ? colors.surface : 'transparent',
-            }]}>
-            {live ? <View style={[styles.live, { backgroundColor: colors.redCorner }]} /> : null}
-            <Text style={[typography.caption, styles.tabLabel, {
-              color: active ? scroll ? colors.accent : colors.textPrimary : colors.textMuted,
-              fontFamily: active ? fontFamilies.sansBold : fontFamilies.sansMedium,
-            }]}>{label}</Text>
+            style={[styles.tab, !scroll && styles.equalTab]}>
+            {({ pressed }) => (
+              <View style={[styles.tabSurface, {
+                backgroundColor: active ? colors.signal
+                  : pressed ? colors.surfacePressed : scroll ? colors.surface : 'transparent',
+              }]}>
+                {live ? <View style={[styles.live, {
+                  backgroundColor: colors.redCorner,
+                  borderColor: active ? colors.signalInk : colors.redCorner,
+                }]} /> : null}
+                <Text style={[typography.caption, styles.tabLabel, {
+                  color: active ? colors.signalInk : colors.textMuted,
+                  fontFamily: active ? fontFamilies.sansBold : fontFamilies.sansMedium,
+                }]}>{label}</Text>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -132,16 +139,19 @@ const styles = StyleSheet.create({
   action: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   primary: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.inner, borderCurve: 'continuous' },
   actionText: { flexShrink: 1 },
-  tabs: { flexDirection: 'row', borderRadius: radii.inner, padding: 3, gap: 3 },
+  tabs: { flexDirection: 'row', borderRadius: radii.inner, paddingHorizontal: 3, gap: 3 },
   scrollTabs: { paddingHorizontal: 0, paddingVertical: 4, gap: 6 },
   rail: { flexGrow: 1 },
   tab: {
-    minHeight: 44, paddingVertical: 7, paddingHorizontal: 12, borderRadius: radii.control,
+    minWidth: 44, minHeight: 44, justifyContent: 'center',
+  },
+  tabSurface: {
+    minHeight: 33, paddingVertical: 4, paddingHorizontal: 12, borderRadius: radii.control,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
   },
-  equalTab: { flex: 1, minWidth: 0, paddingHorizontal: 5 },
+  equalTab: { flex: 1, minWidth: 0 },
   tabLabel: { flexShrink: 1, textAlign: 'center' },
-  live: { height: 5, width: 5, borderRadius: 3 },
+  live: { height: 6, width: 6, borderRadius: 3, borderWidth: StyleSheet.hairlineWidth },
   search: {
     minHeight: 50, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.inner, paddingStart: 13,
     flexDirection: 'row', alignItems: 'center', gap: 8,

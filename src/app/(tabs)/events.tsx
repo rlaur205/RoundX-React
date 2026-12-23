@@ -152,7 +152,7 @@ export default function EventsScreen() {
               <GroupedSection>
                 {group.events.map((item, index) => (
                   <EventCard key={item.id} event={item} fighters={fighters}
-                    first={index === 0} onPress={() => openEvent(item.id)} />
+                    schedule={segmentIndex === 0} first={index === 0} onPress={() => openEvent(item.id)} />
                 ))}
               </GroupedSection>
             </View>

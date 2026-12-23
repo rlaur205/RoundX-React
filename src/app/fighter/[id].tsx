@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CareerStatsCard } from '@/components/fighters/CareerStatsCard';
 import { FighterProfileHero } from '@/components/fighters/FighterProfileHero';
 import { WinDistributionCard } from '@/components/fighters/WinDistributionCard';
+import { WinnerBadge } from '@/components/fights/FightMarks';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { editorialStyles, SectionHeading } from '@/components/ui/Editorial';
 import {
@@ -200,7 +201,9 @@ export default function FighterProfileScreen() {
                 const time = [item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · ');
                 const row = (
                   <>
-                    <Text style={[editorial.label, styles.resultCode, { color: result.color }]}>{result.label}</Text>
+                    {item.result === 'W' ? <WinnerBadge /> : (
+                      <Text style={[editorial.label, styles.resultCode, { color: result.color }]}>{result.label}</Text>
+                    )}
                     <View style={styles.historyInfo}>
                       <Text style={[typography.fighterName, { color: colors.textPrimary }]}>{item.opponentName}</Text>
                       <Text style={[typography.caption, { color: colors.textSecondary }]}>

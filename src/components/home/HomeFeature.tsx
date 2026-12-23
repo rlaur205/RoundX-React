@@ -75,7 +75,7 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
             <RoundProgress current={fight.currentRound} total={fight.scheduledRounds}
               ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />
           </View>
-        ) : event.status === 'upcoming' ? <EventCountdown dateIso={event.dateIso} palette={palette} reduced={reduced} /> : null}
+        ) : event.status === 'upcoming' ? <EventCountdown dateIso={event.dateIso} palette={palette} reduced={reduced} prominent /> : null}
       </View>
       <EditorialAction primary label={live ? t.home.viewFight : t.common.viewCard} onPress={live ? onFight : onEvent} />
     </View>

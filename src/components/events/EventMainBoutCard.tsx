@@ -37,8 +37,10 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
         {([{ fighter: redFighter, color: colors.redCorner }, { fighter: blueFighter, color: colors.blueCorner }]).map(({ fighter, color }) => (
           <View key={fighter.id} style={styles.corner}>
             <View style={[styles.cornerMark, { backgroundColor: color }]} />
-            <Text style={[editorial.section, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record)}</Text>
+            <View style={styles.copy}>
+              <Text style={[editorial.section, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record)}</Text>
+            </View>
           </View>
         ))}
       </View>
@@ -58,8 +60,8 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
 const styles = StyleSheet.create({
   feature: { borderWidth: StyleSheet.hairlineWidth, padding: 8, gap: 8, borderRadius: radii.lg, borderCurve: 'continuous' },
   names: { flexDirection: 'row', gap: 8, paddingHorizontal: 5 },
-  corner: { flex: 1, minWidth: 0, gap: 3 },
-  cornerMark: { width: 17, height: 2, borderRadius: 1 },
+  corner: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'stretch', gap: 6 },
+  cornerMark: { width: 3, borderRadius: radii.xs, marginVertical: 3 },
   name: { fontSize: 16, lineHeight: 21, letterSpacing: -0.25 },
   details: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5, paddingBottom: 4 },
   copy: { flex: 1, gap: 3 },

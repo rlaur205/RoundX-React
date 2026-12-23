@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { FighterAvatar } from '@/components/fighters/FighterAvatar';
 import { eventDateParts } from '@/components/home/event-date';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { editorial, radii, typography } from '@/theme/tokens';
+import { editorial, radii, spacing, typography } from '@/theme/tokens';
 import type { Fighter, MmaEvent } from '@/types/mma';
 import { formatEventTime, formatFighterFullName } from '@/utils/formatters';
 
@@ -20,10 +21,11 @@ export function eventHeadline(event: MmaEvent) {
   return (remainder || event.subtitle || '').replace(/\s+vs\.?\s+/gi, ' / ');
 }
 
-export const EventCard = memo(function EventCard({ event, fighters, first, onPress }: {
+export const EventCard = memo(function EventCard({ event, fighters, first, schedule, onPress }: {
   event: MmaEvent;
   fighters?: Record<string, Fighter>;
   first?: boolean;
+  schedule?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -32,7 +34,8 @@ export const EventCard = memo(function EventCard({ event, fighters, first, onPre
   const main = event.fights.find((fight) => fight.isMainEvent);
   const red = main && fighters?.[main.redFighterId];
   const blue = main && fighters?.[main.blueFighterId];
-  const names = red && blue ? `${formatFighterFullName(red)} / ${formatFighterFullName(blue)}` : eventHeadline(event);
+  const versus = schedule ? ` ${t.common.vs.toLocaleLowerCase(locale)} ` : ' / ';
+  const names = red && blue ? [formatFighterFullName(red), formatFighterFullName(blue)].join(versus) : eventHeadline(event);
   const method = main?.result?.method;
   const meta = {
     live: t.common.liveDelayed,
@@ -48,17 +51,36 @@ export const EventCard = memo(function EventCard({ event, fighters, first, onPre
       style={({ pressed }) => [styles.row, !first && styles.separator, {
         borderColor: colors.separator, backgroundColor: pressed ? colors.surfacePressed : 'transparent',
       }]}>
-      <View style={[styles.date, { backgroundColor: colors.surface }]}>
-        <Text style={[editorial.number, { color: colors.textPrimary }]}>{date?.day ?? '—'}</Text>
-        {date ? <Text style={[editorial.label, { color: colors.textMuted }]}>{date.month}</Text> : null}
+      <View style={[styles.date, schedule ? styles.scheduleDate : { backgroundColor: colors.surface }]}>
+        <Text style={[schedule ? typography.displayNumber : editorial.number, { color: colors.textPrimary }]}>{date?.day ?? '—'}</Text>
+        {date ? <Text style={[schedule ? typography.micro : editorial.label, { color: colors.textMuted }]}>
+          {schedule ? date.weekday : date.month}
+        </Text> : null}
       </View>
       <View style={styles.info}>
-        <Text style={[editorial.label, { color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
-          {[eventSeriesTitle(event), meta].filter(Boolean).join(' · ')}
-        </Text>
+        {schedule ? (
+          <View style={styles.scheduleMeta}>
+            <Text style={[typography.micro, styles.series, { color: colors.textPrimary }]}>{event.shortName || eventSeriesTitle(event)}</Text>
+            <Text style={[typography.micro, typography.tabular, { color: colors.textSecondary }]}>{meta}</Text>
+          </View>
+        ) : (
+          <Text style={[editorial.label, { color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
+            {[eventSeriesTitle(event), meta].filter(Boolean).join(' · ')}
+          </Text>
+        )}
         <Text style={[typography.fighterName, { color: colors.textPrimary }]}>{names || event.name}</Text>
         {venue ? <Text style={[typography.caption, { color: colors.textMuted }]}>{venue}</Text> : null}
       </View>
+      {schedule && (red || blue) ? (
+        <View style={styles.pair}>
+          {red ? <FighterAvatar fighter={red} size={30} corner="red" variant="circle" /> : null}
+          {blue ? (
+            <View style={red && styles.overlap}>
+              <FighterAvatar fighter={blue} size={30} corner="blue" variant="circle" />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
       <AppIcon name="chevronRight" size={16} color={colors.textMuted} />
     </Pressable>
   );
@@ -68,5 +90,10 @@ const styles = StyleSheet.create({
   row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 9, paddingHorizontal: 11 },
   separator: { borderTopWidth: StyleSheet.hairlineWidth },
   date: { minWidth: 50, maxWidth: '25%', paddingHorizontal: 7, paddingVertical: 4, borderRadius: radii.control, alignItems: 'center', justifyContent: 'center' },
+  scheduleDate: { minWidth: 36, paddingHorizontal: spacing.xxs },
   info: { flex: 1, gap: 3 },
+  scheduleMeta: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: spacing.xs },
+  series: { flexShrink: 1 },
+  pair: { flexDirection: 'row', alignItems: 'center' },
+  overlap: { marginStart: -spacing.sm },
 });

@@ -2,13 +2,14 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
-import { AppIcon } from '@/components/ui/AppIcon';
 import { useLiveClock } from '@/hooks/useLiveClock';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { editorial, typography } from '@/theme/tokens';
+import { radii, spacing, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
 import { formatClock, formatFighterFullName, formatRecord } from '@/utils/formatters';
+
+import { WinnerBadge } from './FightMarks';
 
 export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blueFighter, first, onPress }: {
   fight: Fight;
@@ -24,49 +25,101 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
   const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
   const role = fight.isMainEvent ? t.common.mainEvent : fight.isCoMainEvent ? t.common.coMainEvent : null;
   const result = fight.result;
+  const completed = fight.status === 'completed';
   const method = result?.method ? t.methods[result.method] : result?.methodLabel;
-  const roundTime = result ? [result.round != null ? `R${result.round}` : null, result.time].filter(Boolean).join(' · ') : null;
+  const round = live ? fight.currentRound : completed ? result?.round : null;
+  const digits = live ? formatClock(clock)
+    : round != null ? `R${round}`
+    : fight.status === 'upcoming' && fight.scheduledRounds != null ? `${fight.scheduledRounds}R` : null;
   const status = {
-    live: [t.common.liveDelayed, fight.currentRound != null ? `R${fight.currentRound}` : null, formatClock(clock)].filter(Boolean).join(' · '),
-    completed: [method || t.common.final, roundTime].filter(Boolean).join(' · '),
+    live: t.common.liveDelayed,
+    completed: method || t.common.final,
     cancelled: t.common.cancelled,
-    upcoming: fight.scheduledRounds ? `${fight.scheduledRounds} ${t.home.roundsLower}` : t.common.upcoming,
+    upcoming: t.common.upcoming,
     unknown: null,
   }[fight.status];
+  const detail = live && round != null ? `R${round}` : completed ? result?.time : null;
+  const corners = [
+    { fighter: redFighter, corner: 'red', color: colors.redCorner },
+    { fighter: blueFighter, corner: 'blue', color: colors.blueCorner },
+  ] as const;
+  const winner = corners.find(({ corner }) => corner === result?.winnerCorner)?.fighter;
+  const title = fight.isTitleFight ? t.common.titleFight : null;
+  const roundLabel = round != null ? `${t.home.round} ${round}`
+    : digits && !live ? `${fight.scheduledRounds} ${t.home.roundsLower}` : null;
+  const accessibilityLabel = [
+    `${formatFighterFullName(redFighter)} ${t.common.vs} ${formatFighterFullName(blueFighter)}`,
+    division, role, title, winner && `${t.fight.winner}: ${formatFighterFullName(winner)}`,
+    status, roundLabel, live ? digits : detail,
+  ].filter(Boolean).join(', ');
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, !first && styles.separator, {
-      borderColor: colors.separator, backgroundColor: pressed ? colors.surfacePressed : 'transparent',
-    }]}>
-      <View style={styles.meta}>
-        <Text style={[editorial.label, styles.division, { color: colors.textSecondary }]}>
-          {[role, division, fight.isTitleFight ? t.common.titleFight : null].filter(Boolean).join(' / ')}
-        </Text>
-        <AppIcon name="chevronRight" size={15} color={colors.textMuted} />
-      </View>
-      {([{ fighter: redFighter, corner: 'red' }, { fighter: blueFighter, corner: 'blue' }] as const).map(({ fighter, corner }) => {
-        const won = result?.winnerCorner === corner;
-        return (
-          <View key={corner} style={styles.fighter}>
-            <FighterAvatar fighter={fighter} size={33} corner={corner} />
-            <Text style={[typography.fighterName, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
-            <Text style={[typography.caption, styles.record, { color: won ? colors.success : colors.textMuted }]}>
-              {won ? t.common.win : formatRecord(fighter.record)}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      accessibilityHint={t.home.viewFight} onPress={onPress}
+      style={({ pressed }) => [styles.row, !first && styles.separator, {
+        borderColor: colors.separator, backgroundColor: pressed ? colors.surfacePressed : 'transparent',
+      }]}>
+      {division || role || title ? (
+        <View style={styles.meta}>
+          {division ? <Text style={[typography.micro, styles.division, { color: colors.textMuted }]}>{division}</Text> : null}
+          {role ? <Text style={[typography.micro, styles.tag, { color: colors.accent }]}>{role}</Text> : null}
+          {title ? (
+            <Text style={[typography.micro, styles.tag, styles.title, { backgroundColor: colors.goldSurface, color: colors.gold }]}>
+              {title}
             </Text>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={styles.body}>
+        <View style={styles.fighters}>
+          {corners.map(({ fighter, corner, color }) => {
+            const won = result?.winnerCorner === corner;
+            return (
+              <View key={corner} style={styles.fighter}>
+                <View style={[styles.corner, { backgroundColor: color }]} />
+                <FighterAvatar fighter={fighter} size={28} />
+                <Text style={[typography.fighterName, styles.name,
+                  { color: winner && !won ? colors.textSecondary : colors.textPrimary }]}>
+                  {formatFighterFullName(fighter)}
+                </Text>
+                {won ? <WinnerBadge /> : (
+                  <Text style={[typography.micro, typography.tabular, styles.record, { color: colors.textMuted }]}>
+                    {formatRecord(fighter.record)}
+                  </Text>
+                )}
+              </View>
+            );
+          })}
+        </View>
+        {status || digits || detail ? (
+          <View style={[styles.outcome, { borderColor: colors.separator }]}>
+            {completed || live ? (
+              <Text style={[typography.micro, styles.outcomeText, { color: live ? colors.redCorner : colors.textSecondary }]}>{status}</Text>
+            ) : null}
+            {digits ? <Text style={[typography.displayRank, styles.outcomeText, { color: colors.textPrimary }]}>{digits}</Text> : null}
+            {detail || (!completed && !live && status) ? (
+              <Text style={[typography.micro, typography.tabular, styles.outcomeText, { color: colors.textMuted }]}>{detail || status}</Text>
+            ) : null}
           </View>
-        );
-      })}
-      {status ? <Text style={[typography.caption, { color: live ? colors.redCorner : colors.textSecondary }]}>{status}</Text> : null}
+        ) : null}
+      </View>
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: { paddingVertical: 10, paddingHorizontal: 12, gap: 5 },
+  row: { paddingVertical: spacing.md, paddingHorizontal: spacing.md, gap: spacing.sm },
   separator: { borderTopWidth: StyleSheet.hairlineWidth },
-  meta: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 },
-  division: { flexShrink: 1 },
-  fighter: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, rowGap: spacing.xs },
+  division: { flexGrow: 1, flexShrink: 1 },
+  tag: { flexShrink: 1 },
+  title: { paddingHorizontal: spacing.xs + 2, paddingVertical: spacing.xxs, borderRadius: radii.xs, overflow: 'hidden' },
+  body: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  fighters: { flex: 1, gap: spacing.xs + 2 },
+  fighter: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  corner: { width: 3, height: 20, borderRadius: radii.xs },
   name: { flex: 1 },
-  record: { maxWidth: '35%', textAlign: 'right' },
+  record: { flexShrink: 1, maxWidth: '26%', textAlign: 'right' },
+  outcome: { minWidth: 68, maxWidth: '31%', paddingStart: spacing.sm, borderStartWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: spacing.xxs },
+  outcomeText: { textAlign: 'center' },
 });

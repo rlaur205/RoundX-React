@@ -3,7 +3,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
+import { eventHeadline } from '@/components/events/EventCard';
 import { EventMainBoutCard } from '@/components/events/EventMainBoutCard';
 import { FightCardRow } from '@/components/fights/FightCardRow';
 import { editorialStyles, SectionHeading } from '@/components/ui/Editorial';
@@ -72,8 +72,9 @@ export default function EventDetailScreen() {
           <>
             <View style={[styles.heroHeader, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.statusStrip}>
-                <Text style={[editorial.label, { color: colors.textSecondary }]}>
-                  {[eventSeriesTitle(event), event.cardAvailable !== false ? `${event.fights.length} ${t.events.boutsCount}` : null].filter(Boolean).join(' / ')}
+                <Text style={[editorial.label, styles.promotion, { color: colors.textSecondary }]}>
+                  <Text style={{ color: colors.accent, fontFamily: typography.micro.fontFamily }}>{event.promotion}</Text>
+                  {event.cardAvailable !== false ? `  ·  ${event.fights.length} ${t.events.boutsCount}` : null}
                 </Text>
                 {event.status !== 'unknown' ? <Text style={[editorial.label, styles.status, { backgroundColor: colors.surfaceElevated, color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
                   {{ live: t.common.liveDelayed, completed: t.common.final, upcoming: t.common.upcoming, cancelled: t.common.cancelled }[event.status]}
@@ -185,6 +186,7 @@ const styles = StyleSheet.create({
   status: { paddingVertical: 3, paddingHorizontal: 7, borderRadius: radii.sm, overflow: 'hidden' },
   eventTitle: { fontSize: 28, lineHeight: 34 },
   statusStrip: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
+  promotion: { flexShrink: 1, alignSelf: 'center' },
   metaStack: { gap: 6, marginTop: 3 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   section: { gap: 7 },

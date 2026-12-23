@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
-import { WinnerMark } from '@/components/fights/FightMarks';
+import { FightCardRow } from '@/components/fights/FightCardRow';
 import { SectionHeading } from '@/components/ui/Editorial';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { AppIcon } from '@/components/ui/AppIcon';
@@ -14,7 +14,6 @@ import { fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter, MmaEvent } from '@/types/mma';
 import { EventCountdown } from './EventCountdown';
 import { HomePressable } from './HomePressable';
-import { formatFighterFullName } from '@/utils/formatters';
 import { eventDateParts } from './event-date';
 
 interface SectionProps {
@@ -71,14 +70,12 @@ export const RecentResults = memo(function RecentResults({ fights, fighters, pal
   fighters: Record<string, Fighter>;
 }) {
   const { t } = useI18n();
-  const { fontScale, width } = useWindowDimensions();
   const rows = useMemo(() => fights.flatMap((fight) => {
     const red = fighters[fight.redFighterId];
     const blue = fighters[fight.blueFighterId];
     return red && blue ? [{ fight, red, blue }] : [];
   }), [fighters, fights]);
   if (!rows.length) return null;
-  const stacked = width / fontScale < 270;
 
   return (
     <View style={styles.section}>
@@ -91,40 +88,10 @@ export const RecentResults = memo(function RecentResults({ fights, fighters, pal
         </HomePressable>
       } />
       <GroupedSection>
-      {rows.map(({ fight, red, blue }, index) => {
-        const result = fight.result;
-        const corner = result?.winnerCorner;
-        const winner = corner === 'blue' ? blue : red;
-        const loser = corner === 'blue' ? red : blue;
-        const winnerName = formatFighterFullName(winner);
-        const loserName = formatFighterFullName(loser);
-        const marker = corner === 'blue' ? palette.blue : corner === 'red' ? palette.red : null;
-        const method = result?.method ? t.methods[result.method] : result?.methodLabel;
-        const detail = [result?.round == null ? null : `R${result.round}`, result?.time].filter(Boolean).join(' · ');
-        const winnerLabel = corner === 'red' || corner === 'blue' ? `, ${t.fight.winner}: ${winnerName}` : '';
-        return (
-          <HomePressable key={fight.id} reduced={reduced} highlight={palette.highlight}
-            accessibilityLabel={`${winnerName}, ${loserName}${winnerLabel}${method ? `, ${method}` : ''}${detail ? `, ${detail}` : ''}`}
-            onPress={() => router.navigate({ pathname: '/fight/[id]', params: { id: fight.id, eventId: fight.eventId } })}
-            contentStyle={[styles.resultRow, index > 0 && styles.resultDivider, { borderColor: palette.line }]}>
-            <View style={styles.resultMarker}>{marker ? <WinnerMark color={marker} ink={palette.winInk} /> : <View style={[styles.resultDot, { backgroundColor: palette.muted }]} />}</View>
-            <View style={[styles.resultBody, stacked && styles.resultStacked]}>
-              <Text style={[homeType.row, styles.resultNames, { color: palette.text }]}>
-                {winnerName}{' '}<Text style={{ color: palette.secondary, fontFamily: fontFamilies.sansMedium }}>
-                  · {loserName}
-                </Text>
-              </Text>
-              {method || detail ? (
-                <View style={[styles.resultMethod, stacked && styles.methodStacked]}>
-                  {method ? <Text style={[homeType.meta, styles.methodText, { color: palette.text }]}>{method}</Text> : null}
-                  {detail ? <Text style={[homeType.small, typography.tabular, { color: palette.muted }]}>{detail}</Text> : null}
-                </View>
-              ) : null}
-            </View>
-            <AppIcon name="chevronRight" size={14} color={palette.muted} />
-          </HomePressable>
-        );
-      })}
+        {rows.map(({ fight, red, blue }, index) => (
+          <FightCardRow key={fight.id} fight={fight} first={index === 0} redFighter={red} blueFighter={blue}
+            onPress={() => router.navigate({ pathname: '/fight/[id]', params: { id: fight.id, eventId: fight.eventId } })} />
+        ))}
       </GroupedSection>
     </View>
   );
@@ -148,17 +115,4 @@ const styles = StyleSheet.create({
   eventWithCountdown: { paddingBottom: 2, minHeight: 53 },
   eventCountdown: { paddingBottom: 4 },
   indentedCountdown: { paddingStart: 54 },
-  resultRow: {
-    minHeight: homeShape.touchTarget, flexDirection: 'row', alignItems: 'center',
-    paddingVertical: 6, paddingHorizontal: 11, gap: 8,
-  },
-  resultDivider: { borderTopWidth: StyleSheet.hairlineWidth },
-  resultMarker: { width: 17, alignItems: 'center' },
-  resultDot: { width: 5, height: 5, borderRadius: 3 },
-  resultBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  resultStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
-  resultNames: { flex: 1 },
-  resultMethod: { maxWidth: '46%', alignItems: 'flex-end' },
-  methodText: { textAlign: 'right' },
-  methodStacked: { maxWidth: '100%', flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 6 },
 });
