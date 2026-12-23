@@ -241,7 +241,7 @@ export function useFighterSearch(rawQuery: string, division: DivisionId | 'all')
     if (!query && provider.getFightersPage) return provider.getFightersPage(page, options);
     return { fighters: await provider.searchFighters(query, 'all', options), nextPage: null };
   }, [query, page]);
-  const state = useQuery(loader, true, query ? 450 : 0);
+  const state = useQuery(loader, true, query ? 450 : 0, false);
   const all = state.data?.fighters;
   const data = useMemo(() => all && division !== 'all'
     ? all.filter((fighter) => fighter.division === division) : all ?? null, [all, division]);
@@ -250,5 +250,5 @@ export function useFighterSearch(rawQuery: string, division: DivisionId | 'all')
 
 export function useFighterProfile(id: string) {
   const loader = useCallback<Loader<Fighter | null>>((provider, options) => provider.getFighterById(id, options), [id]);
-  return useQuery(loader);
+  return useQuery(loader, true, 0, false);
 }

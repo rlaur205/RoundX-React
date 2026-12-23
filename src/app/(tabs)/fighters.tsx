@@ -83,13 +83,14 @@ export default function FightersScreen() {
           : data;
 
     if (query.trim()) return byGender;
+    const { compare } = new Intl.Collator(formatLocale);
     return [...byGender].sort((a, b) => {
       if (a.isChampion && !b.isChampion) return -1;
       if (!a.isChampion && b.isChampion) return 1;
       const rankA = a.rank ?? 999;
       const rankB = b.rank ?? 999;
       if (rankA !== rankB) return rankA - rankB;
-      return a.lastName.localeCompare(b.lastName, formatLocale);
+      return compare(a.lastName, b.lastName);
     });
   }, [data, formatLocale, genderIdx, query]);
 
