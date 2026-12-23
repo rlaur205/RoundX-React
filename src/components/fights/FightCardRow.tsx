@@ -5,11 +5,12 @@ import { Text } from '@/components/ui/LocalizedText';
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
 import { useLiveClock } from '@/hooks/useLiveClock';
 import { translateApiLabel } from '@/i18n/api-labels';
+import { formatCount } from '@/i18n/counts';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radii, spacing, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
-import { formatClock, formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { formatClock, formatDigits, formatNumber, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
 import { WinnerBadge } from './FightMarks';
 
@@ -21,7 +22,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const { formatLocale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
   const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
@@ -31,8 +32,8 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
   const method = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const round = live ? fight.currentRound : completed ? result?.round : null;
   const digits = live ? formatClock(clock, formatLocale)
-    : round != null ? `R${round}`
-    : fight.status === 'upcoming' && fight.scheduledRounds != null ? `${fight.scheduledRounds}R` : null;
+    : round != null ? formatDigits(`R${round}`, formatLocale)
+    : fight.status === 'upcoming' && fight.scheduledRounds != null ? formatDigits(`${fight.scheduledRounds}R`, formatLocale) : null;
   const status = {
     live: t.common.liveDelayed,
     completed: method || t.common.final,
@@ -40,15 +41,15 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
     upcoming: t.common.upcoming,
     unknown: null,
   }[fight.status];
-  const detail = live && round != null ? `R${round}` : completed ? result?.time : null;
+  const detail = live && round != null ? formatDigits(`R${round}`, formatLocale) : completed && result?.time ? formatDigits(result.time, formatLocale) : null;
   const corners = [
     { fighter: redFighter, corner: 'red', color: colors.redCorner },
     { fighter: blueFighter, corner: 'blue', color: colors.blueCorner },
   ] as const;
   const winner = corners.find(({ corner }) => corner === result?.winnerCorner)?.fighter;
   const title = fight.isTitleFight ? t.common.titleFight : null;
-  const roundLabel = round != null ? `${t.home.round} ${round}`
-    : digits && !live ? `${fight.scheduledRounds} ${t.home.roundsLower}` : null;
+  const roundLabel = round != null ? `${t.home.round} ${formatNumber(round, formatLocale)}`
+    : digits && !live ? formatCount(fight.scheduledRounds ?? 0, 'rounds', locale, formatLocale, t) : null;
   const accessibilityLabel = [
     `${formatFighterFullName(redFighter)} ${t.common.vs} ${formatFighterFullName(blueFighter)}`,
     division, role, title, winner && `${t.fight.winner}: ${formatFighterFullName(winner)}`,

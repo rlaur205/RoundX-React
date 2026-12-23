@@ -32,7 +32,10 @@ export function applyLiveFight(fight: Fight, live: LiveSnapshot | null): Fight {
 export function applyLiveEvent(event: MmaEvent, live: LiveSnapshot | null): MmaEvent {
   if (!live || event.status === 'completed' || event.status === 'cancelled') return event;
   const fights = event.fights.map((fight) => applyLiveFight(fight, live));
+  const changed = fights.some((fight, index) => fight !== event.fights[index]);
   const tracking = fights.some((fight) => fight.status === 'live')
     || live.events.some((candidate) => candidate.eventId === event.id);
-  return { ...event, fights, status: tracking ? 'live' : event.status };
+  const status = tracking ? 'live' : event.status;
+  if (!changed && status === event.status) return event;
+  return { ...event, fights: changed ? fights : event.fights, status };
 }

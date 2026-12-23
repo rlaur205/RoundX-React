@@ -46,12 +46,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (isLoaded) void saveSettings(settings);
+  }, [isLoaded, settings]);
+
   const updateSettings = useCallback((updater: (prev: AppSettings) => AppSettings) => {
-    setSettings((prev) => {
-      const next = updater(prev);
-      saveSettings(next);
-      return next;
-    });
+    setSettings(updater);
   }, []);
 
   const setThemePreference = useCallback(

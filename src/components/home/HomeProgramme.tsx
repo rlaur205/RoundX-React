@@ -3,7 +3,7 @@ import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
-import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
+import { eventHeadline, eventSeriesTitle } from '@/components/events/event-title';
 import { FightCardRow } from '@/components/fights/FightCardRow';
 import { SectionHeading } from '@/components/ui/Editorial';
 import { GroupedSection } from '@/components/ui/GroupedSection';
@@ -15,7 +15,7 @@ import { fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter, MmaEvent } from '@/types/mma';
 import { EventCountdown } from './EventCountdown';
 import { HomePressable } from './HomePressable';
-import { eventDateParts } from './event-date';
+import { eventDateParts } from '@/utils/formatters';
 
 interface SectionProps {
   palette: HomeColors;

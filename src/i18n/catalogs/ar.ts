@@ -54,6 +54,12 @@ export default {
     "roundsLower": "جولات",
     "titleBout": "نزال على اللقب"
   },
+  "countdownUnits": {
+    "day": "ي",
+    "hour": "س",
+    "minute": "د",
+    "second": "ث"
+  },
   "events": {
     "title": "الفعاليات",
     "upcoming": "القادمة",
@@ -75,6 +81,7 @@ export default {
       "prelims": "النزالات التمهيدية",
       "early_prelims": "التمهيديات المبكرة"
     },
+    "boutSingular": "نزال",
     "boutsCount": "نزالات"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "حول RoundX",
     "dataMode": "مصدر البيانات",
     "dataModeValue": "محاكاة محلية (v1)",
+    "dataModeBackend": "خادم Cloudflare",
     "freePromise": "تطبيق مجاني بالكامل من دون إعلانات أو اشتراكات أو ميزات ذكاء اصطناعي.",
     "notifPendingNotice": "الإشعارات الفورية غير مفعّلة بعد. تُحفظ تفضيلاتك على الجهاز.",
     "searchLanguages": "البحث عن لغة",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "إخضاع فني",
     "dq": "استبعاد",
     "kick": "ركلة",
+    "armbar": "قفل الذراع",
     "triangleChoke": "خنق المثلث",
     "kimura": "كيمورا"
   }

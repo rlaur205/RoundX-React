@@ -2,11 +2,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
 import { translateApiLabel } from '@/i18n/api-labels';
+import { formatCount } from '@/i18n/counts';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
-import { formatClock, formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { formatClock, formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { LiveMark, TitleMark, WinnerMark } from './FightMarks';
 import { FightPortraits } from './FightPortraits';
 import { RoundProgress } from './RoundProgress';
@@ -20,7 +21,7 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
   onOpenFighter: (id: string) => void;
 }) {
   const { colors } = useTheme();
-  const { formatLocale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const live = fight.status === 'live';
   const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const status = { live: null, upcoming: t.common.upcoming, completed: t.common.final, cancelled: t.common.cancelled, unknown: null }[fight.status];
@@ -41,9 +42,10 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
           const winner = fight.result?.winnerCorner === id;
           const record = formatRecord(fighter.record, formatLocale);
           return (
-            <Pressable key={id} accessibilityRole="button"
+            <Pressable key={id} accessible disabled={!fighter.id} accessibilityRole={fighter.id ? 'button' : undefined}
               accessibilityLabel={`${formatFighterFullName(fighter)}, ${label}, ${t.fight.record} ${record}${winner ? `, ${t.fight.winner}` : ''}`}
-              onPress={() => onOpenFighter(fighter.id)} style={({ pressed }) => [styles.corner, {
+              onPress={() => onOpenFighter(fighter.id)}
+              style={({ pressed }) => [styles.corner, {
                 backgroundColor: pressed ? colors.surfacePressed : colors.surface,
               }]}>
               <View style={styles.cornerLabel}>
@@ -63,8 +65,8 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
         <View style={[styles.score, { backgroundColor: colors.surface }]}>
           <Text style={[editorial.label, styles.scoreLabel, { color: colors.textSecondary }]}>
             {live && fight.currentRound != null
-              ? `${t.home.round} ${fight.currentRound}`
-              : fight.scheduledRounds ? `${fight.scheduledRounds} ${t.home.roundsLower}` : t.common.liveDelayed}
+              ? `${t.home.round} ${formatNumber(fight.currentRound, formatLocale)}`
+              : fight.scheduledRounds ? formatCount(fight.scheduledRounds ?? 0, 'rounds', locale, formatLocale, t) : t.common.liveDelayed}
           </Text>
           <RoundProgress current={live ? fight.currentRound : null} total={fight.scheduledRounds}
             ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />

@@ -54,6 +54,12 @@ export default {
     "roundsLower": "ronde",
     "titleBout": "Perebutan gelar"
   },
+  "countdownUnits": {
+    "day": "hr",
+    "hour": "j",
+    "minute": "mnt",
+    "second": "dtk"
+  },
   "events": {
     "title": "Acara",
     "upcoming": "Mendatang",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Laga pendahuluan",
       "early_prelims": "Pendahuluan awal"
     },
+    "boutSingular": "laga",
     "boutsCount": "laga"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "Tentang RoundX",
     "dataMode": "Sumber data",
     "dataModeValue": "Simulasi lokal (v1)",
+    "dataModeBackend": "Server Cloudflare",
     "freePromise": "Aplikasi gratis, tanpa iklan, langganan, atau fitur AI.",
     "notifPendingNotice": "Notifikasi push belum aktif. Preferensi tersimpan di perangkat.",
     "searchLanguages": "Cari bahasa",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Kuncian teknis",
     "dq": "Diskualifikasi",
     "kick": "Tendangan",
+    "armbar": "Kuncian lengan",
     "triangleChoke": "Cekikan segitiga",
     "kimura": "Kimura"
   }

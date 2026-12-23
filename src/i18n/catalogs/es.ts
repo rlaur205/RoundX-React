@@ -54,6 +54,12 @@ export default {
     "roundsLower": "asaltos",
     "titleBout": "Combate por el título"
   },
+  "countdownUnits": {
+    "day": "d",
+    "hour": "h",
+    "minute": "m",
+    "second": "s"
+  },
   "events": {
     "title": "Eventos",
     "upcoming": "Próximos",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Preliminares",
       "early_prelims": "Preliminares tempranas"
     },
+    "boutSingular": "combate",
     "boutsCount": "combates"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "Acerca de RoundX",
     "dataMode": "Fuente de datos",
     "dataModeValue": "Simulación local (v1)",
+    "dataModeBackend": "Backend de Cloudflare",
     "freePromise": "Aplicación 100% gratuita, sin publicidad, sin suscripciones y sin funciones de IA.",
     "notifPendingNotice": "Las notificaciones push aún no están activas. Tus preferencias se guardan localmente.",
     "searchLanguages": "Buscar idiomas",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Sumisión técnica",
     "dq": "Descalificación",
     "kick": "Patada",
+    "armbar": "Palanca de brazo",
     "triangleChoke": "Estrangulamiento triangular",
     "kimura": "Kimura"
   }

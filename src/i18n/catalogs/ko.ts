@@ -54,6 +54,12 @@ export default {
     "roundsLower": "라운드",
     "titleBout": "타이틀전"
   },
+  "countdownUnits": {
+    "day": "일",
+    "hour": "시간",
+    "minute": "분",
+    "second": "초"
+  },
   "events": {
     "title": "대회",
     "upcoming": "예정",
@@ -75,6 +81,7 @@ export default {
       "prelims": "프렐림",
       "early_prelims": "얼리 프렐림"
     },
+    "boutSingular": "경기",
     "boutsCount": "경기"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "RoundX 정보",
     "dataMode": "데이터 출처",
     "dataModeValue": "로컬 시뮬레이션 (v1)",
+    "dataModeBackend": "Cloudflare 백엔드",
     "freePromise": "광고, 구독, AI 기능이 없는 무료 앱입니다.",
     "notifPendingNotice": "푸시 알림은 아직 활성화되지 않았습니다. 설정은 기기에 저장됩니다.",
     "searchLanguages": "언어 검색",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "테크니컬 서브미션",
     "dq": "실격",
     "kick": "킥",
+    "armbar": "암바",
     "triangleChoke": "트라이앵글 초크",
     "kimura": "기무라"
   }

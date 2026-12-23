@@ -86,6 +86,7 @@ test('only fresh tracking state marks an ID-linked fight live, with frozen clock
   assert.equal(tracked.fights[0].clockSecondsRemaining, 134);
   assert.equal(tracked.fights[0].id, '13579');
   assert.equal(applyLiveEvent(event, selectLive(live, now + 360_000)).fights[0].status, 'unknown');
+  assert.equal(applyLiveEvent(event, { ...live, liveFights: [], events: [] }), event);
 });
 
 test('fighter photos enrich old summaries and survive later photo-less profiles and cards', async () => {
@@ -264,6 +265,8 @@ test('device detection preserves supported regions and resolves both Chinese wri
   assert.deepEqual(resolveLocale('system', [{ languageTag: 'pt-PT' }]), { locale: 'pt', formatLocale: 'pt-PT' });
   assert.deepEqual(resolveLocale('system', [{ languageTag: 'zh-HK' }]), { locale: 'zh-Hant', formatLocale: 'zh-HK' });
   assert.equal(resolveLocale('system', [{ languageTag: 'zh-Hans-TW' }]).locale, 'zh-Hans');
+  assert.deepEqual(resolveLocale('system', [{ languageTag: 'zh-Hant', regionCode: 'HK' }]), { locale: 'zh-Hant', formatLocale: 'zh-Hant-HK' });
+  assert.deepEqual(resolveLocale('system', [{ languageTag: 'invalid tag' }, { languageTag: 'in_ID' }]), { locale: 'id', formatLocale: 'id-ID' });
   assert.equal(resolveLocale('system', [{ languageTag: 'sv-SE' }]).locale, 'en');
   assert.equal(resolveLocale('system', []).locale, 'en');
   assert.equal(readLanguagePreference('constructor'), 'system');
@@ -285,5 +288,34 @@ test('known MMA labels are translated without replacing unknown source data', as
   assert.equal(translateApiLabel('Catch Weight', translations.de), 'Vereinbartes Gewicht');
   assert.equal(translateApiLabel('Southpaw', translations.ar), 'وقفة يسارية');
   assert.equal(translateApiLabel('Technical decision', translations.ja), 'テクニカル判定');
+  assert.equal(translateApiLabel('Armbar', translations.es), 'Palanca de brazo');
+  assert.equal(translateApiLabel('Decision - Split', translations.pl), translations.pl.methods['S-DEC']);
   assert.equal(translateApiLabel('UFC Apex', translations.es), 'UFC Apex');
+});
+
+test('country names from backend payloads localize without Intl.DisplayNames', async () => {
+  const { fighterCountry, localizeRegion } = await import('../src/i18n/regions.ts');
+  const { translations } = await import('../src/i18n/translations.ts');
+  const fighter = await harness().provider().getFighterById('luna-reyes');
+  assert.equal(fighter.countryCode, undefined);
+  assert.equal(fighterCountry(fighter, 'es'), 'Perú');
+  assert.equal(fighterCountry(fighter, 'ja'), 'ペルー');
+  assert.equal(localizeRegion(null, 'U.S.A.', 'es'), 'Estados Unidos');
+  assert.equal(localizeRegion('br', null, 'ar'), 'البرازيل');
+  assert.equal(localizeRegion(undefined, 'Unknown territory', 'pl'), 'Unknown territory');
+  for (const locale of Object.keys(translations)) {
+    assert(localizeRegion('GB', null, locale));
+  }
+});
+
+test('plural and dual match counts follow the selected language', async () => {
+  const { formatCount } = await import('../src/i18n/counts.ts');
+  const { translations: t } = await import('../src/i18n/translations.ts');
+  assert.equal(formatCount(1, 'bouts', 'es', 'es-PE', t.es), '1 combate');
+  assert.equal(formatCount(21, 'fighters', 'ru', 'ru-RU', t.ru), '21 боец');
+  assert.equal(formatCount(12, 'events', 'ru', 'ru-RU', t.ru), '12 турниров');
+  assert.equal(formatCount(22, 'events', 'pl', 'pl-PL', t.pl), '22 gale');
+  assert.equal(formatCount(2, 'bouts', 'ar', 'ar-EG', t.ar), 'نزالان');
+  assert.equal(formatCount(3, 'bouts', 'ar', 'ar-EG', t.ar), '٣ نزالات');
+  assert.equal(formatCount(3, 'bouts', 'ja', 'ja-JP', t.ja), '3試合');
 });

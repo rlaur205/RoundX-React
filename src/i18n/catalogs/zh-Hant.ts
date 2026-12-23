@@ -54,6 +54,12 @@ export default {
     "roundsLower": "回合",
     "titleBout": "冠軍賽"
   },
+  "countdownUnits": {
+    "day": "天",
+    "hour": "小時",
+    "minute": "分鐘",
+    "second": "秒"
+  },
   "events": {
     "title": "賽事",
     "upcoming": "即將舉行",
@@ -75,6 +81,7 @@ export default {
       "prelims": "副賽",
       "early_prelims": "早期副賽"
     },
+    "boutSingular": "場比賽",
     "boutsCount": "場比賽"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "關於 RoundX",
     "dataMode": "資料來源",
     "dataModeValue": "本機模擬 (v1)",
+    "dataModeBackend": "Cloudflare 後端",
     "freePromise": "應用程式完全免費，無廣告、訂閱或 AI 功能。",
     "notifPendingNotice": "推播通知尚未啟用。偏好設定保存在裝置內。",
     "searchLanguages": "搜尋語言",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "技術降伏",
     "dq": "取消資格",
     "kick": "踢擊",
+    "armbar": "十字固",
     "triangleChoke": "三角絞",
     "kimura": "木村鎖"
   }

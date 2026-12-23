@@ -54,6 +54,12 @@ export default {
     "roundsLower": "回合",
     "titleBout": "冠军赛"
   },
+  "countdownUnits": {
+    "day": "天",
+    "hour": "小时",
+    "minute": "分钟",
+    "second": "秒"
+  },
   "events": {
     "title": "赛事",
     "upcoming": "即将举行",
@@ -75,6 +81,7 @@ export default {
       "prelims": "副赛",
       "early_prelims": "早期副赛"
     },
+    "boutSingular": "场比赛",
     "boutsCount": "场比赛"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "关于 RoundX",
     "dataMode": "数据来源",
     "dataModeValue": "本地模拟 (v1)",
+    "dataModeBackend": "Cloudflare 后端",
     "freePromise": "应用完全免费，无广告、订阅或 AI 功能。",
     "notifPendingNotice": "推送通知尚未启用。你的偏好设置保存在本机。",
     "searchLanguages": "搜索语言",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "技术降服",
     "dq": "取消资格",
     "kick": "踢击",
+    "armbar": "十字固",
     "triangleChoke": "三角绞",
     "kimura": "木村锁"
   }

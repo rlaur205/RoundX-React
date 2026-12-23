@@ -1,8 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable,
-  ScrollView,
-  StyleSheet,
-  View, } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,6 +23,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { editorial, spacing, typography } from '@/theme/tokens';
 import {
   formatCmToFeetInches,
+  formatDigits,
   formatHistoryDate,
   formatValue,
 } from '@/utils/formatters';
@@ -78,7 +76,7 @@ export default function FighterProfileScreen() {
                     {
                       label: t.fighters.height,
                       value: formatValue(fighter.heightCm, ' cm', formatLocale),
-                      sub: formatCmToFeetInches(fighter.heightCm),
+                      sub: formatCmToFeetInches(fighter.heightCm, formatLocale),
                     },
                     {
                       label: t.fighters.weight,
@@ -88,7 +86,7 @@ export default function FighterProfileScreen() {
                     {
                       label: t.fighters.reach,
                       value: formatValue(fighter.reachCm, ' cm', formatLocale),
-                      sub: fighter.reachCm === null ? undefined : `${Math.round(fighter.reachCm / 2.54)}` + '"',
+                      sub: fighter.reachCm === null ? undefined : formatValue(Math.round(fighter.reachCm / 2.54), '"', formatLocale),
                     },
                   ].map((attr) => (
                       <View key={attr.label} style={styles.attrCell}>
@@ -130,6 +128,7 @@ export default function FighterProfileScreen() {
                     <Text
                       style={[
                         typography.body,
+                        styles.metaLabel,
                         { color: colors.textSecondary },
                       ]}
                     >
@@ -138,6 +137,7 @@ export default function FighterProfileScreen() {
                     <Text
                       style={[
                         typography.bodyMedium,
+                        styles.metaRightValue,
                         { color: colors.textPrimary },
                       ]}
                     >
@@ -149,6 +149,7 @@ export default function FighterProfileScreen() {
                       <Text
                         style={[
                           typography.body,
+                          styles.metaLabel,
                           { color: colors.textSecondary },
                         ]}
                       >
@@ -193,12 +194,12 @@ export default function FighterProfileScreen() {
                 const result = {
                   W: { label: t.common.win, color: colors.success },
                   L: { label: t.common.loss, color: colors.danger },
-                  D: { label: t.common.draw, color: colors.warning },
+                  D: { label: t.common.draw, color: colors.gold },
                   NC: { label: t.common.noContest, color: colors.textSecondary },
                 }[item.result];
                 const fightId = item.fightId;
                 const method = item.method ? t.methods[item.method] : translateApiLabel(item.methodDetail, t);
-                const time = [item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · ');
+                const time = formatDigits([item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · '), formatLocale);
                 const row = (
                   <>
                     {item.result === 'W' ? <WinnerBadge /> : (
@@ -242,6 +243,7 @@ const styles = StyleSheet.create({
   attrVal: { ...editorial.number },
   metaRows: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 9, gap: 7 },
   metaLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 9 },
+  metaLabel: { flexShrink: 1 },
   metaRightValue: { flexShrink: 1, textAlign: 'right' },
   historyRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
   resultCode: { minWidth: 26, maxWidth: '22%' },

@@ -54,6 +54,12 @@ export default {
     "roundsLower": "раундов",
     "titleBout": "Титульный бой"
   },
+  "countdownUnits": {
+    "day": "д.",
+    "hour": "ч",
+    "minute": "мин",
+    "second": "с"
+  },
   "events": {
     "title": "Турниры",
     "upcoming": "Предстоящие",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Прелимы",
       "early_prelims": "Ранние прелимы"
     },
+    "boutSingular": "бой",
     "boutsCount": "боёв"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "О RoundX",
     "dataMode": "Источник данных",
     "dataModeValue": "Локальная симуляция (v1)",
+    "dataModeBackend": "Сервер Cloudflare",
     "freePromise": "Бесплатное приложение без рекламы, подписок и функций ИИ.",
     "notifPendingNotice": "Push-уведомления пока не активны. Настройки сохраняются на устройстве.",
     "searchLanguages": "Поиск языков",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Технический сабмишен",
     "dq": "Дисквалификация",
     "kick": "Удар ногой",
+    "armbar": "Рычаг локтя",
     "triangleChoke": "Удушающий треугольником",
     "kimura": "Кимура"
   }

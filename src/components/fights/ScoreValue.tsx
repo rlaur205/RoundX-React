@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { type StyleProp, type TextStyle } from 'react-native';
-import { Text } from '@/components/ui/LocalizedText';
+import { Text, useLocalizedTextStyle } from '@/components/ui/LocalizedText';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { homeMotion } from '@/theme/home';
@@ -20,6 +20,7 @@ export function ScoreValue({ value, reduced, style }: Props & { reduced: boolean
 function ChangingValue({ value, style }: Props) {
   const previous = useRef(value);
   const opacity = useSharedValue(1);
+  const localizedStyle = useLocalizedTextStyle(value, [typography.tabular, style]);
   useEffect(() => {
     if (previous.current !== value) {
       opacity.set(0.64);
@@ -29,5 +30,5 @@ function ChangingValue({ value, style }: Props) {
   }, [opacity, value]);
   const motion = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
-  return <Animated.Text style={[typography.tabular, style, motion]}>{value}</Animated.Text>;
+  return <Animated.Text style={[localizedStyle, motion]}>{value}</Animated.Text>;
 }

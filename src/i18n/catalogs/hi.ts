@@ -54,6 +54,12 @@ export default {
     "roundsLower": "राउंड",
     "titleBout": "खिताबी मुकाबला"
   },
+  "countdownUnits": {
+    "day": "दि",
+    "hour": "घं",
+    "minute": "मि",
+    "second": "से"
+  },
   "events": {
     "title": "इवेंट",
     "upcoming": "आगामी",
@@ -75,6 +81,7 @@ export default {
       "prelims": "शुरुआती मुकाबले",
       "early_prelims": "पहले के शुरुआती मुकाबले"
     },
+    "boutSingular": "मुकाबला",
     "boutsCount": "मुकाबले"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "RoundX के बारे में",
     "dataMode": "डेटा का स्रोत",
     "dataModeValue": "स्थानीय सिमुलेशन (v1)",
+    "dataModeBackend": "Cloudflare बैकएंड",
     "freePromise": "पूरी तरह मुफ़्त ऐप, जिसमें विज्ञापन, सदस्यता और AI सुविधाएँ नहीं हैं।",
     "notifPendingNotice": "पुश सूचनाएँ अभी सक्रिय नहीं हैं। आपकी प्राथमिकताएँ डिवाइस पर सहेजी जाती हैं।",
     "searchLanguages": "भाषा खोजें",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "तकनीकी सबमिशन",
     "dq": "अयोग्यता",
     "kick": "किक",
+    "armbar": "आर्मबार",
     "triangleChoke": "ट्रायंगल चोक",
     "kimura": "किमुरा"
   }

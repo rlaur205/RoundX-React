@@ -120,7 +120,7 @@ export function EditorialSearch({ clearLabel, ...props }: TextInputProps & { cle
       <AppIcon name="search" size={19} color={colors.textMuted} />
       <TextInput {...props} accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
         placeholderTextColor={colors.textMuted} returnKeyType="search"
-        style={[styles.input, { color: colors.textPrimary, writingDirection: direction, textAlign: 'left' }]} />
+        style={[styles.input, { color: colors.textPrimary, writingDirection: direction, textAlign: direction === 'rtl' ? 'right' : 'left' }]} />
       {props.value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={clearLabel} onPress={() => props.onChangeText?.('')}
           style={styles.clear}>

@@ -21,7 +21,7 @@ export const RankingRow = memo(function RankingRow({ entry, fighter, isP4p, firs
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const delta = entry.delta ?? 0;
-  const detail = isP4p && fighter.division ? t.divisions[fighter.division] : fighterCountry(fighter, locale, formatLocale);
+  const detail = isP4p && fighter.division ? t.divisions[fighter.division] : fighterCountry(fighter, locale);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, !first && styles.separator, {
       borderColor: colors.separator, backgroundColor: pressed ? colors.surfacePressed : 'transparent',
@@ -36,7 +36,7 @@ export const RankingRow = memo(function RankingRow({ entry, fighter, isP4p, firs
           {[isP4p && fighter.isChampion ? t.rankings.championShort : null, detail, formatRecord(fighter.record, formatLocale)].filter(Boolean).join(' · ')}
         </Text>
       </View>
-      {delta ? <Text style={[typography.caption, styles.delta, { color: delta > 0 ? colors.success : colors.danger }]}>{delta > 0 ? '+' : ''}{delta}</Text> : null}
+      {delta ? <Text style={[typography.caption, styles.delta, { color: delta > 0 ? colors.success : colors.danger }]}>{formatDigits(delta > 0 ? `+${delta}` : String(delta), formatLocale)}</Text> : null}
       <AppIcon name="chevronRight" color={colors.textMuted} size={15} />
     </Pressable>
   );

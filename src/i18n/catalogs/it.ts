@@ -54,6 +54,12 @@ export default {
     "roundsLower": "round",
     "titleBout": "Incontro per il titolo"
   },
+  "countdownUnits": {
+    "day": "g",
+    "hour": "h",
+    "minute": "min",
+    "second": "s"
+  },
   "events": {
     "title": "Eventi",
     "upcoming": "In programma",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Preliminari",
       "early_prelims": "Primi preliminari"
     },
+    "boutSingular": "incontro",
     "boutsCount": "incontri"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "Informazioni su RoundX",
     "dataMode": "Fonte dei dati",
     "dataModeValue": "Simulazione locale (v1)",
+    "dataModeBackend": "Backend Cloudflare",
     "freePromise": "App gratuita al 100%, senza pubblicità, abbonamenti o funzioni di IA.",
     "notifPendingNotice": "Le notifiche push non sono ancora attive. Le preferenze vengono salvate sul dispositivo.",
     "searchLanguages": "Cerca lingue",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Sottomissione tecnica",
     "dq": "Squalifica",
     "kick": "Calcio",
+    "armbar": "Leva al braccio",
     "triangleChoke": "Strangolamento a triangolo",
     "kimura": "Kimura"
   }

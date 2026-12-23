@@ -54,6 +54,12 @@ export default {
     "roundsLower": "rounds",
     "titleBout": "Disputa de cinturão"
   },
+  "countdownUnits": {
+    "day": "d",
+    "hour": "h",
+    "minute": "min",
+    "second": "s"
+  },
   "events": {
     "title": "Eventos",
     "upcoming": "Próximos",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Preliminares",
       "early_prelims": "Preliminares iniciais"
     },
+    "boutSingular": "luta",
     "boutsCount": "lutas"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "Sobre o RoundX",
     "dataMode": "Fonte de dados",
     "dataModeValue": "Simulação local (v1)",
+    "dataModeBackend": "Backend da Cloudflare",
     "freePromise": "Aplicativo 100% gratuito, sem anúncios, assinaturas ou recursos de IA.",
     "notifPendingNotice": "As notificações push ainda não estão ativas. Suas preferências são salvas no aparelho.",
     "searchLanguages": "Buscar idiomas",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Finalização técnica",
     "dq": "Desclassificação",
     "kick": "Chute",
+    "armbar": "Chave de braço",
     "triangleChoke": "Triângulo",
     "kimura": "Kimura"
   }

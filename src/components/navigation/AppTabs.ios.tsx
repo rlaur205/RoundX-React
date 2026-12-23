@@ -11,10 +11,10 @@ import { useTheme } from '@/theme/ThemeContext';
  */
 export function AppTabs() {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { direction, t } = useI18n();
 
   return (
-    <NativeTabs tintColor={colors.accent}>
+    <NativeTabs tintColor={colors.accent} unstable_nativeProps={{ direction }}>
       <NativeTabs.Trigger name="index" accessibilityLabel={t.tabs.home}>
         <NativeTabs.Trigger.Label hidden />
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} />

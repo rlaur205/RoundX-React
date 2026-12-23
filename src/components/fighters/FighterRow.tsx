@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
-import { formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterAvatar } from './FighterAvatar';
 
 export const FighterRow = memo(function FighterRow({ fighter, first, last, onPress }: {
@@ -20,8 +20,8 @@ export const FighterRow = memo(function FighterRow({ fighter, first, last, onPre
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const division = fighter.division && t.divisions[fighter.division];
-  const place = fighterCountry(fighter, locale, formatLocale);
-  const designation = fighter.isChampion ? t.common.champion : fighter.rank ? `#${fighter.rank}` : null;
+  const place = fighterCountry(fighter, locale);
+  const designation = fighter.isChampion ? t.common.champion : fighter.rank ? `#${formatNumber(fighter.rank, formatLocale)}` : null;
   const detail = [place, division].filter(Boolean).join(' · ');
 
   return (

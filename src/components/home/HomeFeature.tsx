@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
-import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
+import { eventHeadline, eventSeriesTitle } from '@/components/events/event-title';
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { LiveMark, TitleMark } from '@/components/fights/FightMarks';
 import { RoundProgress } from '@/components/fights/RoundProgress';
@@ -35,6 +35,20 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
   const time = event.dateIso && formatEventTime(event.dateIso, formatLocale, event.eventTimeZone);
   const status = event.status === 'upcoming' ? t.home.nextEvent
     : event.status === 'completed' ? t.common.final : event.status === 'cancelled' ? t.common.cancelled : null;
+  const matchup = red && blue ? (
+    <>
+      <FightPortraits red={red} blue={blue} size="cover" />
+      <View style={styles.matchup}>
+        {([{ fighter: red, color: colors.redCorner }, { fighter: blue, color: colors.blueCorner }]).map(({ fighter, color }, index) => (
+          <View key={index} style={styles.nameColumn}>
+            <View style={[styles.corner, { backgroundColor: color }]} />
+            {fighter.firstName ? <Text style={[editorial.label, { color: colors.textSecondary }]}>{fighter.firstName}</Text> : null}
+            <Text style={[editorial.headline, styles.surname, { color: colors.textPrimary }]}>{fighter.lastName || fighter.name}</Text>
+          </View>
+        ))}
+      </View>
+    </>
+  ) : null;
 
   return (
     <View style={[styles.cover, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -47,22 +61,19 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
           status ? <Text style={[typography.caption, styles.status, { backgroundColor: colors.accentSubtle, color: colors.accent }]}>{status}</Text> : null}
         {fight?.isTitleFight ? <TitleMark color={colors.gold} /> : null}
       </View>
-      {red || blue ? <FightPortraits red={red} blue={blue} size="cover" /> : null}
       {red && blue ? (
-        <View style={styles.matchup}>
-          {([{ fighter: red, color: colors.redCorner }, { fighter: blue, color: colors.blueCorner }]).map(({ fighter, color }) => (
-            <View key={fighter.id} accessible accessibilityLabel={formatFighterFullName(fighter)}
-              style={styles.nameColumn}>
-              <View style={[styles.corner, { backgroundColor: color }]} />
-              {fighter.firstName ? <Text style={[editorial.label, { color: colors.textSecondary }]}>{fighter.firstName}</Text> : null}
-              <Text style={[editorial.headline, styles.surname, { color: colors.textPrimary }]}>{fighter.lastName}</Text>
-            </View>
-          ))}
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${formatFighterFullName(red)} ${t.common.vs} ${formatFighterFullName(blue)}`}
+          accessibilityHint={live ? t.common.viewCard : t.home.viewFight} onPress={live ? onEvent : onFight}
+          style={({ pressed }) => [styles.artwork, pressed && styles.pressed]}>
+          {matchup}
+        </Pressable>
       ) : (
-        <Text accessibilityRole="header" style={[editorial.headline, { color: colors.textPrimary }]}>
-          {eventHeadline(event) || event.shortName || event.name}
-        </Text>
+        <>
+          {red || blue ? <FightPortraits red={red} blue={blue} size="cover" /> : null}
+          <Text accessibilityRole="header" style={[editorial.headline, { color: colors.textPrimary }]}>
+            {eventHeadline(event) || event.shortName || event.name}
+          </Text>
+        </>
       )}
       <View style={[styles.details, { borderColor: colors.separator }]}>
         <View style={styles.detailCopy}>
@@ -89,6 +100,8 @@ const styles = StyleSheet.create({
   kicker: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, justifyContent: 'space-between', paddingHorizontal: 3 },
   status: { borderRadius: radii.pill, overflow: 'hidden', paddingVertical: 5, paddingHorizontal: 9 },
   promotion: { flexGrow: 1, flexShrink: 1, gap: 2 },
+  artwork: { gap: 10 },
+  pressed: { opacity: 0.8 },
   matchup: { flexDirection: 'row', gap: 10, alignItems: 'stretch', paddingHorizontal: 3 },
   nameColumn: { flex: 1, minWidth: 0, gap: 3, paddingTop: 2 },
   corner: { height: 2, width: 19, borderRadius: 1 },

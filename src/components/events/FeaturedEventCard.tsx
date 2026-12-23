@@ -3,7 +3,7 @@ import { Text } from '@/components/ui/LocalizedText';
 
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
+import { eventHeadline, eventSeriesTitle } from './event-title';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
@@ -20,7 +20,7 @@ export function FeaturedEventCard({ event, redFighter, blueFighter, onPress }: {
   const { formatLocale, t } = useI18n();
   const place = [event.venue, event.city].filter(Boolean).join(' · ');
   const headline = redFighter && blueFighter
-    ? `${redFighter.lastName} / ${blueFighter.lastName}`
+    ? `${redFighter.lastName || redFighter.name} / ${blueFighter.lastName || blueFighter.name}`
     : eventHeadline(event) || event.name;
   return (
     <Pressable accessibilityRole="button" accessibilityHint={t.common.viewCard} onPress={onPress}

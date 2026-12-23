@@ -25,7 +25,7 @@ export const FightPortraits = memo(function FightPortraits({ red, blue, size = '
     <View style={[styles.stage, size === 'feature' && styles.feature, { height, backgroundColor: colors.background }]}>
       {([{ fighter: red, corner: t.fight.redCorner }, { fighter: blue, corner: t.fight.blueCorner }]).map(({ fighter, corner }, index) => {
         const art = <FighterPhoto fighter={fighter} alternate={index === 1} priority={size === 'cover' ? 'high' : 'normal'} style={styles.portrait} />;
-        return onOpenFighter && fighter ? (
+        return onOpenFighter && fighter?.id ? (
           <Pressable key={corner} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             onPress={() => onOpenFighter(fighter.id)} style={({ pressed }) => [styles.portrait, { opacity: pressed ? 0.7 : 1 }]}>
             {art}

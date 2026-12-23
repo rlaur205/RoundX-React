@@ -1,6 +1,7 @@
 import type { Fighter, FighterRecord, FighterRoundStats, RoundBreakdown } from '@/types/mma';
 
 const numberFormats = new Map<string, Intl.NumberFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
 function numberFormat(locale: string, options: Intl.NumberFormatOptions) {
   const key = locale + JSON.stringify(options);
@@ -26,7 +27,7 @@ export function formatDigits(value: string, locale: string): string {
   const sample = formatter.format(0);
   const localized = sample === '0' ? value : value.replace(/[0-9]/g, (digit) => formatter.format(Number(digit)));
   // Keep the parts of a round, timecode or record in their original order in Arabic text.
-  return /^ar(?:-|$)/i.test(locale) && (/[·:-]/.test(value) || /^R\d/.test(value))
+  return /^ar(?:-|$)/i.test(locale) && (/[·:+'"-]/.test(value) || /^R\d|\dR$/.test(value))
     ? `\u2066${localized.replace(/[·-]/g, (separator) => `\u200E${separator}\u200E`)}\u2069` : localized;
 }
 
@@ -62,6 +63,22 @@ export function formatClock(totalSeconds: number | null | undefined, locale?: st
   return locale ? formatDigits(time, locale) : time;
 }
 
+function eventDateFormatter(locale: string, options: Intl.DateTimeFormatOptions) {
+  const key = locale + JSON.stringify(options);
+  const cached = dateFormats.get(key);
+  if (cached) return cached;
+  let formatter: Intl.DateTimeFormat;
+  try {
+    formatter = new Intl.DateTimeFormat(locale, options);
+  } catch (error) {
+    if (!options.timeZone || !(error instanceof RangeError)) throw error;
+    formatter = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
+  }
+  if (dateFormats.size >= 64) dateFormats.delete(dateFormats.keys().next().value ?? '');
+  dateFormats.set(key, formatter);
+  return formatter;
+}
+
 export function formatPct(landed: number | null, attempted: number | null): number | null {
   if (landed === null || attempted === null || attempted <= 0) return null;
   return Math.round((landed / attempted) * 100);
@@ -70,7 +87,7 @@ export function formatPct(landed: number | null, attempted: number | null): numb
 export function formatEventDate(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale, {
+  return eventDateFormatter(locale, {
     calendar: 'gregory', weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -81,7 +98,7 @@ export function formatEventDate(dateIso: string | null, locale: string, timeZone
 export function formatEventTime(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale, {
+  return eventDateFormatter(locale, {
     hour: '2-digit',
     minute: '2-digit',
     timeZone,
@@ -93,7 +110,8 @@ export function formatHistoryDate(dateIso: string | null, locale: string): strin
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
   const dateOnly = dateIso?.length === 10;
-  return new Intl.DateTimeFormat(locale, {
+  return eventDateFormatter(locale, {
+    calendar: 'gregory',
     month: 'short',
     year: 'numeric',
     timeZone: dateOnly ? 'UTC' : undefined,
@@ -103,7 +121,7 @@ export function formatHistoryDate(dateIso: string | null, locale: string): strin
 export function getMonthKey(dateIso: string | null, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  const parts = new Intl.DateTimeFormat('en-US', { month: '2-digit', year: 'numeric', timeZone }).formatToParts(date);
+  const parts = eventDateFormatter('en-US', { month: '2-digit', year: 'numeric', timeZone }).formatToParts(date);
   const year = parts.find(({ type }) => type === 'year')?.value;
   const month = parts.find(({ type }) => type === 'month')?.value;
   return `${year}-${month}`;
@@ -112,7 +130,7 @@ export function getMonthKey(dateIso: string | null, timeZone?: string): string {
 export function formatMonthYear(dateIso: string | null, locale: string, timeZone?: string): string {
   const date = dateIso ? new Date(dateIso) : null;
   if (!date || !Number.isFinite(date.getTime())) return '—';
-  const raw = new Intl.DateTimeFormat(locale, {
+  const raw = eventDateFormatter(locale, {
     calendar: 'gregory',
     month: 'long',
     year: 'numeric',
@@ -121,12 +139,13 @@ export function formatMonthYear(dateIso: string | null, locale: string, timeZone
   return raw.charAt(0).toLocaleUpperCase(locale) + raw.slice(1);
 }
 
-export function formatCmToFeetInches(cm: number | null): string {
+export function formatCmToFeetInches(cm: number | null, locale?: string): string {
   if (cm === null) return '—';
   const totalInches = Math.round(cm / 2.54);
   const feet = Math.floor(totalInches / 12);
   const inches = totalInches % 12;
-  return `${feet}'${inches}"`;
+  const height = `${feet}'${inches}"`;
+  return locale ? formatDigits(height, locale) : height;
 }
 
 export function sumKnown(values: readonly (number | null | undefined)[]): number | null {
@@ -169,4 +188,14 @@ export function sumRoundStats(rounds: RoundBreakdown[]): {
     };
   };
   return { red: sum('red'), blue: sum('blue') };
+}
+
+export function eventDateParts(iso: string | null, locale: string, timeZone?: string) {
+  const date = iso && new Date(iso);
+  if (!date || !Number.isFinite(date.getTime())) return null;
+  const parts = eventDateFormatter(locale, { calendar: 'gregory', weekday: 'short', day: 'numeric', month: 'short', timeZone }).formatToParts(date);
+  const day = parts.find(({ type }) => type === 'day')?.value ?? '';
+  const month = (parts.find(({ type }) => type === 'month')?.value ?? '').replace('.', '').toLocaleUpperCase(locale);
+  const weekday = (parts.find(({ type }) => type === 'weekday')?.value ?? '').replace('.', '').toLocaleUpperCase(locale);
+  return { day, month, weekday };
 }

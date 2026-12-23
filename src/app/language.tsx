@@ -1,9 +1,8 @@
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/ui/AppIcon';
 import { EditorialSearch, editorialStyles } from '@/components/ui/Editorial';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { Text } from '@/components/ui/LocalizedText';
@@ -26,20 +25,25 @@ export default function LanguageScreen() {
   const { settings, setLanguagePreference } = useSettings();
   const [query, setQuery] = useState('');
   const term = normalize(query.trim());
-  const localizedNames = typeof Intl.DisplayNames === 'function'
-    ? new Intl.DisplayNames(formatLocale, { type: 'language' }) : undefined;
-  const options = [
-    { id: 'system' as const, label: t.settings.langSystem, search: 'system' },
-    ...supportedLocales.map((id) => ({
+  const languageOptions = useMemo(() => {
+    const localizedNames = typeof Intl.DisplayNames === 'function'
+      ? new Intl.DisplayNames(formatLocale, { type: 'language' }) : undefined;
+    return supportedLocales.map((id) => ({
       id,
       label: languages[id].name,
-      search: `${id} ${languages[id].search} ${localizedNames?.of(id) ?? ''}`,
-    })).sort((a, b) => a.label.localeCompare(b.label, formatLocale)),
-  ].filter(({ label, search }) => normalize(`${label} ${search}`).includes(term));
+      search: normalize(`${languages[id].name} ${id} ${languages[id].search} ${localizedNames?.of(id) ?? ''}`),
+    })).sort((a, b) => a.label.localeCompare(b.label, formatLocale));
+  }, [formatLocale]);
+  const options = [
+    { id: 'system' as const, label: t.settings.langSystem, search: normalize(`${t.settings.langSystem} system`) },
+    ...languageOptions,
+  ].filter(({ search }) => search.includes(term));
 
   function select(id: LanguagePreference) {
-    haptics.selection();
-    setLanguagePreference(id);
+    if (id !== settings.languagePreference) {
+      haptics.selection();
+      setLanguagePreference(id);
+    }
     if (router.canGoBack()) router.back();
     else router.replace('/settings');
   }
@@ -58,13 +62,13 @@ export default function LanguageScreen() {
                 const active = settings.languagePreference === id;
                 return (
                   <Pressable key={id} accessibilityRole="radio" accessibilityLabel={label}
+                    accessibilityLanguage={id === 'system' ? formatLocale : languages[id].tag}
                     accessibilityState={{ checked: active }} onPress={() => select(id)}
                     style={({ pressed }) => [styles.row, index > 0 && styles.separator, {
                       backgroundColor: active ? colors.signal : pressed ? colors.surfacePressed : colors.surface,
                       borderColor: active ? colors.signal : colors.separator,
                     }]}>
                     <Text style={[typography.bodyMedium, styles.label, { color: active ? colors.signalInk : colors.textPrimary }]}>{label}</Text>
-                    {active ? <AppIcon name="check" size={16} color={colors.signalInk} /> : null}
                   </Pressable>
                 );
               })}

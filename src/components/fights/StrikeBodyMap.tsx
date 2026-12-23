@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { homeColors, homeType } from '@/theme/home';
 import { typography } from '@/theme/tokens';
 import type { StrikeTargets } from '@/types/mma';
-import { formatPct, formatValue, sumKnown } from '@/utils/formatters';
+import { formatNumber, formatPct, formatPercent, sumKnown } from '@/utils/formatters';
 
 interface Props {
   redTargets: StrikeTargets;
@@ -53,7 +53,7 @@ const FighterSilhouette = memo(function FighterSilhouette({ targets, max, ramp, 
 export const StrikeBodyMap = memo(function StrikeBodyMap({ redTargets, blueTargets, redName, blueName }: Props) {
   const { scheme, isDark } = useTheme();
   const ink = homeColors[scheme];
-  const { t } = useI18n();
+  const { t, formatLocale } = useI18n();
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 308;
   const zones = [
@@ -66,12 +66,12 @@ export const StrikeBodyMap = memo(function StrikeBodyMap({ redTargets, blueTarge
   const blueRamp: Ramp = isDark ? ['#233955', '#3f6a9c', ink.blue] : ['#d1def1', '#7da2da', ink.blue];
 
   const figures = [
-    { name: redName, targets: redTargets, ramp: redRamp },
-    { name: blueName, targets: blueTargets, ramp: blueRamp },
-  ].map(({ name, targets, ramp }) => (
-    <FighterSilhouette key={name} name={name} targets={targets} ramp={ramp} max={maximum}
+    { corner: 'red', name: redName, targets: redTargets, ramp: redRamp },
+    { corner: 'blue', name: blueName, targets: blueTargets, ramp: blueRamp },
+  ].map(({ corner, name, targets, ramp }) => (
+    <FighterSilhouette key={corner} name={name} targets={targets} ramp={ramp} max={maximum}
       empty={ink.plate} line={ink.muted} contour={isDark ? '#ffffff40' : '#16161a40'}
-      label={`${name}. ${zones.map(({ key, label }) => `${label} ${formatValue(targets[key])}`).join('. ')}`} />
+      label={`${name}. ${zones.map(({ key, label }) => `${label} ${formatNumber(targets[key], formatLocale)}`).join('. ')}`} />
   ));
 
   const redTotal = sumKnown(Object.values(redTargets));
@@ -109,10 +109,11 @@ export const StrikeBodyMap = memo(function StrikeBodyMap({ redTargets, blueTarge
 });
 
 function ZoneValue({ value, total, color, secondary }: { value: number | null; total: number | null; color: string; secondary: string }) {
+  const { formatLocale } = useI18n();
   return (
     <View style={styles.value}>
-      <Text style={[homeType.control, typography.tabular, styles.count, { color: value !== null ? color : secondary }]}>{formatValue(value)}</Text>
-      <Text style={[homeType.small, typography.tabular, { color: secondary }]}>{formatValue(formatPct(value, total), '%')}</Text>
+      <Text style={[homeType.control, typography.tabular, styles.count, { color: value !== null ? color : secondary }]}>{formatNumber(value, formatLocale)}</Text>
+      <Text style={[homeType.small, typography.tabular, { color: secondary }]}>{formatPercent(formatPct(value, total), formatLocale)}</Text>
     </View>
   );
 }

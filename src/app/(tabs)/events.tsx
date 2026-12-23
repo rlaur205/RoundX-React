@@ -15,12 +15,13 @@ import {
   StateNotice,
 } from '@/components/ui/StateView';
 import { useEventsList, useHistoricalEventSearch } from '@/hooks/useMmaData';
+import { formatCount } from '@/i18n/counts';
 import { useI18n } from '@/i18n/I18nContext';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
 import { typography } from '@/theme/tokens';
 import type { MmaEvent } from '@/types/mma';
-import { formatNumber, formatMonthYear, getMonthKey } from '@/utils/formatters';
+import { formatMonthYear, getMonthKey } from '@/utils/formatters';
 
 interface MonthGroup {
   key: string;
@@ -31,7 +32,7 @@ interface MonthGroup {
 export default function EventsScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
-  const { formatLocale, t } = useI18n();
+  const { locale, formatLocale, t } = useI18n();
   const { results } = useLocalSearchParams<{ results?: string }>();
   const [selection, setSelection] = useState({ request: results, index: results ? 1 : 0 });
   const segmentIndex = selection.request === results ? selection.index : results ? 1 : 0;
@@ -89,10 +90,7 @@ export default function EventsScreen() {
     ? fighters[featuredMainFight.blueFighterId]
     : undefined;
 
-  const countLabel =
-    eventsList.length === 1
-      ? `${formatNumber(1, formatLocale)} ${t.events.eventSingular}`
-      : `${formatNumber(eventsList.length, formatLocale)} ${t.events.eventPlural}`;
+  const countLabel = formatCount(eventsList.length, 'events', locale, formatLocale, t);
 
   const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
 

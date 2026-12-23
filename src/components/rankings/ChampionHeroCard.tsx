@@ -24,7 +24,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
   const stacked = width / fontScale < 300;
   const delta = entry?.delta ?? 0;
   const rank = entry ? formatDigits(String(entry.rank).padStart(2, '0'), formatLocale) : t.common.champion;
-  const country = fighterCountry(fighter, locale, formatLocale);
+  const country = fighterCountry(fighter, locale);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
       styles.feature, stacked && styles.stack, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },

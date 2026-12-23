@@ -54,6 +54,12 @@ export default {
     "roundsLower": "raunt",
     "titleBout": "Kemer maçı"
   },
+  "countdownUnits": {
+    "day": "g",
+    "hour": "sa",
+    "minute": "dk",
+    "second": "sn"
+  },
   "events": {
     "title": "Etkinlikler",
     "upcoming": "Yaklaşan",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Ön maçlar",
       "early_prelims": "Erken ön maçlar"
     },
+    "boutSingular": "maç",
     "boutsCount": "maç"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "RoundX hakkında",
     "dataMode": "Veri kaynağı",
     "dataModeValue": "Yerel simülasyon (v1)",
+    "dataModeBackend": "Cloudflare sunucusu",
     "freePromise": "Tamamen ücretsizdir. Reklam, abonelik ve yapay zekâ özelliği yoktur.",
     "notifPendingNotice": "Anlık bildirimler henüz etkin değil. Tercihler cihazda saklanır.",
     "searchLanguages": "Dil ara",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Teknik pes ettirme",
     "dq": "Diskalifiye",
     "kick": "Tekme",
+    "armbar": "Kol kilidi",
     "triangleChoke": "Üçgen boğma",
     "kimura": "Kimura"
   }

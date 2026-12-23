@@ -41,7 +41,7 @@ function useForeground() {
   return useSyncExternalStore(subscribeForeground, foregroundSnapshot, serverForeground);
 }
 
-function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0) {
+function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFighters = true) {
   const focused = useIsFocused();
   const foreground = useForeground();
   const visible = enabled && focused && foreground;
@@ -69,7 +69,7 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0) {
         },
       });
       if (signal.aborted) return;
-      const fighters = await provider.getFightersMap();
+      const fighters = needsFighters ? await provider.getFightersMap() : {};
       if (!signal.aborted) setResult({ loader, state: { data, fighters, loading: false, error: null, status } });
     } catch (error) {
       if (signal.aborted) return;
@@ -85,7 +85,7 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0) {
     } finally {
       if (pending.current === controller) pending.current = null;
     }
-  }, [loader, visible]);
+  }, [loader, needsFighters, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -152,7 +152,7 @@ const loadLive: Loader<LiveSnapshot | null> = (provider, options) =>
 
 function useEventLive(dates: readonly (string | null | undefined)[], visible: boolean) {
   const inWindow = useWindow(dates, visible);
-  const query = useQuery(loadLive, inWindow);
+  const query = useQuery(loadLive, inWindow, 0, false);
   usePoll(inWindow && query.visible, query.refresh);
   return { live: useFreshLive(query.data, inWindow && !query.status.stale), issue: query.error };
 }
@@ -188,7 +188,7 @@ export function useEventsList(filter: 'upcoming' | 'past', trackLive = true) {
   const loader = useCallback<Loader<MmaEvent[]>>((provider, options) => provider.getEvents(filter, options), [filter]);
   const query = useQuery(loader);
   const { live } = useEventLive(trackLive && filter === 'upcoming' ? (query.data ?? []).flatMap(pollingDates) : [], query.visible);
-  const data = useMemo(() => query.data?.map((event) => applyLiveEvent(event, live)) ?? null, [query.data, live]);
+  const data = useMemo(() => live ? query.data?.map((event) => applyLiveEvent(event, live)) ?? null : query.data, [query.data, live]);
   return { ...query, data };
 }
 

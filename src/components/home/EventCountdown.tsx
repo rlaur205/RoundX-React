@@ -1,5 +1,5 @@
 import { useIsFocused } from 'expo-router';
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
@@ -20,18 +20,13 @@ export const EventCountdown = memo(function EventCountdown({ dateIso, palette, r
 }) {
   const focused = useIsFocused();
   const { settings } = useSettings();
-  const { locale, formatLocale, t } = useI18n();
+  const { formatLocale, t } = useI18n();
   const { days, hours, minutes, seconds, isExpired } = useCountdown(dateIso, settings.dataSaver, focused);
-  const formatters = useMemo(() => (Object.fromEntries(
-    ['day', 'hour', 'minute', 'second'].map((unit) => [unit, new Intl.NumberFormat(formatLocale, { style: 'unit', unit, unitDisplay: 'narrow' })])
-  )), [formatLocale]);
   if (isExpired) return null;
 
-  const units = days > 0
-    ? [{ unit: 'day', value: days, suffix: 'd' }, { unit: 'hour', value: hours, suffix: 'h' }, { unit: 'minute', value: minutes, suffix: 'm' }]
-    : [{ unit: 'hour', value: hours, suffix: 'h' }, { unit: 'minute', value: minutes, suffix: 'm' }, { unit: 'second', value: seconds, suffix: 's' }];
-  const labels = locale === 'en' || locale === 'es' ? null : formatters;
-  const spoken = units.map(({ unit, value }) => formatters[unit].format(value)).join(', ');
+  const units = (days > 0 ? [['day', days], ['hour', hours], ['minute', minutes]]
+    : [['hour', hours], ['minute', minutes], ['second', seconds]]) as readonly (readonly [keyof typeof t.countdownUnits, number])[];
+  const spoken = units.map(([unit, value]) => `${formatDigits(String(value), formatLocale)} ${t.countdownUnits[unit]}`).join(', ');
 
   return (
     <View accessible accessibilityLabel={`${t.home.nextEventCountdown} ${spoken}`}
@@ -41,11 +36,11 @@ export const EventCountdown = memo(function EventCountdown({ dateIso, palette, r
           <AppIcon name="timer" size={12} color={palette.muted} />
         </View>
       ) : null}
-      {units.map(({ unit, value, suffix }) => (
+      {units.map(([unit, value]) => (
         <View key={unit} style={[styles.unit, prominent && styles.stack]}>
           <ScoreValue value={formatDigits(String(value).padStart(2, '0'), formatLocale)} reduced={reduced || !focused || unit === 'second'}
             style={[prominent ? typography.displayClock : styles.value, { color: palette.text }]} />
-          <Text style={[prominent ? typography.micro : styles.suffix, { color: palette.secondary }]}>{labels?.[unit].formatToParts(value).find(({ type }) => type === 'unit')?.value ?? suffix}</Text>
+          <Text style={[prominent ? typography.micro : styles.suffix, { color: palette.secondary }]}>{t.countdownUnits[unit]}</Text>
         </View>
       ))}
     </View>
@@ -55,7 +50,7 @@ export const EventCountdown = memo(function EventCountdown({ dateIso, palette, r
 const styles = StyleSheet.create({
   countdown: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   plate: {
-    justifyContent: 'center', flexWrap: 'nowrap', columnGap: spacing.md,
+    justifyContent: 'center', columnGap: spacing.md, flexShrink: 1,
     paddingHorizontal: spacing.md, paddingVertical: spacing.xs,
     borderRadius: radii.control, borderCurve: 'continuous',
   },

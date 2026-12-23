@@ -17,7 +17,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { homeColors } from '@/theme/home';
 import { editorial, typography } from '@/theme/tokens';
 import type { Fight } from '@/types/mma';
-import { formatEventDate } from '@/utils/formatters';
+import { formatDigits, formatEventDate } from '@/utils/formatters';
 import { haptics } from '@/utils/haptics';
 
 const noFights: Fight[] = [];
@@ -60,8 +60,7 @@ export default function HomeScreen() {
     router.navigate({ pathname: '/fight/[id]', params: { id: primaryFight.id, eventId: primaryEvent.id, fromHome: '1' } });
   }, [primaryFight, primaryEvent, red, blue]);
 
-  const recent = useMemo(() => (data?.recentResults ?? noFights).filter((fight) => fight.id !== primaryFight?.id),
-    [data?.recentResults, primaryFight?.id]);
+  const recent = data?.recentResults ?? noFights;
   const otherLive = useMemo(() => (data?.liveFights ?? noFights).filter((fight) => fight.id !== primaryFight?.id),
     [data?.liveFights, primaryFight?.id]);
 
@@ -101,7 +100,7 @@ export default function HomeScreen() {
                   <Pressable key={fight.id} accessibilityRole="button" style={[styles.liveLink, { borderColor: colors.separator }]}
                     onPress={() => router.navigate({ pathname: '/fight/[id]', params: { id: fight.id, eventId: fight.eventId } })}>
                     <Text style={[typography.fighterName, styles.liveNames, { color: colors.textPrimary }]}>
-                      {red.lastName} / {blue.lastName} · {fight.currentRound ? `R${fight.currentRound}` : t.common.live}
+                      {red.lastName} / {blue.lastName} · {fight.currentRound != null ? formatDigits(`R${fight.currentRound}`, formatLocale) : t.common.live}
                     </Text>
                     <AppIcon name="arrowUpRight" color={colors.accent} />
                   </Pressable>

@@ -10,6 +10,7 @@ import { PageHeading, SectionHeading, Wordmark, editorialStyles } from '@/compon
 import { languages } from '@/i18n/languages';
 import { useSettings } from '@/hooks/useSettings';
 import { useI18n } from '@/i18n/I18nContext';
+import { API_CONFIG, useMockMmaData } from '@/services/apiConfig';
 import { useTheme } from '@/theme/ThemeContext';
 import { darkColors, editorial, lightColors, radii, typography } from '@/theme/tokens';
 import type { ThemePreference } from '@/types/mma';
@@ -32,6 +33,8 @@ export default function SettingsScreen() {
     dark: t.settings.themeDark,
   };
   const version = Constants.expoConfig?.version ?? '1.0.0';
+  const dataSource = useMockMmaData ? t.settings.dataModeValue
+    : API_CONFIG.workerBaseUrl ? t.settings.dataModeBackend : t.common.unavailable;
 
   return (
     <ScrollView style={{ backgroundColor: colors.background }} contentInsetAdjustmentBehavior={tabContentInsetAdjustment}
@@ -115,7 +118,7 @@ export default function SettingsScreen() {
         </View>
         <View style={[styles.aboutRow, styles.aboutMode, { borderColor: colors.separator }]}>
           <Text style={[typography.body, styles.modeLabel, { color: colors.textSecondary }]}>{t.settings.dataMode}</Text>
-          <Text style={[typography.bodyMedium, styles.modeLabel, { color: colors.textPrimary }]}>{t.settings.dataModeValue}</Text>
+          <Text style={[typography.bodyMedium, styles.modeLabel, { color: colors.textPrimary }]}>{dataSource}</Text>
         </View>
         <Text style={[typography.caption, { color: colors.textSecondary }]}>{t.settings.freePromise}</Text>
       </View>

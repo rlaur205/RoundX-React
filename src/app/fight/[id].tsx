@@ -101,8 +101,8 @@ export default function FightDetailScreen() {
     if (effectiveRound === 'all') {
       return `${t.fight.targetLegend} · ${t.fight.cumulativeLabel}`;
     }
-    return `${t.fight.targetLegend} · R${effectiveRound}`;
-  }, [rounds, effectiveRound, t]);
+    return `${t.fight.targetLegend} · ${formatDigits(`R${effectiveRound}`, formatLocale)}`;
+  }, [rounds, effectiveRound, formatLocale, t]);
 
   const tapeRows = useMemo(() => {
     if (!redFighter || !blueFighter) return [];
@@ -128,8 +128,8 @@ export default function FightDetailScreen() {
       },
       {
         label: t.fight.height,
-        red: redFighter.heightCm === null ? '—' : `${formatValue(redFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(redFighter.heightCm)})`,
-        blue: blueFighter.heightCm === null ? '—' : `${formatValue(blueFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(blueFighter.heightCm)})`,
+        red: redFighter.heightCm === null ? '—' : `${formatValue(redFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(redFighter.heightCm, formatLocale)})`,
+        blue: blueFighter.heightCm === null ? '—' : `${formatValue(blueFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(blueFighter.heightCm, formatLocale)})`,
         redAdv: redHeightAdv,
         blueAdv: blueHeightAdv,
       },
@@ -161,7 +161,7 @@ export default function FightDetailScreen() {
   const verdict = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const verdictTime = formatDigits([result?.round == null ? null : `R${result.round}`, result?.time].filter(Boolean).join(' · '), formatLocale);
   const verdictColor = redWon ? ink.red : blueWon ? ink.blue : ink.secondary;
-  const detail = translateApiLabel(result?.methodDetail[locale === 'es' ? 'es' : 'en']?.trim(), t);
+  const detail = translateApiLabel(result?.methodDetail?.[locale === 'es' ? 'es' : 'en']?.trim(), t);
 
   const header = (
     <>
@@ -268,8 +268,8 @@ export default function FightDetailScreen() {
       node: (
         <View style={styles.section}>
           <SectionHeading title={t.fight.statsTitle} />
-          <StateNotice icon="bolt" title={fight.status === 'completed' ? t.events.noPublishedStats : t.fight.noStatsYet}
-            description={fight.status === 'completed' ? undefined : t.fight.noStatsYetDesc} />
+          <StateNotice icon="bolt" title={fight.status === 'upcoming' ? t.fight.noStatsYet : t.events.noPublishedStats}
+            description={fight.status === 'upcoming' ? t.fight.noStatsYetDesc : undefined} />
         </View>
       ),
     });
@@ -300,6 +300,7 @@ export default function FightDetailScreen() {
       <Stack.Screen options={{ title: event?.shortName ?? artwork?.title ?? t.fight.title }} />
       <FlatList
         data={sections}
+        keyExtractor={(item) => item.key}
         renderItem={({ item }) => item.node}
         ListHeaderComponent={header}
         ListHeaderComponentStyle={styles.header}

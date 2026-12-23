@@ -3,25 +3,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
-import { eventDateParts } from '@/components/home/event-date';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, spacing, typography } from '@/theme/tokens';
 import type { Fighter, MmaEvent } from '@/types/mma';
-import { formatEventTime, formatFighterFullName } from '@/utils/formatters';
-
-export function eventSeriesTitle(event: MmaEvent) {
-  const separator = event.name.indexOf(':');
-  return separator > 0 ? event.name.slice(0, separator).trim() : event.shortName || event.promotion;
-}
-
-export function eventHeadline(event: MmaEvent) {
-  const series = eventSeriesTitle(event);
-  const remainder = event.name.startsWith(series) ? event.name.slice(series.length).replace(/^[:\s–-]+/, '') : event.name;
-  return (remainder || event.subtitle || '').replace(/\s+vs\.?\s+/gi, ' / ');
-}
+import { eventDateParts, formatEventTime, formatFighterFullName } from '@/utils/formatters';
+import { eventHeadline, eventSeriesTitle } from './event-title';
 
 export const EventCard = memo(function EventCard({ event, fighters, first, schedule, onPress }: {
   event: MmaEvent;

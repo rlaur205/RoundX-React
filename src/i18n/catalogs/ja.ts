@@ -54,6 +54,12 @@ export default {
     "roundsLower": "ラウンド",
     "titleBout": "タイトルマッチ"
   },
+  "countdownUnits": {
+    "day": "日",
+    "hour": "時間",
+    "minute": "分",
+    "second": "秒"
+  },
   "events": {
     "title": "大会",
     "upcoming": "開催予定",
@@ -75,6 +81,7 @@ export default {
       "prelims": "プレリム",
       "early_prelims": "アーリープレリム"
     },
+    "boutSingular": "試合",
     "boutsCount": "試合"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "RoundXについて",
     "dataMode": "データソース",
     "dataModeValue": "ローカルシミュレーション（v1）",
+    "dataModeBackend": "Cloudflare バックエンド",
     "freePromise": "完全無料で、広告、サブスクリプション、AI機能はありません。",
     "notifPendingNotice": "プッシュ通知はまだ有効ではありません。設定は端末に保存されます。",
     "searchLanguages": "言語を検索",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "テクニカルサブミッション",
     "dq": "失格",
     "kick": "キック",
+    "armbar": "腕ひしぎ十字固め",
     "triangleChoke": "三角絞め",
     "kimura": "キムラロック"
   }

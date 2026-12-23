@@ -54,6 +54,12 @@ export default {
     "roundsLower": "rund",
     "titleBout": "Walka o pas"
   },
+  "countdownUnits": {
+    "day": "d.",
+    "hour": "h",
+    "minute": "min",
+    "second": "s"
+  },
   "events": {
     "title": "Gale",
     "upcoming": "Nadchodzące",
@@ -75,6 +81,7 @@ export default {
       "prelims": "Karta wstępna",
       "early_prelims": "Wczesna karta wstępna"
     },
+    "boutSingular": "walka",
     "boutsCount": "walk"
   },
   "fight": {
@@ -181,6 +188,7 @@ export default {
     "aboutSection": "O RoundX",
     "dataMode": "Źródło danych",
     "dataModeValue": "Symulacja lokalna (v1)",
+    "dataModeBackend": "Serwer Cloudflare",
     "freePromise": "Bezpłatna aplikacja bez reklam, subskrypcji i funkcji AI.",
     "notifPendingNotice": "Powiadomienia push nie są jeszcze aktywne. Preferencje są zapisywane na urządzeniu.",
     "searchLanguages": "Szukaj języka",
@@ -226,6 +234,7 @@ export default {
     "technicalSubmission": "Poddanie techniczne",
     "dq": "Dyskwalifikacja",
     "kick": "Kopnięcie",
+    "armbar": "Balacha",
     "triangleChoke": "Duszenie trójkątne",
     "kimura": "Kimura"
   }

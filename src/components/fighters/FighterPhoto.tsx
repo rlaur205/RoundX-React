@@ -42,7 +42,9 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      onLayout={small ? undefined : ({ nativeEvent: { layout } }) => setFrame({ width: layout.width, height: layout.height })}
+      onLayout={small ? undefined : ({ nativeEvent: { layout: { width, height } } }) => {
+        setFrame((current) => current.width === width && current.height === height ? current : { width, height });
+      }}
       style={[styles.frame, small && styles.smallFrame, { backgroundColor: alternate ? colors.photoAlternate : colors.photoPlate }, style]}>
       {uri && original ? (
         <Image key={uri} accessible={false} source={{ uri, cacheKey: original }} recyclingKey={uri}

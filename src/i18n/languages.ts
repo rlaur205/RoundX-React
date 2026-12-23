@@ -43,10 +43,18 @@ function identifyLocale(tag: string): SupportedLocale | undefined {
 
 export function resolveLocale(preference: LanguagePreference, deviceLocales: readonly DeviceLocale[]) {
   for (const device of deviceLocales) {
-    const locale = identifyLocale(device.languageTag);
+    let tag: string;
+    try {
+      [tag] = Intl.getCanonicalLocales(device.languageTag.replace(/_/g, '-'));
+    } catch {
+      continue;
+    }
+    if (!tag) continue;
+    const locale = identifyLocale(tag);
     if (!locale || (preference !== 'system' && locale !== preference)) continue;
-    const region = device.regionCode;
-    const tag = !device.languageTag.includes('-') && region ? `${device.languageTag}-${region}` : device.languageTag;
+    if (/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?$/.test(tag) && device.regionCode && /^(?:[A-Z]{2}|\d{3})$/i.test(device.regionCode)) {
+      tag += `-${device.regionCode.toUpperCase()}`;
+    }
     return { locale, formatLocale: tag };
   }
   const locale = preference === 'system' ? 'en' : preference;

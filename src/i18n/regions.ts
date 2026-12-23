@@ -1,18 +1,29 @@
 import type { Fighter } from '@/types/mma';
 import type { SupportedLocale } from './languages';
+import { regionLocales, regionRows } from './region-names';
 
-const regionNames = new Map<string, Intl.DisplayNames>();
-
-export function localizeRegion(code: string | null | undefined, name: string | null | undefined, locale: string) {
-  if (!code || !/^[A-Z]{2}$/.test(code) || typeof Intl.DisplayNames !== 'function') return name ?? code;
-  let names = regionNames.get(locale);
-  if (!names) {
-    names = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
-    regionNames.set(locale, names);
-  }
-  return names.of(code) ?? name ?? code;
+const normalize = (value: string) => value.normalize('NFKD').toLowerCase().replace(/[\p{Mark}\p{Punctuation}\s]/gu, '');
+const namesByCode = new Map<string, readonly string[]>();
+const codesByName = new Map([
+  ['usa', 'US'], ['unitedstatesofamerica', 'US'], ['uk', 'GB'], ['greatbritain', 'GB'],
+  ['russianfederation', 'RU'], ['republicofkorea', 'KR'],
+  ['korearepublicof', 'KR'], ['czechrepublic', 'CZ'], ['turkiye', 'TR'],
+  ['unitedarabemirates', 'AE'], ['uae', 'AE'],
+]);
+for (const [code, ...names] of regionRows) {
+  namesByCode.set(code, names);
+  codesByName.set(normalize(names[0]), code);
+  codesByName.set(normalize(names[1]), code);
 }
 
-export function fighterCountry(fighter: Fighter, locale: SupportedLocale, formatLocale: string) {
-  return localizeRegion(fighter.countryCode, fighter.countryName[locale === 'es' ? 'es' : 'en'], formatLocale);
+export function localizeRegion(code: string | null | undefined, name: string | null | undefined, locale: SupportedLocale) {
+  const normalizedCode = code?.trim().toUpperCase() ?? '';
+  const nameCode = name?.trim().toUpperCase() ?? '';
+  const names = namesByCode.get(normalizedCode) ?? namesByCode.get(nameCode)
+    ?? (name && namesByCode.get(codesByName.get(normalize(name)) ?? ''));
+  return names ? names[regionLocales.indexOf(locale)] : name ?? code;
+}
+
+export function fighterCountry(fighter: Fighter, locale: SupportedLocale) {
+  return localizeRegion(fighter.countryCode, fighter.countryName[locale === 'es' ? 'es' : 'en'], locale);
 }

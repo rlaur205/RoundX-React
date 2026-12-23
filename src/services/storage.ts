@@ -35,10 +35,10 @@ export async function loadSettings(): Promise<AppSettings> {
   }
 }
 
-export async function saveSettings(settings: AppSettings): Promise<void> {
-  try {
-    await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-  } catch {
-    // Ignore storage write errors on restricted environments
-  }
+let pendingWrite = Promise.resolve();
+
+export function saveSettings(settings: AppSettings): Promise<void> {
+  const value = JSON.stringify(settings);
+  pendingWrite = pendingWrite.then(() => AsyncStorage.setItem(SETTINGS_STORAGE_KEY, value)).catch(() => {});
+  return pendingWrite;
 }
