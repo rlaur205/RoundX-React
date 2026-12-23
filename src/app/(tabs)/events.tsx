@@ -1,15 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EventCard } from '@/components/events/EventCard';
-import { EventsSegmentControl } from '@/components/events/EventsSegmentControl';
 import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
-import { useTabBarInset } from '@/components/navigation/useTabBarInset';
-import { AppIcon } from '@/components/ui/AppIcon';
-import { GroupedSection } from '@/components/ui/GroupedSection';
-import { SectionHeader } from '@/components/ui/ScreenHeader';
+import { EditorialSearch, EditorialTabs, PageHeading, SectionHeading, editorialStyles } from '@/components/ui/Editorial';
+import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import {
   DemoFooter,
   DataNotice,
@@ -19,8 +15,9 @@ import {
 } from '@/components/ui/StateView';
 import { useEventsList, useHistoricalEventSearch } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
+import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
-import { radii, spacing, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
 import type { MmaEvent } from '@/types/mma';
 import { formatMonthYear, getMonthKey } from '@/utils/formatters';
 
@@ -31,8 +28,7 @@ interface MonthGroup {
 }
 
 export default function EventsScreen() {
-  const insets = useSafeAreaInsets();
-  const tabInset = useTabBarInset();
+  const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { locale, t } = useI18n();
   const { results } = useLocalSearchParams<{ results?: string }>();
@@ -97,199 +93,78 @@ export default function EventsScreen() {
       ? `1 ${t.events.eventSingular}`
       : `${eventsList.length} ${t.events.eventPlural}`;
 
+  const openEvent = (id: string) => router.push({ pathname: '/event/[id]', params: { id } });
+
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.headerArea,
-          { paddingTop: Math.max(insets.top, 16) + spacing.md },
-        ]}
-      >
-        <View style={styles.headerTop}>
-          <View style={styles.titleBlock}>
-            <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-              {t.events.title}
-            </Text>
-            {eventsList.length > 0 ? (
-              <Text style={[typography.caption, { color: colors.textMuted }]}>
-                {countLabel}
-              </Text>
-            ) : null}
-          </View>
+    <ScrollView style={{ backgroundColor: colors.background }} contentInsetAdjustmentBehavior={tabContentInsetAdjustment}
+      contentContainerStyle={[editorialStyles.page, styles.page, { paddingTop: 16, paddingBottom: bottomSpacing }]}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh}
+        tintColor={colors.accent} colors={[colors.accent]} />}>
+      <PageHeading title={t.events.title} meta={eventsList.length > 0 ? countLabel : undefined} />
+      <EditorialTabs label={t.events.title} selected={segmentIndex} onSelect={setSegmentIndex}
+        options={[{ id: 0, label: t.events.upcoming }, { id: 1, label: t.events.past }]} />
+      {segmentIndex === 1 ? (
+        <EditorialSearch placeholder={t.events.historicalSearch} clearLabel={t.events.clearSearch}
+          value={term} onChangeText={setTerm} autoCorrect={false} maxLength={60} />
+      ) : null}
+      {search.hasQuery ? (
+        <View style={styles.block}>
+          <SectionHeading title={t.events.historicalResults} />
+          <DataNotice status={search.status} />
+          {!search.enabled ? (
+            <Text style={[typography.caption, { color: colors.textMuted }]}>{t.events.historicalHint}</Text>
+          ) : search.loading && !search.data ? (
+            <LoadingSkeletonList count={2} />
+          ) : search.error ? (
+            <ErrorStateView onRetry={search.refresh} issue={search.error} />
+          ) : !search.data?.length ? (
+            <StateNotice icon="events" title={t.events.historicalEmpty} />
+          ) : (
+            <GroupedSection>
+              {search.data.map((item, index) => (
+                <EventCard key={item.id} event={item} fighters={search.fighters}
+                  first={index === 0} onPress={() => openEvent(item.id)} />
+              ))}
+            </GroupedSection>
+          )}
         </View>
-
-        <EventsSegmentControl
-          values={[t.events.upcoming, t.events.past]}
-          selectedIndex={segmentIndex}
-          onChangeIndex={setSegmentIndex}
-          accessibilityLabel={t.events.title}
-        />
-        {segmentIndex === 1 ? (
-          <View style={[styles.searchBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <AppIcon name="search" size={16} color={colors.textMuted} />
-            <TextInput
-              accessibilityLabel={t.events.historicalSearch}
-              placeholder={t.events.historicalSearch}
-              placeholderTextColor={colors.textMuted}
-              autoCorrect={false}
-              returnKeyType="search"
-              maxLength={60}
-              value={term}
-              onChangeText={setTerm}
-              style={[typography.body, styles.searchInput, { color: colors.textPrimary }]}
-            />
-            {term ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t.events.clearSearch}
-                hitSlop={8} onPress={() => setTerm('')}>
-                <AppIcon name="close" size={16} color={colors.textSecondary} />
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: tabInset },
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.accent}
-          />
-        }
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {search.hasQuery ? (
-          <View style={styles.section}>
-            <SectionHeader title={t.events.historicalResults} />
-            <DataNotice status={search.status} />
-            {!search.enabled ? (
-              <Text style={[typography.caption, { color: colors.textMuted }]}>{t.events.historicalHint}</Text>
-            ) : search.loading && !search.data ? (
-              <LoadingSkeletonList count={2} />
-            ) : search.error ? (
-              <ErrorStateView onRetry={search.refresh} issue={search.error} />
-            ) : !search.data?.length ? (
-              <StateNotice icon="events" title={t.events.historicalEmpty} />
-            ) : (
+      ) : null}
+      <DataNotice status={status} />
+      {loading && !data ? (
+        <LoadingSkeletonList count={4} />
+      ) : error ? (
+        <ErrorStateView onRetry={refresh} issue={error} />
+      ) : eventsList.length === 0 ? (
+        <StateNotice icon="events" title={t.events.noEvents} />
+      ) : (
+        <>
+          {featuredEvent ? (
+            <View style={styles.block}>
+              <SectionHeading title={featuredEvent.status === 'live' ? t.events.liveSpotlight : t.events.nextSpotlight} />
+              <FeaturedEventCard event={featuredEvent} redFighter={featuredRed} blueFighter={featuredBlue}
+                onPress={() => openEvent(featuredEvent.id)} />
+            </View>
+          ) : null}
+          {monthGroups.map((group) => (
+            <View key={group.key} style={styles.block}>
+              <SectionHeading title={group.label} />
               <GroupedSection>
-                {search.data.map((item, idx, results) => (
-                  <EventCard key={item.id} event={item} fighters={search.fighters}
-                    showDivider={idx < results.length - 1}
-                    onPress={() => router.push({ pathname: '/event/[id]', params: { id: item.id } })}
-                  />
+                {group.events.map((item, index) => (
+                  <EventCard key={item.id} event={item} fighters={fighters}
+                    first={index === 0} onPress={() => openEvent(item.id)} />
                 ))}
               </GroupedSection>
-            )}
-          </View>
-        ) : null}
-        <DataNotice status={status} />
-        {loading && !data ? (
-          <LoadingSkeletonList count={4} />
-        ) : error ? (
-          <ErrorStateView onRetry={refresh} issue={error} />
-        ) : eventsList.length === 0 ? (
-          <StateNotice icon="events" title={t.events.noEvents} />
-        ) : (
-          <>
-            {featuredEvent ? (
-              <View style={styles.section}>
-                <SectionHeader
-                  title={
-                    featuredEvent.status === 'live'
-                      ? t.events.liveSpotlight
-                      : t.events.nextSpotlight
-                  }
-                />
-                <FeaturedEventCard
-                  event={featuredEvent}
-                  mainFight={featuredMainFight}
-                  redFighter={featuredRed}
-                  blueFighter={featuredBlue}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/event/[id]',
-                      params: { id: featuredEvent.id },
-                    })
-                  }
-                />
-              </View>
-            ) : null}
-
-            {monthGroups.map((group) => (
-              <View key={group.key} style={styles.section}>
-                <SectionHeader title={group.label} />
-                <GroupedSection>
-                  {group.events.map((item, idx) => (
-                    <EventCard
-                      key={item.id}
-                      event={item}
-                      fighters={fighters}
-                      showDivider={idx < group.events.length - 1}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/event/[id]',
-                          params: { id: item.id },
-                        })
-                      }
-                    />
-                  ))}
-                </GroupedSection>
-              </View>
-            ))}
-
-            <DemoFooter />
-          </>
-        )}
-      </ScrollView>
-    </View>
+            </View>
+          ))}
+          <DemoFooter />
+        </>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-  },
-  headerArea: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-    gap: spacing.md,
-  },
-  headerTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  titleBlock: {
-    flex: 1,
-    flexShrink: 1,
-    gap: 2,
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-    gap: spacing.xl,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.control,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 44,
-  },
-  searchInput: { flex: 1, paddingVertical: spacing.sm },
-  section: {
-    gap: spacing.md,
-  },
+  page: { gap: 15 },
+  block: { gap: 7 },
 });

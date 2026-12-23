@@ -2,7 +2,8 @@ import type { SupportedLocale } from '@/i18n/translations';
 import type { Fighter, FighterRecord, FighterRoundStats, RoundBreakdown } from '@/types/mma';
 
 export function formatRecord(record: FighterRecord): string {
-  return [record.wins, record.losses, record.draws].map((value) => formatValue(value)).join('-');
+  const results = [record.wins, record.losses, record.draws];
+  return results.every((value) => value === null) ? '—' : results.map((value) => formatValue(value)).join('-');
 }
 
 export function formatFighterFullName(fighter: Pick<Fighter, 'name' | 'firstName' | 'lastName'>): string {

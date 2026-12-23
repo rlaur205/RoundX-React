@@ -1,203 +1,72 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FighterAvatar } from '@/components/fighters/FighterAvatar';
+import { eventDateParts } from '@/components/home/event-date';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { LivePulseDot } from '@/components/ui/Badge';
-import { GroupedRow } from '@/components/ui/GroupedSection';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { editorial, radii, typography } from '@/theme/tokens';
 import type { Fighter, MmaEvent } from '@/types/mma';
 import { formatEventTime, formatFighterFullName } from '@/utils/formatters';
 
-interface EventCardProps {
-  event: MmaEvent;
-  fighters: Record<string, Fighter>;
-  onPress: () => void;
-  showDivider?: boolean;
+export function eventSeriesTitle(event: MmaEvent) {
+  const separator = event.name.indexOf(':');
+  return separator > 0 ? event.name.slice(0, separator).trim() : event.shortName || event.promotion;
 }
 
-export const EventCard = React.memo(function EventCard({
-  event,
-  fighters,
-  onPress,
-  showDivider = false,
-}: EventCardProps) {
+export function eventHeadline(event: MmaEvent) {
+  const series = eventSeriesTitle(event);
+  const remainder = event.name.startsWith(series) ? event.name.slice(series.length).replace(/^[:\s–-]+/, '') : event.name;
+  return (remainder || event.subtitle || '').replace(/\s+vs\.?\s+/gi, ' / ');
+}
+
+export const EventCard = memo(function EventCard({ event, fighters, first, onPress }: {
+  event: MmaEvent;
+  fighters?: Record<string, Fighter>;
+  first?: boolean;
+  onPress: () => void;
+}) {
   const { colors } = useTheme();
   const { locale, t } = useI18n();
-
-  const date = event.dateIso ? new Date(event.dateIso) : null;
-  const weekday = date ? new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-US', {
-    weekday: 'short',
-    timeZone: event.eventTimeZone,
-  })
-    .format(date)
-    .replace('.', '')
-    .toUpperCase() : '';
-  const day = date ? new Intl.DateTimeFormat('en-US', { day: '2-digit', timeZone: event.eventTimeZone }).format(date) : '—';
-
-  const mainFight = event.fights.find((f) => f.isMainEvent);
-  const red = mainFight ? fighters[mainFight.redFighterId] : undefined;
-  const blue = mainFight ? fighters[mainFight.blueFighterId] : undefined;
-
-  const isLive = event.status === 'live';
-  const isCompleted = event.status === 'completed';
+  const date = eventDateParts(event.dateIso, locale, event.eventTimeZone);
+  const main = event.fights.find((fight) => fight.isMainEvent);
+  const red = main && fighters?.[main.redFighterId];
+  const blue = main && fighters?.[main.blueFighterId];
+  const names = red && blue ? `${formatFighterFullName(red)} / ${formatFighterFullName(blue)}` : eventHeadline(event);
+  const method = main?.result?.method;
+  const meta = {
+    live: t.common.liveDelayed,
+    completed: method ? t.methods[method] : main?.result?.methodLabel ?? t.common.final,
+    upcoming: event.dateIso ? formatEventTime(event.dateIso, locale, event.eventTimeZone) : t.common.timeUnknown,
+    cancelled: t.common.cancelled,
+    unknown: t.common.timeUnknown,
+  }[event.status];
+  const venue = [event.venue, event.city].filter(Boolean).join(' · ');
 
   return (
-    <GroupedRow
-      onPress={onPress}
-      showDivider={showDivider}
-      dividerInset={spacing.lg + 44 + spacing.md}
-      accessibilityLabel={event.name}
-      style={styles.rowPad}
-    >
-      <View style={styles.row}>
-        <View style={styles.dateCol}>
-          <Text
-            style={[
-              styles.dayNum,
-              {
-                color: isLive
-                  ? colors.accent
-                  : isCompleted
-                    ? colors.textSecondary
-                    : colors.textPrimary,
-              },
-            ]}
-          >
-            {day}
-          </Text>
-          <Text style={[typography.micro, { color: colors.textMuted }]}>
-            {weekday}
-          </Text>
-        </View>
-
-        <View style={styles.infoCol}>
-          <View style={styles.titleRow}>
-            <Text
-              style={[styles.eventTitle, { color: colors.textPrimary }]}
-              numberOfLines={1}
-            >
-              {event.shortName}
-            </Text>
-
-            {isLive ? (
-              <View style={styles.liveTag}>
-                <LivePulseDot size={6} />
-                <Text style={[typography.micro, { color: colors.accent }]}>
-                  {t.common.liveDelayed}
-                </Text>
-              </View>
-            ) : isCompleted ? (
-              <Text style={[typography.micro, { color: colors.textMuted }]}>
-                {mainFight?.result
-                  ? `${mainFight.result.method ?? mainFight.result.methodLabel ?? t.common.final}${mainFight.result.round == null ? '' : ` · R${mainFight.result.round}`}`
-                  : t.common.final}
-              </Text>
-            ) : (
-              <Text
-                style={[
-                  typography.caption,
-                  typography.tabular,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {event.status === 'cancelled' ? t.common.cancelled : formatEventTime(event.dateIso, locale, event.eventTimeZone)}
-              </Text>
-            )}
-          </View>
-
-          {red && blue ? (
-            <Text
-              style={[
-                typography.fighterName,
-                {
-                  color: isCompleted ? colors.textSecondary : colors.textPrimary,
-                },
-              ]}
-              numberOfLines={2}
-            >
-              {formatFighterFullName(red)} {t.common.vs.toLowerCase()}{' '}
-              {formatFighterFullName(blue)}
-            </Text>
-          ) : (
-            <Text
-              style={[typography.body, { color: colors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {event.subtitle}
-            </Text>
-          )}
-
-          <Text style={[typography.caption, { color: colors.textMuted }]} numberOfLines={1}>
-            {event.venue} · {event.city}
-          </Text>
-        </View>
-
-        {red && blue ? (
-          <View style={styles.avatarPair}>
-            <FighterAvatar fighter={red} size={32} corner="red" />
-            <View style={styles.secondAvatar}>
-              <FighterAvatar fighter={blue} size={32} corner="blue" />
-            </View>
-          </View>
-        ) : null}
-
-        <AppIcon name="chevronRight" size={14} color={colors.textMuted} />
+    <Pressable accessibilityRole="button" onPress={onPress}
+      style={({ pressed }) => [styles.row, !first && styles.separator, {
+        borderColor: colors.separator, backgroundColor: pressed ? colors.surfacePressed : 'transparent',
+      }]}>
+      <View style={[styles.date, { backgroundColor: colors.surface }]}>
+        <Text style={[editorial.number, { color: colors.textPrimary }]}>{date?.day ?? '—'}</Text>
+        {date ? <Text style={[editorial.label, { color: colors.textMuted }]}>{date.month}</Text> : null}
       </View>
-    </GroupedRow>
+      <View style={styles.info}>
+        <Text style={[editorial.label, { color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
+          {[eventSeriesTitle(event), meta].filter(Boolean).join(' · ')}
+        </Text>
+        <Text style={[typography.fighterName, { color: colors.textPrimary }]}>{names || event.name}</Text>
+        {venue ? <Text style={[typography.caption, { color: colors.textMuted }]}>{venue}</Text> : null}
+      </View>
+      <AppIcon name="chevronRight" size={16} color={colors.textMuted} />
+    </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  rowPad: {
-    paddingVertical: spacing.md + 1,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  dateCol: {
-    width: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-  },
-  dayNum: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 24,
-    lineHeight: 26,
-    fontVariant: ['tabular-nums'],
-  },
-  infoCol: {
-    flex: 1,
-    gap: 2,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  eventTitle: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 17,
-    lineHeight: 20,
-    letterSpacing: 0.3,
-    flexShrink: 1,
-  },
-  liveTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  avatarPair: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  secondAvatar: {
-    marginLeft: -10,
-  },
+  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 11, paddingVertical: 9, paddingHorizontal: 11 },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth },
+  date: { minWidth: 50, maxWidth: '25%', paddingHorizontal: 7, paddingVertical: 4, borderRadius: radii.control, alignItems: 'center', justifyContent: 'center' },
+  info: { flex: 1, gap: 3 },
 });

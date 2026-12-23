@@ -4,6 +4,7 @@ import { HttpCache, RequestError } from '../src/services/httpCache.ts';
 import { HttpMmaProvider } from '../src/services/httpMmaProvider.ts';
 import { applyLiveEvent, isEventWindow, selectLive } from '../src/services/liveMma.ts';
 import { formatClock, formatEventDate, formatEventTime, formatPct, formatValue, getMonthKey, sumRoundStats } from '../src/utils/formatters.ts';
+import { ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
 import { fixtures, sampleTime } from './mma-fixtures.mjs';
 
 const base = 'https://test.roundx.invalid';
@@ -216,4 +217,16 @@ test('event displays the published time zone across UTC day and month boundaries
   assert.equal(formatEventDate('2024-04-14T02:00:00Z', 'en', zone), 'Sat, Apr 13');
   assert.match(formatEventTime('2024-04-14T02:00:00Z', 'en', zone), /10:00\sPM EDT/);
   assert.equal(getMonthKey('2024-05-01T02:00:00Z', zone), '2024-04');
+});
+
+test('UFC portraits use the equivalent CDN size and preserve encoded asset keys', () => {
+  const path = '/styles/event_results_athlete_headshot/s3/2022-06/id%252Fathlete.png';
+  const cdn = 'https://dmxg5wxfqgb4u.cloudfront.net';
+  assert.equal(ufcPortraitCdn('https://ufc.com/images' + path + '?itok=x'), cdn + path);
+  assert.equal(ufcPortraitCdn('https://www.ufcespanol.com/images' + path), cdn + path);
+  assert.equal(ufcPortraitCdn(cdn + path), undefined);
+  assert.equal(ufcPortraitCdn('https://ufc.com.example.org/images' + path), undefined);
+  assert.equal(ufcPortraitCdn('http://ufc.com/images' + path), undefined);
+  assert.equal(ufcPortraitCdn('https://ufc.com/images/banner.png'), undefined);
+  assert.equal(ufcPortraitCdn('https://ufc.com/images/styles/teaser/s3/'), undefined);
 });

@@ -1,104 +1,89 @@
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { homeColors, homeType } from '@/theme/home';
-import { fontFamilies, typography } from '@/theme/tokens';
+import { editorial, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
 import { formatClock, formatFighterFullName, formatRecord } from '@/utils/formatters';
 import { LiveMark, TitleMark, WinnerMark } from './FightMarks';
+import { FightPortraits } from './FightPortraits';
 import { RoundProgress } from './RoundProgress';
 import { ScoreValue } from './ScoreValue';
 
-export function BroadcastMatchup({ fight, red, blue, reduced, compact, onOpenFighter }: {
+export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
   fight: Fight;
   red: Fighter;
   blue: Fighter;
   reduced: boolean;
-  compact: boolean;
-  onOpenFighter?: (id: string) => void;
+  onOpenFighter: (id: string) => void;
 }) {
-  const { scheme } = useTheme();
-  const ink = homeColors[scheme];
+  const { colors } = useTheme();
   const { t } = useI18n();
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = width / fontScale < 295;
   const live = fight.status === 'live';
-  const showScore = live || fight.status === 'upcoming' && fight.scheduledRounds != null;
   const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
-  const status = {
-    live: null, upcoming: t.common.upcoming, completed: t.common.final,
-    cancelled: t.common.cancelled, unknown: null,
-  }[fight.status];
+  const status = { live: null, upcoming: t.common.upcoming, completed: t.common.final, cancelled: t.common.cancelled, unknown: null }[fight.status];
+  const corners = [{ fighter: red, id: 'red', label: t.fight.redCorner, color: colors.redCorner },
+    { fighter: blue, id: 'blue', label: t.fight.blueCorner, color: colors.blueCorner }] as const;
 
   return (
-    <View style={[styles.container, compact && styles.compact, compact && { backgroundColor: ink.panel, borderColor: ink.line }]}>
+    <View style={styles.container}>
       <View style={styles.meta}>
-        {division ? <Text style={[homeType.meta, { color: ink.secondary }]}>{division}</Text> : null}
-        {fight.isTitleFight ? <TitleMark color={ink.gold} /> : null}
-        {live || !status ? null : <Text style={[homeType.meta, styles.status, { color: ink.secondary }]}>{status}</Text>}
-        {live ? <LiveMark ink={ink.secondary} accent={ink.red} style={styles.status} /> : null}
+        {division ? <Text style={[typography.bodyMedium, { color: colors.textPrimary, flexShrink: 1 }]}>{division}</Text> : null}
+        {fight.isTitleFight ? <TitleMark color={colors.gold} /> : null}
+        {status ? <Text style={[editorial.label, styles.status, { color: colors.textSecondary, backgroundColor: colors.surfaceElevated }]}>{status}</Text> : null}
+        {live ? <LiveMark ink={colors.redCorner} accent={colors.redCorner} style={styles.status} /> : null}
       </View>
-      <View style={[styles.matchup, stacked && styles.stacked]}>
-        <CornerName fighter={red} corner={t.fight.redCorner} won={fight.result?.winnerCorner === 'red'}
-          accent={ink.red} text={ink.text} secondary={ink.secondary} winInk={ink.winInk} onOpen={onOpenFighter} />
-        {showScore ? (
-          <View style={styles.score}>
-            {live ? <ScoreValue value={formatClock(fight.clockSecondsRemaining)} style={[homeType.mainClock, { color: ink.text }]} reduced={reduced} /> : null}
-            <RoundProgress current={live ? fight.currentRound : null} total={fight.scheduledRounds}
-              ink={ink.secondary} accent={ink.red} reduced={reduced} />
-          </View>
-        ) : <View style={[styles.separator, { backgroundColor: ink.line }]} />}
-        <CornerName fighter={blue} corner={t.fight.blueCorner} won={fight.result?.winnerCorner === 'blue'}
-          accent={ink.blue} text={ink.text} secondary={ink.secondary} winInk={ink.winInk} end={!stacked} onOpen={onOpenFighter} />
+      <FightPortraits red={red} blue={blue} size="detail" onOpenFighter={onOpenFighter} />
+      <View style={styles.matchup}>
+        {corners.map(({ fighter, id, label, color }) => {
+          const winner = fight.result?.winnerCorner === id;
+          const record = formatRecord(fighter.record);
+          return (
+            <Pressable key={id} accessibilityRole="button"
+              accessibilityLabel={`${formatFighterFullName(fighter)}, ${label}, ${t.fight.record} ${record}${winner ? `, ${t.fight.winner}` : ''}`}
+              onPress={() => onOpenFighter(fighter.id)} style={({ pressed }) => [styles.corner, {
+                backgroundColor: pressed ? colors.surfacePressed : colors.surface,
+              }]}>
+              <View style={styles.cornerLabel}>
+                <View style={[styles.cornerMark, { backgroundColor: color }]} />
+                <Text style={[editorial.label, { color, flexShrink: 1 }]}>{label}</Text>
+              </View>
+              <Text style={[editorial.headline, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
+              <View style={styles.record}>
+                {winner ? <WinnerMark color={color} ink={colors.background} /> : null}
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>{record}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
+      {live || (fight.status === 'upcoming' && fight.scheduledRounds != null) ? (
+        <View style={[styles.score, { backgroundColor: colors.surface }]}>
+          <Text style={[editorial.label, styles.scoreLabel, { color: colors.textSecondary }]}>
+            {live && fight.currentRound != null
+              ? `${t.home.round} ${fight.currentRound}`
+              : fight.scheduledRounds ? `${fight.scheduledRounds} ${t.home.roundsLower}` : t.common.liveDelayed}
+          </Text>
+          <RoundProgress current={live ? fight.currentRound : null} total={fight.scheduledRounds}
+            ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />
+          {live ? <ScoreValue value={formatClock(fight.clockSecondsRemaining)}
+            style={[editorial.number, { color: colors.textPrimary }]} reduced={reduced} /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function CornerName({ fighter, corner, won, accent, text, secondary, winInk, end, onOpen }: {
-  fighter: Fighter; corner: string; won: boolean; accent: string; text: string; secondary: string; winInk: string; end?: boolean; onOpen?: (id: string) => void;
-}) {
-  const { t } = useI18n();
-  const name = formatFighterFullName(fighter);
-  const record = formatRecord(fighter.record);
-  const label = `${name}, ${corner}, ${t.fight.record} ${record}${won ? `, ${t.fight.winner}` : ''}`;
-  const content = (
-    <>
-      <Text style={[homeType.row, styles.name, { color: text }, end && styles.right]}>{name}</Text>
-      <View style={[styles.rec, end && styles.recEnd]}>
-        {won ? <WinnerMark color={accent} ink={winInk} /> : <View style={[styles.cornerDot, { backgroundColor: accent }]} />}
-        <Text style={[homeType.small, typography.tabular, { color: secondary }]}>{record}</Text>
-      </View>
-    </>
-  );
-  if (onOpen) {
-    return (
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => onOpen(fighter.id)}
-        style={({ pressed }) => [styles.corner, styles.touch, end && styles.end, pressed && styles.pressed]}>
-        {content}
-      </Pressable>
-    );
-  }
-  return <View accessible accessibilityLabel={label} style={[styles.corner, end && styles.end]}>{content}</View>;
-}
-
 const styles = StyleSheet.create({
-  container: { gap: 9 },
-  compact: { paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderRadius: 16, borderCurve: 'continuous' },
-  touch: { minHeight: 48, justifyContent: 'center' },
-  pressed: { opacity: 0.65 },
-  separator: { width: StyleSheet.hairlineWidth, height: 28 },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
-  status: { marginStart: 'auto' },
-  matchup: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingBottom: 3 },
-  stacked: { flexWrap: 'wrap' },
-  corner: { flex: 1, minWidth: 0, gap: 4 },
-  name: { fontSize: 14, lineHeight: 19, fontFamily: fontFamilies.sansBold },
-  end: { alignItems: 'flex-end' },
-  right: { textAlign: 'right' },
-  score: { alignItems: 'center', justifyContent: 'center' },
-  rec: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 },
-  recEnd: { flexDirection: 'row-reverse' },
-  cornerDot: { width: 5, height: 5, borderRadius: 3 },
+  container: { gap: 8 },
+  meta: { paddingVertical: 4, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7 },
+  status: { marginStart: 'auto', paddingHorizontal: 7, paddingVertical: 3, borderRadius: radii.pill, overflow: 'hidden' },
+  matchup: { flexDirection: 'row', gap: 9 },
+  corner: { flex: 1, minWidth: 0, borderRadius: radii.inner, padding: 9, gap: 4, minHeight: 48 },
+  cornerLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  cornerMark: { width: 6, height: 6, borderRadius: 3 },
+  name: { fontSize: 19, lineHeight: 24, letterSpacing: -0.3 },
+  record: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  score: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', padding: 10, gap: 6, borderRadius: radii.inner },
+  scoreLabel: { flexShrink: 1 },
 });

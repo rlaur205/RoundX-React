@@ -5,15 +5,16 @@ import { useMockMmaData } from '@/services/apiConfig';
 import type { DataIssue, DataStatus } from '@/services/mmaProvider';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { radii, spacing, typography } from '@/theme/tokens';
+import { editorial, radii, spacing, typography } from '@/theme/tokens';
 import { haptics } from '@/utils/haptics';
 import { AppIcon, type AppIconName } from './AppIcon';
 
 export function LoadingSkeletonList({ count = 4 }: { count?: number }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
 
   return (
-    <View style={styles.skeletonList}>
+    <View accessible accessibilityLabel={t.common.loading} accessibilityState={{ busy: true }} style={styles.skeletonList}>
       {Array.from({ length: count }).map((_, idx) => (
         <View
           key={idx}
@@ -53,13 +54,11 @@ export function StateNotice({
 
   return (
     <View style={[styles.noticeBox, { backgroundColor: colors.surface }]}>
-      <View style={[styles.iconCircle, { backgroundColor: colors.surfaceElevated }]}>
-        <AppIcon name={icon} size={22} color={colors.textSecondary} />
-      </View>
+      <AppIcon name={icon} size={21} color={colors.accent} />
       <Text
         style={[
-          typography.cardTitle,
-          { color: colors.textPrimary, textAlign: 'center' },
+          editorial.section,
+          { color: colors.textPrimary },
         ]}
       >
         {title}
@@ -68,7 +67,7 @@ export function StateNotice({
         <Text
           style={[
             typography.body,
-            { color: colors.textSecondary, textAlign: 'center' },
+            { color: colors.textSecondary },
           ]}
         >
           {description}
@@ -80,10 +79,11 @@ export function StateNotice({
             haptics.light();
             onAction();
           }}
-          style={[styles.retryBtn, { backgroundColor: colors.accent }]}
+          accessibilityRole="button"
+          style={[styles.retryBtn, { backgroundColor: colors.signal }]}
         >
-          <AppIcon name="refresh" size={14} color={colors.accentText} />
-          <Text style={[typography.caption, { color: colors.accentText }]}>
+          <AppIcon name="refresh" size={14} color={colors.signalInk} />
+          <Text style={[typography.caption, { color: colors.signalInk }]}>
             {actionLabel}
           </Text>
         </Pressable>
@@ -110,7 +110,7 @@ export function DataNotice({ status }: { status: DataStatus }) {
   const { t } = useI18n();
   if (!status.stale) return null;
   return (
-    <Text accessibilityRole="text" style={[typography.caption, { color: colors.warning }]}>
+    <Text accessibilityLiveRegion="polite" style={[typography.caption, { color: colors.textSecondary }]}>
       {status.issue === 'network' ? t.common.offlineCache : t.common.staleData}
     </Text>
   );
@@ -140,46 +140,36 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   skeletonCard: {
-    borderRadius: radii.section,
     padding: spacing.lg,
+    borderRadius: radii.section,
     gap: spacing.sm,
   },
   skeletonLineShort: {
     height: 12,
     width: '32%',
-    borderRadius: radii.xs,
   },
   skeletonLineLong: {
     height: 18,
     width: '82%',
-    borderRadius: radii.xs,
   },
   skeletonLineMed: {
     height: 14,
     width: '56%',
-    borderRadius: radii.xs,
   },
   noticeBox: {
     borderRadius: radii.section,
-    padding: spacing.xxl,
-    alignItems: 'center',
+    padding: spacing.lg,
+    alignItems: 'flex-start',
     gap: spacing.sm,
   },
-  iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   retryBtn: {
+    minHeight: 48,
+    borderRadius: radii.control,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm + 2,
-    borderRadius: radii.control,
     marginTop: spacing.xs,
   },
   demoFooter: {
@@ -191,6 +181,5 @@ const styles = StyleSheet.create({
   demoPill: {
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
-    borderRadius: radii.xs,
   },
 });

@@ -3,12 +3,11 @@ import React from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { eventHeadline, eventSeriesTitle } from '@/components/events/EventCard';
 import { EventMainBoutCard } from '@/components/events/EventMainBoutCard';
 import { FightCardRow } from '@/components/fights/FightCardRow';
+import { editorialStyles, SectionHeading } from '@/components/ui/Editorial';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { StatusBadge } from '@/components/ui/Badge';
-import { GroupedSection } from '@/components/ui/GroupedSection';
-import { SectionHeader } from '@/components/ui/ScreenHeader';
 import {
   DataNotice,
   ErrorStateView,
@@ -17,8 +16,9 @@ import {
 } from '@/components/ui/StateView';
 import { useEventDetail } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
+import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { editorial, radii, spacing, typography } from '@/theme/tokens';
 import type { CardSegment } from '@/types/mma';
 import { formatEventDate, formatEventTime } from '@/utils/formatters';
 
@@ -50,14 +50,14 @@ export default function EventDetailScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <Stack.Screen
         options={{
-          title: '',
+          title: t.common.viewCard,
         }}
       />
 
-      <ScrollView
+      <ScrollView contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + spacing.xxxl },
+          editorialStyles.page, styles.content,
+          { paddingBottom: (process.env.EXPO_OS === 'ios' ? 0 : insets.bottom) + spacing.xl },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -70,46 +70,18 @@ export default function EventDetailScreen() {
           <StateNotice icon="events" title={t.common.emptyTitle} />
         ) : (
           <>
-            <View style={styles.heroHeader}>
+            <View style={[styles.heroHeader, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.statusStrip}>
-                <View style={styles.promoMeta}>
-                  <Text style={[styles.promoTag, { color: colors.accent }]}>
-                    {event.promotion}
-                  </Text>
-                  <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    {event.cardAvailable !== false ? `· ${event.fights.length} ${t.events.boutsCount}` : ''}
-                  </Text>
-                </View>
-
-                {event.status === 'live' ? (
-                  <StatusBadge label={t.common.liveDelayed} variant="live" showDot />
-                ) : event.status === 'completed' ? (
-                  <StatusBadge label={t.common.final} variant="final" />
-                ) : event.status === 'upcoming' ? (
-                  <StatusBadge label={t.common.upcoming} variant="upcoming" />
-                ) : event.status === 'cancelled' ? (
-                  <StatusBadge label={t.common.cancelled} variant="final" />
-                ) : null}
+                <Text style={[editorial.label, { color: colors.textSecondary }]}>
+                  {[eventSeriesTitle(event), event.cardAvailable !== false ? `${event.fights.length} ${t.events.boutsCount}` : null].filter(Boolean).join(' / ')}
+                </Text>
+                {event.status !== 'unknown' ? <Text style={[editorial.label, styles.status, { backgroundColor: colors.surfaceElevated, color: event.status === 'live' ? colors.redCorner : colors.textSecondary }]}>
+                  {{ live: t.common.liveDelayed, completed: t.common.final, upcoming: t.common.upcoming, cancelled: t.common.cancelled }[event.status]}
+                </Text> : null}
               </View>
-
-              <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-                {event.shortName || event.name}
+              <Text accessibilityRole="header" style={[editorial.headline, styles.eventTitle, { color: colors.textPrimary }]}>
+                {eventHeadline(event) || event.shortName || event.name}
               </Text>
-
-              {(() => {
-                const headline = event.shortName || event.name;
-                const stripped = event.name.startsWith(headline)
-                  ? event.name.slice(headline.length).replace(/^[:\s-]+/, '')
-                  : '';
-                const subline = stripped || event.subtitle;
-                if (!subline || subline === headline) return null;
-                return (
-                  <Text style={[typography.body, { color: colors.textSecondary }]}>
-                    {subline}
-                  </Text>
-                );
-              })()}
-
               <View style={styles.metaStack}>
                 <View style={styles.metaRow}>
                   <AppIcon name="clock" size={14} color={colors.textMuted} />
@@ -128,7 +100,7 @@ export default function EventDetailScreen() {
 
                 <View style={styles.metaRow}>
                   <AppIcon name="location" size={14} color={colors.textMuted} />
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  <Text style={[typography.caption, { color: colors.textSecondary, flexShrink: 1 }]}>
                     {[event.venue, event.city, event.countryName ?? event.countryCode].filter(Boolean).join(', ') || '—'}
                   </Text>
                 </View>
@@ -137,7 +109,7 @@ export default function EventDetailScreen() {
 
             {mainFight && mainRed && mainBlue ? (
               <View style={styles.section}>
-                <SectionHeader title={t.events.mainEventSection} />
+                <SectionHeading title={t.events.mainEventSection} />
                 <EventMainBoutCard
                   fight={mainFight}
                   redFighter={mainRed}
@@ -167,13 +139,15 @@ export default function EventDetailScreen() {
 
               const timeIso = segmentTime(segment);
               const section = segment ? t.events.segments[segment] : t.common.viewCard;
-              const label = timeIso ? `${section} · ${formatEventTime(timeIso, locale, event.eventTimeZone)}` : section;
+              const time = timeIso && formatEventTime(timeIso, locale, event.eventTimeZone);
 
               return (
                 <View key={segment} style={styles.section}>
-                  <SectionHeader title={label} />
+                  <SectionHeading title={section} action={time ? (
+                    <Text style={[editorial.label, { color: colors.textMuted }]}>{time}</Text>
+                  ) : undefined} />
                   <GroupedSection>
-                    {bouts.map((fight, idx) => {
+                    {bouts.map((fight, index) => {
                       const red = fighters[fight.redFighterId];
                       const blue = fighters[fight.blueFighterId];
                       if (!red || !blue) return null;
@@ -181,9 +155,9 @@ export default function EventDetailScreen() {
                         <FightCardRow
                           key={fight.id}
                           fight={fight}
+                          first={index === 0}
                           redFighter={red}
                           blueFighter={blue}
-                          showDivider={idx < bouts.length - 1}
                           onPress={() =>
                             router.push({
                               pathname: '/fight/[id]',
@@ -205,45 +179,13 @@ export default function EventDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    gap: spacing.xl,
-  },
-  heroHeader: {
-    gap: spacing.sm,
-    paddingBottom: spacing.xs,
-  },
-  statusStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  promoMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  promoTag: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 16,
-    lineHeight: 18,
-    letterSpacing: 0.6,
-  },
-  metaStack: {
-    marginTop: spacing.xs,
-    gap: spacing.xs + 2,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  section: {
-    gap: spacing.md,
-  },
+  screen: { flex: 1 },
+  content: { paddingTop: 8, gap: 18 },
+  heroHeader: { gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.card, borderCurve: 'continuous', padding: 14 },
+  status: { paddingVertical: 3, paddingHorizontal: 7, borderRadius: radii.sm, overflow: 'hidden' },
+  eventTitle: { fontSize: 28, lineHeight: 34 },
+  statusStrip: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
+  metaStack: { gap: 6, marginTop: 3 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  section: { gap: 7 },
 });

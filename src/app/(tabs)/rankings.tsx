@@ -1,26 +1,11 @@
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useMemo, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { useTabBarInset } from '@/components/navigation/useTabBarInset';
+import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { ChampionHeroCard } from '@/components/rankings/ChampionHeroCard';
-import {
-  DivisionFilterBar,
-  type DivisionOption,
-} from '@/components/rankings/DivisionFilterBar';
 import { RankingRow } from '@/components/rankings/RankingRow';
-import { RankingsSegmentControl } from '@/components/rankings/RankingsSegmentControl';
-import { Card } from '@/components/ui/Card';
-import { GroupedSection } from '@/components/ui/GroupedSection';
-import { SectionHeader } from '@/components/ui/ScreenHeader';
+import { EditorialTabs, PageHeading, SectionHeading, editorialStyles } from '@/components/ui/Editorial';
 import {
   DemoFooter,
   DataNotice,
@@ -30,8 +15,8 @@ import {
 } from '@/components/ui/StateView';
 import { useRankingsData } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
+import { GroupedSection } from '@/components/ui/GroupedSection';
 import { useTheme } from '@/theme/ThemeContext';
-import { radii, spacing, typography } from '@/theme/tokens';
 import type { DivisionId } from '@/types/mma';
 
 const MEN_WEIGHT_DIVISIONS: DivisionId[] = [
@@ -52,8 +37,7 @@ const WOMEN_WEIGHT_DIVISIONS: DivisionId[] = [
 ];
 
 export default function RankingsScreen() {
-  const insets = useSafeAreaInsets();
-  const tabInset = useTabBarInset();
+  const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { t } = useI18n();
 
@@ -78,33 +62,7 @@ export default function RankingsScreen() {
     setRefreshing(false);
   }, [refresh]);
 
-  const hasMountedTransition = useRef(false);
-  const contentOpacity = useSharedValue(1);
-  const contentTranslateY = useSharedValue(0);
-
-  useEffect(() => {
-    if (!hasMountedTransition.current) {
-      hasMountedTransition.current = true;
-      return;
-    }
-    contentOpacity.set(
-      withSequence(
-        withTiming(0.55, { duration: 90, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: 200, easing: Easing.out(Easing.cubic) })
-      )
-    );
-    contentTranslateY.set(6);
-    contentTranslateY.set(
-      withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) })
-    );
-  }, [activeDivision, contentOpacity, contentTranslateY]);
-
-  const transitionStyle = useAnimatedStyle(() => ({
-    opacity: contentOpacity.get(),
-    transform: [{ translateY: contentTranslateY.get() }],
-  }));
-
-  const divisionOptions: DivisionOption[] = useMemo(() => {
+  const divisionOptions = useMemo<{ id: DivisionId; label: string }[]>(() => {
     if (genderIdx === 0) {
       return [
         { id: 'p4p_men', label: t.rankings.p4p },
@@ -139,164 +97,64 @@ export default function RankingsScreen() {
       );
   }, [rankingBlock, fighters]);
 
+  const leader = isP4p && validRows[0]?.entry.rank === 1 ? validRows[0] : undefined;
+  const contenders = leader ? validRows.slice(1) : validRows;
+  const openFighter = (id: string) => router.push({ pathname: '/fighter/[id]', params: { id } });
+
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.headerArea,
-          { paddingTop: Math.max(insets.top, 16) + spacing.md },
-        ]}
-      >
-        <View style={styles.titleBlock}>
-          <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-            {t.rankings.title}
-          </Text>
-          <Text
-            style={[typography.caption, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {activeSubtitle}
-          </Text>
-        </View>
-
-        <RankingsSegmentControl
-          values={[t.rankings.men, t.rankings.women]}
-          selectedIndex={genderIdx}
-          onChangeIndex={setGenderIdx}
-          accessibilityLabel={t.rankings.title}
-        />
+    <ScrollView style={{ backgroundColor: colors.background }} contentInsetAdjustmentBehavior={tabContentInsetAdjustment}
+      contentContainerStyle={[editorialStyles.page, styles.page, { paddingTop: 16, paddingBottom: bottomSpacing }]}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh}
+        tintColor={colors.accent} colors={[colors.accent]} />}>
+      <PageHeading title={t.rankings.title} />
+      <View>
+        <EditorialTabs label={t.rankings.title} options={[{ id: 0, label: t.rankings.men }, { id: 1, label: t.rankings.women }]}
+          selected={genderIdx} onSelect={setGenderIdx} />
+        <EditorialTabs key={genderIdx} options={divisionOptions} selected={activeDivision} scroll
+          onSelect={(id) => {
+            if (genderIdx === 0) setSelectedMenDiv(id);
+            else setSelectedWomenDiv(id);
+          }} />
       </View>
-
-      <View style={styles.divisionBarWrap}>
-        <DivisionFilterBar
-          options={divisionOptions}
-          selected={activeDivision}
-          onSelect={(div) => {
-            if (genderIdx === 0) setSelectedMenDiv(div);
-            else setSelectedWomenDiv(div);
-          }}
-        />
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: tabInset },
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.accent}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View style={[styles.animatedWrap, transitionStyle]}>
-          <DataNotice status={status} />
-        {loading && !data ? (
-            <LoadingSkeletonList count={4} />
-          ) : error ? (
-            <ErrorStateView onRetry={refresh} issue={error} />
-          ) : !rankingBlock ? (
-            <StateNotice icon="trophy" title={t.common.emptyTitle} />
-          ) : (
-            <>
-              {!isP4p ? (
-                <View style={styles.section}>
-                  <SectionHeader title={t.rankings.reigningChampion} />
-                  {champion ? (
-                    <ChampionHeroCard
-                      fighter={champion}
-                      divisionLabel={t.divisions[rankingBlock.division]}
-                      titleDefenses={rankingBlock.titleDefenses}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/fighter/[id]',
-                          params: { id: champion.id },
-                        })
-                      }
-                    />
-                  ) : (
-                    <Card>
-                      <StateNotice icon="trophy" title={t.rankings.vacant} />
-                    </Card>
-                  )}
-                </View>
-              ) : null}
-
-              <View style={styles.section}>
-                <SectionHeader
-                  title={
-                    isP4p ? t.rankings.p4pRankingTitle : t.rankings.contenders
-                  }
-                />
-                {validRows.length === 0 ? (
-                  <Card>
-                    <StateNotice
-                      icon="trophy"
-                      title={t.rankings.noContenders}
-                    />
-                  </Card>
-                ) : (
-                  <GroupedSection style={styles.listSection}>
-                    {validRows.map(({ entry, fighter }, idx) => (
-                      <RankingRow
-                        key={entry.fighterId}
-                        entry={entry}
-                        fighter={fighter}
-                        isP4p={isP4p}
-                        showDivider={idx < validRows.length - 1}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/fighter/[id]',
-                            params: { id: fighter.id },
-                          })
-                        }
-                      />
-                    ))}
-                  </GroupedSection>
-                )}
-              </View>
-
-              <DemoFooter />
-            </>
-          )}
-        </Animated.View>
-      </ScrollView>
-    </View>
+      <DataNotice status={status} />
+      {loading && !data ? (
+        <LoadingSkeletonList count={4} />
+      ) : error ? (
+        <ErrorStateView onRetry={refresh} issue={error} />
+      ) : !rankingBlock ? (
+        <StateNotice icon="trophy" title={t.common.emptyTitle} />
+      ) : (
+        <>
+          <View style={styles.feature}>
+            <SectionHeading title={isP4p ? activeSubtitle : t.rankings.reigningChampion} />
+            {champion ? (
+              <ChampionHeroCard fighter={champion} divisionLabel={activeSubtitle}
+                titleDefenses={rankingBlock.titleDefenses} onPress={() => openFighter(champion.id)} />
+            ) : leader ? (
+              <ChampionHeroCard fighter={leader.fighter} entry={leader.entry}
+                divisionLabel={leader.fighter.division ? t.divisions[leader.fighter.division] : t.rankings.p4p}
+                onPress={() => openFighter(leader.fighter.id)} />
+            ) : !isP4p ? <StateNotice icon="trophy" title={t.rankings.vacant} /> : null}
+          </View>
+          <View style={styles.feature}>
+            <SectionHeading title={isP4p ? t.rankings.p4pRankingTitle : t.rankings.contenders} />
+            {validRows.length === 0 ? <StateNotice icon="trophy" title={t.rankings.noContenders} /> : (
+              <GroupedSection>
+                {contenders.map(({ entry, fighter }, index) => (
+                  <RankingRow key={entry.fighterId} entry={entry} fighter={fighter} isP4p={isP4p}
+                    first={index === 0} onPress={() => openFighter(fighter.id)} />
+                ))}
+              </GroupedSection>
+            )}
+          </View>
+          <DemoFooter />
+        </>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-  },
-  headerArea: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  titleBlock: {
-    gap: 2,
-  },
-  divisionBarWrap: {
-    paddingVertical: spacing.md,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-  },
-  animatedWrap: {
-    gap: spacing.xl,
-  },
-  section: {
-    gap: spacing.md,
-  },
-  listSection: {
-    borderRadius: radii.card,
-  },
+  page: { gap: 16 },
+  feature: { gap: 8 },
 });

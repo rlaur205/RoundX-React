@@ -1,35 +1,21 @@
-import React from 'react';
 import { Switch } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeContext';
 import { haptics } from '@/utils/haptics';
 
-export interface SettingsSwitchProps {
+export function SettingsSwitch({ value, onValueChange, accessibilityLabel }: {
   value: boolean;
   onValueChange: (value: boolean) => void;
-  accessibilityLabel?: string;
-  testID?: string;
-}
-
-export function SettingsSwitch({
-  value,
-  onValueChange,
-  accessibilityLabel,
-  testID,
-}: SettingsSwitchProps) {
+  accessibilityLabel: string;
+}) {
   const { colors } = useTheme();
-
   return (
-    <Switch
-      value={value}
+    <Switch value={value} accessibilityLabel={accessibilityLabel} hitSlop={8}
+      trackColor={{ false: colors.borderStrong, true: colors.signal }}
+      thumbColor={value ? colors.signalInk : colors.textPrimary}
       onValueChange={(next) => {
         haptics.selection();
         onValueChange(next);
-      }}
-      trackColor={{ false: colors.surfaceMuted, true: colors.accent }}
-      thumbColor="#FFFFFF"
-      accessibilityLabel={accessibilityLabel}
-      testID={testID}
-    />
+      }} />
   );
 }

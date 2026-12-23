@@ -1,44 +1,14 @@
 import { router } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
-import {
-  FighterDivisionFilter,
-  type FighterDivisionOption,
-} from '@/components/fighters/FighterDivisionFilter';
 import { FighterRow } from '@/components/fighters/FighterRow';
-import { GenderSegmentControl } from '@/components/fighters/GenderSegmentControl';
-import { useTabBarInset } from '@/components/navigation/useTabBarInset';
-import { AppIcon } from '@/components/ui/AppIcon';
-import { Card } from '@/components/ui/Card';
-import { GroupedSection } from '@/components/ui/GroupedSection';
-import {
-  DemoFooter,
-  DataNotice,
-  ErrorStateView,
-  LoadingSkeletonList,
-  StateNotice,
-} from '@/components/ui/StateView';
+import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
+import { EditorialAction, EditorialSearch, EditorialTabs, PageHeading, editorialStyles } from '@/components/ui/Editorial';
+import { DataNotice, DemoFooter, ErrorStateView, LoadingSkeletonList, StateNotice } from '@/components/ui/StateView';
 import { useFighterSearch } from '@/hooks/useMmaData';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { DivisionId } from '@/types/mma';
 
 const MEN_DIVISIONS: DivisionId[] = [
@@ -59,13 +29,11 @@ const WOMEN_DIVISIONS: DivisionId[] = [
 ];
 
 export default function FightersScreen() {
-  const insets = useSafeAreaInsets();
-  const tabInset = useTabBarInset();
-  const { colors, isDark } = useTheme();
+  const bottomSpacing = useTabContentBottomSpacing();
+  const { colors } = useTheme();
   const { t } = useI18n();
 
   const [query, setQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
   const [genderIdx, setGenderIdx] = useState(0);
   const [selectedDivision, setSelectedDivision] = useState<DivisionId | 'all'>(
     'all'
@@ -95,33 +63,7 @@ export default function FightersScreen() {
     setRefreshing(false);
   }, [refresh]);
 
-  const hasMountedFilter = useRef(false);
-  const listOpacity = useSharedValue(1);
-  const listTranslateY = useSharedValue(0);
-
-  useEffect(() => {
-    if (!hasMountedFilter.current) {
-      hasMountedFilter.current = true;
-      return;
-    }
-    listOpacity.set(
-      withSequence(
-        withTiming(0.58, { duration: 85, easing: Easing.out(Easing.quad) }),
-        withTiming(1, { duration: 190, easing: Easing.out(Easing.cubic) })
-      )
-    );
-    listTranslateY.set(6);
-    listTranslateY.set(
-      withTiming(0, { duration: 200, easing: Easing.out(Easing.cubic) })
-    );
-  }, [genderIdx, effectiveDivision, listOpacity, listTranslateY]);
-
-  const listAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: listOpacity.get(),
-    transform: [{ translateY: listTranslateY.get() }],
-  }));
-
-  const divisionOptions: FighterDivisionOption[] = useMemo(
+  const divisionOptions = useMemo(
     () =>
       allowedDivisions.map((id) => ({
         id,
@@ -155,215 +97,55 @@ export default function FightersScreen() {
       ? `1 ${t.fighters.fighterSingular}`
       : `${filteredFighters.length} ${t.fighters.fighterPlural}`;
 
+  const header = (
+    <View style={styles.header}>
+      <PageHeading title={t.fighters.title} meta={data ? countLabel : undefined} />
+      <EditorialSearch placeholder={t.fighters.searchPlaceholder} clearLabel={t.events.clearSearch}
+        value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="words" maxLength={60} />
+      <View>
+        <EditorialTabs label={t.fighters.title} selected={genderIdx} onSelect={setGenderIdx}
+          options={[{ id: 0, label: t.fighters.allGenders }, { id: 1, label: t.rankings.men }, { id: 2, label: t.rankings.women }]} />
+        <EditorialTabs key={genderIdx} options={divisionOptions} selected={effectiveDivision}
+          onSelect={setSelectedDivision} scroll />
+      </View>
+      <DataNotice status={status} />
+    </View>
+  );
+
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          styles.headerArea,
-          { paddingTop: Math.max(insets.top, 16) + spacing.md },
-        ]}
-      >
-        <View style={styles.titleBlock}>
-          <Text style={[typography.screenTitle, { color: colors.textPrimary }]}>
-            {t.fighters.title}
-          </Text>
-          {data ? (
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              {countLabel}
-            </Text>
-          ) : null}
-        </View>
-
-        <View
-          style={[
-            styles.searchBox,
-            {
-              backgroundColor: isDark
-                ? colors.surface
-                : colors.surfaceElevated,
-              borderColor: searchFocused
-                ? colors.borderStrong
-                : colors.border,
-            },
-          ]}
-        >
-          <AppIcon
-            name="search"
-            size={16}
-            color={searchFocused ? colors.textPrimary : colors.textMuted}
-          />
-          <TextInput
-            value={query}
-            maxLength={60}
-            onChangeText={setQuery}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-            placeholder={t.fighters.searchPlaceholder}
-            placeholderTextColor={colors.textMuted}
-            autoCorrect={false}
-            autoCapitalize="words"
-            returnKeyType="search"
-            style={[
-              styles.input,
-              {
-                color: colors.textPrimary,
-                fontFamily: fontFamilies.sansMedium,
-              },
-            ]}
-          />
-          {query.length > 0 ? (
-            <Pressable
-              onPress={() => setQuery('')}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={[
-                styles.clearBtn,
-                { backgroundColor: colors.surfaceMuted },
-              ]}
-            >
-              <AppIcon name="close" size={12} color={colors.textSecondary} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <GenderSegmentControl
-          values={[
-            t.fighters.allGenders,
-            t.rankings.men,
-            t.rankings.women,
-          ]}
-          selectedIndex={genderIdx}
-          onChangeIndex={setGenderIdx}
-          accessibilityLabel={t.fighters.title}
-        />
-      </View>
-
-      <View style={styles.chipsWrap}>
-        <FighterDivisionFilter
-          options={divisionOptions}
-          selected={effectiveDivision}
-          onSelect={setSelectedDivision}
-          resetKey={String(genderIdx)}
-        />
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.listContent,
-          { paddingBottom: tabInset },
-        ]}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.accent}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View style={[styles.animatedWrap, listAnimatedStyle]}>
-          <DataNotice status={status} />
-        {loading && !data ? (
-            <LoadingSkeletonList count={5} />
-          ) : error ? (
-            <ErrorStateView onRetry={refresh} issue={error} />
-          ) : filteredFighters.length === 0 ? (
-            <Card>
-              <StateNotice
-                icon="fighters"
-                title={t.fighters.noFighters}
-                description={t.fighters.noFightersDesc}
-              />
-            </Card>
-          ) : (
-            <GroupedSection style={styles.listSection}>
-              {filteredFighters.map((fighter, idx) => (
-                <FighterRow
-                  key={fighter.id}
-                  fighter={fighter}
-                  showDivider={idx < filteredFighters.length - 1}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/fighter/[id]',
-                      params: { id: fighter.id },
-                    })
-                  }
-                />
-              ))}
-            </GroupedSection>
-          )}
-
+    <FlatList style={{ backgroundColor: colors.background }}
+      contentInsetAdjustmentBehavior={tabContentInsetAdjustment} keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[editorialStyles.page, { paddingTop: 16, paddingBottom: bottomSpacing }]}
+      data={error ? [] : filteredFighters}
+      keyExtractor={(fighter) => fighter.id}
+      initialNumToRender={8}
+      windowSize={5}
+      ListHeaderComponent={header}
+      ListEmptyComponent={loading && !data ? <LoadingSkeletonList count={4} />
+        : error ? <ErrorStateView onRetry={refresh} issue={error} />
+        : <StateNotice icon="fighters" title={t.fighters.noFighters} description={t.fighters.noFightersDesc} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh}
+        tintColor={colors.accent} colors={[colors.accent]} />}
+      renderItem={({ item, index }) => (
+        <FighterRow fighter={item} first={index === 0} last={index === filteredFighters.length - 1}
+          onPress={() => router.push({ pathname: '/fighter/[id]', params: { id: item.id } })} />
+      )}
+      ListFooterComponent={
+        <>
           {browsing && data && (page > 1 || nextPage !== null) ? (
             <View style={styles.pageActions}>
-              {page > 1 ? (
-                <Card onPress={() => setPage(page - 1)}>
-                  <Text style={[typography.caption, { color: colors.accent }]}>{t.common.loadPrevious}</Text>
-                </Card>
-              ) : null}
-              {nextPage !== null ? (
-                <Card onPress={() => setPage(nextPage)}>
-                  <Text style={[typography.caption, { color: colors.accent }]}>{t.common.loadNext}</Text>
-                </Card>
-              ) : null}
+              {page > 1 ? <EditorialAction back label={t.common.loadPrevious} onPress={() => setPage(page - 1)} /> : null}
+              {nextPage !== null ? <EditorialAction label={t.common.loadNext} onPress={() => setPage(nextPage)} /> : null}
             </View>
           ) : null}
           <DemoFooter />
-        </Animated.View>
-      </ScrollView>
-    </View>
+        </>
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  pageActions: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm },
-
-  screen: {
-    flex: 1,
-  },
-  scroll: {
-    flex: 1,
-  },
-  headerArea: {
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  titleBlock: {
-    gap: 2,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md + 4,
-    height: 44,
-    borderRadius: radii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    paddingVertical: 0,
-  },
-  clearBtn: {
-    width: 22,
-    height: 22,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipsWrap: {
-    paddingVertical: spacing.md,
-  },
-  listContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xs,
-  },
-  animatedWrap: {
-    gap: spacing.xl,
-  },
-  listSection: {
-    borderRadius: radii.card,
-  },
+  header: { gap: 12, paddingBottom: 12 },
+  pageActions: { paddingTop: 6, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
 });

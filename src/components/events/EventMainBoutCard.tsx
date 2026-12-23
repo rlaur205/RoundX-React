@@ -1,321 +1,66 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FighterAvatar } from '@/components/fighters/FighterAvatar';
+import { FightPortraits } from '@/components/fights/FightPortraits';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { LivePulseDot, StatusBadge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { useLiveClock } from '@/hooks/useLiveClock';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { editorial, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
-import { formatClock, formatRecord, formatValue, sumRoundStats } from '@/utils/formatters';
+import { formatClock, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
-interface EventMainBoutCardProps {
+export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
   fight: Fight;
   redFighter: Fighter;
   blueFighter: Fighter;
   onPress: () => void;
-}
-
-export function EventMainBoutCard({
-  fight,
-  redFighter,
-  blueFighter,
-  onPress,
-}: EventMainBoutCardProps) {
+}) {
   const { colors } = useTheme();
-  const { locale, t } = useI18n();
-  const liveClock = useLiveClock(
-    fight.clockSecondsRemaining,
-    fight.status === 'live'
-  );
-
-  const isLive = fight.status === 'live';
-  const redWon = fight.result?.winnerCorner === 'red';
-  const blueWon = fight.result?.winnerCorner === 'blue';
-
-  const liveTotals =
-    isLive && fight.roundStats.length > 0
-      ? sumRoundStats(fight.roundStats)
-      : null;
-
-  const liveSigSummary = liveTotals
-    ? `${t.fight.sigStrikes}: ${formatValue(liveTotals.red.sigStrikesLanded)} – ${formatValue(liveTotals.blue.sigStrikesLanded)}`
-    : `${formatValue(fight.scheduledRounds)} ${t.common.rounds} · ${(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')}`;
+  const { t } = useI18n();
+  const live = fight.status === 'live';
+  const clock = useLiveClock(fight.clockSecondsRemaining, live);
+  const division = fight.division ? t.divisions[fight.division] : fight.weightClass;
+  const result = fight.result;
+  const method = result?.method ? t.methods[result.method] : result?.methodLabel;
+  const outcome = result?.winnerCorner === 'red' ? redFighter : result?.winnerCorner === 'blue' ? blueFighter : null;
+  const meta = live
+    ? [t.common.liveDelayed, fight.currentRound != null ? `R${fight.currentRound}` : null, formatClock(clock)]
+    : result ? [outcome ? `${t.fight.winner} · ${outcome.lastName}` : t.common.final,
+      method, result.round != null ? `R${result.round}` : null, result.time]
+    : [fight.status === 'cancelled' ? t.common.cancelled : fight.scheduledRounds ? `${fight.scheduledRounds} ${t.home.roundsLower}` : null];
 
   return (
-    <Card onPress={onPress} noPadding>
-      {fight.isTitleFight ? (
-        <View style={[styles.titleAccentBar, { backgroundColor: colors.gold }]} />
-      ) : null}
-      <View style={styles.inner}>
-        <View style={styles.topRow}>
-          <View style={styles.metaLeft}>
-            <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              {(fight.division ? t.divisions[fight.division] : fight.weightClass ?? '—')} · {fight.scheduledRounds ?? '—'} {t.common.rounds}
-            </Text>
-            {fight.isTitleFight ? (
-              <StatusBadge label={t.common.titleFight} variant="gold" />
-            ) : null}
+    <Pressable accessibilityRole="button" accessibilityHint={t.home.viewFight} onPress={onPress}
+      style={({ pressed }) => [styles.feature, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border }]}>
+      <FightPortraits red={redFighter} blue={blueFighter} />
+      <View style={styles.names}>
+        {([{ fighter: redFighter, color: colors.redCorner }, { fighter: blueFighter, color: colors.blueCorner }]).map(({ fighter, color }) => (
+          <View key={fighter.id} style={styles.corner}>
+            <View style={[styles.cornerMark, { backgroundColor: color }]} />
+            <Text style={[editorial.section, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record)}</Text>
           </View>
-
-          {isLive ? (
-            <View style={[styles.livePill, { backgroundColor: colors.accent }]}>
-              <LivePulseDot size={6} color={colors.accentText} />
-              <Text style={[typography.micro, { color: colors.accentText }]}>
-                {t.common.liveDelayed}
-              </Text>
-            </View>
-          ) : fight.status === 'completed' ? (
-            <StatusBadge label={t.common.final} variant="final" />
-          ) : fight.status === 'upcoming' ? (
-            <StatusBadge label={t.common.upcoming} variant="upcoming" />
-          ) : fight.status === 'cancelled' ? (
-            <StatusBadge label={t.common.cancelled} variant="final" />
-          ) : null}
-        </View>
-
-        <View style={styles.stageRow}>
-          <View style={[styles.fighterCol, blueWon && styles.dimFighter]}>
-            <FighterAvatar
-              fighter={redFighter}
-              size={76}
-              corner="red"
-              variant="portrait"
-            />
-            <View style={styles.nameBlock}>
-              <Text
-                style={[typography.caption, { color: colors.textSecondary }]}
-                numberOfLines={1}
-              >
-                {redFighter.firstName}
-              </Text>
-              <Text
-                style={[styles.fighterLast, { color: colors.textPrimary }]}
-                numberOfLines={2}
-              >
-                {redFighter.lastName}
-              </Text>
-              <Text
-                style={[
-                  typography.micro,
-                  typography.tabular,
-                  { color: colors.textMuted },
-                ]}
-              >
-                {formatRecord(redFighter.record)}
-              </Text>
-            </View>
-            {redWon ? (
-              <View style={[styles.winPill, { backgroundColor: colors.successSubtle }]}>
-                <Text style={[typography.micro, { color: colors.success }]}>
-                  {t.common.win}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.centerCol}>
-            {isLive ? (
-              <>
-                <Text style={[styles.roundTag, { color: colors.accent }]}>
-                  {fight.currentRound == null ? '—' : `R${fight.currentRound}`}
-                </Text>
-                <Text style={[styles.clockBig, { color: colors.textPrimary }]}>
-                  {formatClock(liveClock)}
-                </Text>
-              </>
-            ) : fight.result ? (
-              <>
-                <Text style={[typography.micro, { color: colors.textSecondary }]}>
-                  {fight.result.method ?? fight.result.methodLabel ?? '—'}
-                </Text>
-                <Text style={[styles.clockBig, { color: colors.textPrimary }]}>
-                  {fight.result.round == null ? '—' : `R${fight.result.round}`}
-                </Text>
-                <Text
-                  style={[
-                    typography.micro,
-                    typography.tabular,
-                    { color: colors.textMuted },
-                  ]}
-                >
-                  {fight.result.time}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text style={[styles.vsBig, { color: colors.textSecondary }]}>
-                  {t.common.vs}
-                </Text>
-                <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  {fight.scheduledRounds == null ? '—' : `${formatValue(fight.scheduledRounds)}R`}
-                </Text>
-              </>
-            )}
-          </View>
-
-          <View style={[styles.fighterCol, redWon && styles.dimFighter]}>
-            <FighterAvatar
-              fighter={blueFighter}
-              size={76}
-              corner="blue"
-              variant="portrait"
-            />
-            <View style={styles.nameBlock}>
-              <Text
-                style={[typography.caption, { color: colors.textSecondary }]}
-                numberOfLines={1}
-              >
-                {blueFighter.firstName}
-              </Text>
-              <Text
-                style={[styles.fighterLast, { color: colors.textPrimary }]}
-                numberOfLines={2}
-              >
-                {blueFighter.lastName}
-              </Text>
-              <Text
-                style={[
-                  typography.micro,
-                  typography.tabular,
-                  { color: colors.textMuted },
-                ]}
-              >
-                {formatRecord(blueFighter.record)}
-              </Text>
-            </View>
-            {blueWon ? (
-              <View style={[styles.winPill, { backgroundColor: colors.successSubtle }]}>
-                <Text style={[typography.micro, { color: colors.success }]}>
-                  {t.common.win}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={[styles.footerRow, { borderTopColor: colors.separator }]}>
-          <Text
-            style={[typography.caption, { color: colors.textSecondary, flex: 1 }]}
-            numberOfLines={1}
-          >
-            {fight.result
-              ? `${(fight.result.method ? t.methods[fight.result.method] : fight.result.methodLabel ?? '—')} · ${fight.result.methodDetail[locale]}`
-              : liveSigSummary}
-          </Text>
-
-          <View style={styles.cta}>
-            <Text style={[typography.caption, { color: colors.accent }]}>
-              {t.home.openMatchup}
-            </Text>
-            <AppIcon name="chevronRight" size={14} color={colors.accent} />
-          </View>
-        </View>
+        ))}
       </View>
-    </Card>
+      <View style={styles.details}>
+        <View style={styles.copy}>
+          {division || fight.isTitleFight ? (
+            <Text style={[editorial.label, { color: colors.textMuted }]}>{[division, fight.isTitleFight && t.common.titleFight].filter(Boolean).join(' / ')}</Text>
+          ) : null}
+          {meta.some(Boolean) ? <Text style={[typography.caption, { color: live ? colors.redCorner : colors.textSecondary }]}>{meta.filter(Boolean).join(' · ')}</Text> : null}
+        </View>
+        <AppIcon name="arrowUpRight" color={colors.accent} size={18} />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  titleAccentBar: {
-    height: 3,
-    width: '100%',
-  },
-  inner: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md + 2,
-    gap: spacing.lg,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  metaLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    flex: 1,
-    flexShrink: 1,
-  },
-  livePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 1,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs,
-    borderRadius: radii.pill,
-  },
-  stageRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  fighterCol: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-  },
-  dimFighter: {
-    opacity: 0.65,
-  },
-  nameBlock: {
-    alignItems: 'center',
-    gap: 1,
-  },
-  fighterLast: {
-    fontFamily: fontFamilies.sansBold,
-    fontSize: 17,
-    lineHeight: 21,
-    letterSpacing: -0.2,
-    textAlign: 'center',
-  },
-  winPill: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 1,
-    borderRadius: radii.xs,
-  },
-  centerCol: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 74,
-    gap: 2,
-  },
-  roundTag: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 15,
-    lineHeight: 17,
-  },
-  clockBig: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 32,
-    lineHeight: 34,
-    fontVariant: ['tabular-nums'],
-  },
-  vsBig: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 24,
-    lineHeight: 26,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flexShrink: 0,
-  },
+  feature: { borderWidth: StyleSheet.hairlineWidth, padding: 8, gap: 8, borderRadius: radii.lg, borderCurve: 'continuous' },
+  names: { flexDirection: 'row', gap: 8, paddingHorizontal: 5 },
+  corner: { flex: 1, minWidth: 0, gap: 3 },
+  cornerMark: { width: 17, height: 2, borderRadius: 1 },
+  name: { fontSize: 16, lineHeight: 21, letterSpacing: -0.25 },
+  details: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 5, paddingBottom: 4 },
+  copy: { flex: 1, gap: 3 },
 });

@@ -1,220 +1,79 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { FighterAvatar } from '@/components/fighters/FighterAvatar';
-import { StatusBadge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
-import { formatRecord } from '@/utils/formatters';
+import { formatFighterFullName, formatRecord } from '@/utils/formatters';
+import { FighterPhoto } from './FighterPhoto';
 
-interface FighterProfileHeroProps {
-  fighter: Fighter;
-}
-
-export const FighterProfileHero = React.memo(function FighterProfileHero({
-  fighter,
-}: FighterProfileHeroProps) {
+export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: { fighter: Fighter }) {
   const { colors } = useTheme();
   const { locale, t } = useI18n();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 315;
+  const division = fighter.division && t.divisions[fighter.division];
+  const origin = fighter.countryName[locale] || fighter.countryCode;
+  const seed = fighter.isChampion ? t.common.champion : fighter.rank ? `#${fighter.rank}` : null;
+  const designation = [seed, fighter.p4pRank && `#${fighter.p4pRank} ${t.rankings.p4p}`].filter(Boolean).join(' · ');
+  const metrics = [
+    { label: t.common.win, value: fighter.record.wins, ink: colors.success },
+    { label: t.common.loss, value: fighter.record.losses, ink: colors.accent },
+    { label: t.common.draw, value: fighter.record.draws, ink: colors.textSecondary },
+  ];
 
   return (
-    <Card noPadding>
-      {fighter.isChampion ? (
-        <View style={[styles.goldTopBar, { backgroundColor: colors.gold }]} />
-      ) : null}
-
-      <View style={styles.topStage}>
-        <FighterAvatar
-          fighter={fighter}
-          size={102}
-          corner={fighter.isChampion ? 'gold' : 'neutral'}
-          variant="portrait"
-        />
-
-        <View style={styles.identityCol}>
-          {fighter.isChampion || fighter.rank || fighter.p4pRank ? (
-            <View style={styles.badgesRow}>
-              {fighter.isChampion ? (
-                <StatusBadge label={t.common.champion} variant="gold" />
-              ) : fighter.rank ? (
-                <StatusBadge label={`#${fighter.rank}`} variant="neutral" />
-              ) : null}
-              {fighter.p4pRank ? (
-                <StatusBadge
-                  label={`#${fighter.p4pRank} ${t.rankings.p4p}`}
-                  variant="neutral"
-                />
-              ) : null}
+    <View style={[styles.profile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <View style={[styles.hero, stacked && styles.stack]}>
+        <FighterPhoto emphasizeHeadshot fighter={fighter} priority="high" style={[styles.photo, stacked && styles.widePhoto]} />
+        <View style={styles.bio}>
+          {designation ? (
+            <Text style={[typography.micro, styles.designation, {
+              color: fighter.isChampion ? colors.gold : colors.accent,
+              backgroundColor: fighter.isChampion ? colors.goldSurface : colors.accentSubtle,
+            }]}>{designation}</Text>
+          ) : null}
+          <View accessible accessibilityRole="header" accessibilityLabel={formatFighterFullName(fighter)}>
+            {fighter.firstName ? <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>{fighter.firstName}</Text> : null}
+            <Text style={[editorial.display, styles.lastName, { color: colors.textPrimary }]}>{fighter.lastName || fighter.name}</Text>
+          </View>
+          {fighter.nickname ? <Text style={[typography.caption, { color: colors.textSecondary }]}>“{fighter.nickname}”</Text> : null}
+          {division || origin ? <Text style={[typography.caption, { color: colors.textMuted }]}>{[division, origin].filter(Boolean).join(' · ')}</Text> : null}
+        </View>
+      </View>
+      <View style={[styles.score, { backgroundColor: colors.surfaceElevated }, stacked && styles.stackedScore]}>
+        <View style={[styles.record, !stacked && { borderEndWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong }]}>
+          <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
+          <Text style={[typography.caption, { color: colors.textMuted }]}>{t.fight.record}</Text>
+        </View>
+        <View style={styles.metrics}>
+          {metrics.map(({ label, value, ink }) => (
+            <View key={label} style={styles.metric}>
+              <Text style={[editorial.number, styles.metricValue, { color: ink }]}>{value ?? '—'}</Text>
+              <Text style={[typography.micro, { color: colors.textMuted }]}>{label}</Text>
             </View>
-          ) : null}
-
-          <View style={styles.nameBlock}>
-            <Text
-              style={[styles.firstName, { color: colors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {fighter.firstName}
-            </Text>
-            <Text
-              style={[styles.lastName, { color: colors.textPrimary }]}
-              numberOfLines={2}
-            >
-              {fighter.lastName}
-            </Text>
-          </View>
-
-          {fighter.nickname ? (
-            <Text
-              style={[
-                styles.nickname,
-                { color: fighter.isChampion ? colors.gold : colors.accent },
-              ]}
-              numberOfLines={1}
-            >
-              “{fighter.nickname}”
-            </Text>
-          ) : null}
-
-          <Text
-            style={[typography.caption, { color: colors.textSecondary }]}
-            numberOfLines={2}
-          >
-            {[fighter.division && t.divisions[fighter.division], fighter.countryName[locale],
-              fighter.countryCode && `(${fighter.countryCode})`].filter(Boolean).join(' · ') || '—'}
-          </Text>
+          ))}
         </View>
       </View>
-
-      <View style={[styles.recordFooter, { borderTopColor: colors.separator }]}>
-        <View style={styles.mainRecordCol}>
-          <Text style={[styles.recordHeroNum, { color: colors.textPrimary }]}>
-            {formatRecord(fighter.record)}
-          </Text>
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            {t.fight.record}
-          </Text>
-        </View>
-
-        <View style={styles.wldGroup}>
-          <View style={styles.wldCell}>
-            <Text style={[styles.wldNum, { color: colors.success }]}>
-              {fighter.record.wins}
-            </Text>
-            <Text style={[typography.micro, { color: colors.textSecondary }]}>
-              {t.common.win}
-            </Text>
-          </View>
-
-          <View
-            style={[styles.wldDivider, { backgroundColor: colors.separator }]}
-          />
-
-          <View style={styles.wldCell}>
-            <Text style={[styles.wldNum, { color: colors.danger }]}>
-              {fighter.record.losses}
-            </Text>
-            <Text style={[typography.micro, { color: colors.textSecondary }]}>
-              {t.common.loss}
-            </Text>
-          </View>
-
-          <View
-            style={[styles.wldDivider, { backgroundColor: colors.separator }]}
-          />
-
-          <View style={styles.wldCell}>
-            <Text style={[styles.wldNum, { color: colors.textSecondary }]}>
-              {fighter.record.draws}
-            </Text>
-            <Text style={[typography.micro, { color: colors.textSecondary }]}>
-              {t.common.draw}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </Card>
+    </View>
   );
 });
 
 const styles = StyleSheet.create({
-  goldTopBar: {
-    height: 3,
-    width: '100%',
-  },
-  topStage: {
-    padding: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  identityCol: {
-    flex: 1,
-    gap: spacing.xs + 1,
-  },
-  badgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs + 2,
-  },
-  nameBlock: {
-    gap: 1,
-  },
-  firstName: {
-    fontFamily: fontFamilies.sansMedium,
-    fontSize: 14,
-    lineHeight: 17,
-  },
-  lastName: {
-    fontFamily: fontFamilies.sansBold,
-    fontSize: 25,
-    lineHeight: 29,
-    letterSpacing: -0.5,
-  },
-  nickname: {
-    fontFamily: fontFamilies.sansSemiBold,
-    fontSize: 13,
-    lineHeight: 17,
-  },
-  recordFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md + 2,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: spacing.md,
-  },
-  mainRecordCol: {
-    gap: 1,
-  },
-  recordHeroNum: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 28,
-    lineHeight: 30,
-    fontVariant: ['tabular-nums'],
-  },
-  wldGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  wldCell: {
-    alignItems: 'center',
-    minWidth: 28,
-    gap: 1,
-  },
-  wldNum: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 20,
-    lineHeight: 22,
-    fontVariant: ['tabular-nums'],
-  },
-  wldDivider: {
-    width: StyleSheet.hairlineWidth,
-    height: 26,
-  },
+  profile: { padding: 10, gap: 10, borderRadius: radii.lg, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth },
+  hero: { flexDirection: 'row', alignItems: 'stretch', gap: 13 },
+  stack: { flexDirection: 'column' },
+  photo: { width: '44%', minHeight: 145 },
+  widePhoto: { width: '100%', height: 154 },
+  bio: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 6, paddingVertical: 6 },
+  designation: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3, borderRadius: radii.sm, overflow: 'hidden' },
+  lastName: { fontSize: 28, lineHeight: 32, letterSpacing: -0.65 },
+  score: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 11, borderRadius: radii.inner },
+  stackedScore: { flexDirection: 'column', alignItems: 'stretch' },
+  record: { paddingEnd: 11 },
+  recordValue: { ...typography.tabular, fontFamily: fontFamilies.displayBold, fontSize: 34, lineHeight: 35 },
+  metrics: { flex: 1, flexDirection: 'row', gap: 5 },
+  metric: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  metricValue: { fontSize: 26, lineHeight: 29 },
 });

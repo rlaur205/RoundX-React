@@ -34,6 +34,10 @@ export interface ThemeColors {
   tabBarBorder: string;
   tabBarInactive: string;
   skeleton: string;
+  signal: string;
+  signalInk: string;
+  photoPlate: string;
+  photoAlternate: string;
 }
 
 export const darkColors: ThemeColors = {
@@ -48,14 +52,14 @@ export const darkColors: ThemeColors = {
   borderStrong: '#343434',
   textPrimary: '#F5F5F5',
   textSecondary: '#B8B8B8',
-  textMuted: '#8E8E8E',
-  accent: '#E5323E',
-  accentText: '#FFFFFF',
-  accentSurface: '#261316',
-  accentSubtle: '#261316',
-  redCorner: '#E5323E',
+  textMuted: '#A0A0A3',
+  accent: '#FF6470',
+  accentText: '#21080B',
+  accentSurface: '#392025',
+  accentSubtle: '#2C171B',
+  redCorner: '#FF727E',
   redCornerSubtle: '#261316',
-  blueCorner: '#3B82F6',
+  blueCorner: '#8BB4FF',
   blueCornerSubtle: '#131B2E',
   gold: '#DFB352',
   goldSurface: '#241E11',
@@ -70,6 +74,10 @@ export const darkColors: ThemeColors = {
   tabBarBorder: '#2A2A2A',
   tabBarInactive: '#A0A0A0',
   skeleton: '#222222',
+  signal: '#BD2434',
+  signalInk: '#FFFFFF',
+  photoPlate: '#202022',
+  photoAlternate: '#2A2A2C',
 };
 
 export const lightColors: ThemeColors = {
@@ -93,10 +101,10 @@ export const lightColors: ThemeColors = {
   redCornerSubtle: '#FDECEF',
   blueCorner: '#1E56D9',
   blueCornerSubtle: '#EBF2FE',
-  gold: '#A87B18',
+  gold: '#806016',
   goldSurface: '#FBF4E2',
   goldSubtle: '#FBF4E2',
-  success: '#15803D',
+  success: '#176A38',
   successSubtle: '#E9F8EF',
   warning: '#D97706',
   warningSubtle: '#FEF5E7',
@@ -106,6 +114,10 @@ export const lightColors: ThemeColors = {
   tabBarBorder: '#E0E0E0',
   tabBarInactive: '#525252',
   skeleton: '#EAEAEA',
+  signal: '#C91D2A',
+  signalInk: '#FFFFFF',
+  photoPlate: '#EAEAEA',
+  photoAlternate: '#E2E2E4',
 };
 
 export const spacing = {
@@ -122,16 +134,18 @@ export const spacing = {
 export const radii = {
   xs: 4,
   sm: 8,
-  control: 10,
-  inner: 12,
+  control: 12,
+  inner: 14,
   section: 18,
-  card: 20,
-  lg: 22,
+  card: 21,
+  lg: 24,
   pill: 999,
 } as const;
 
 export const fontFamilies = {
   displaySemiBold: 'BarlowCondensed_600SemiBold',
+  displayHeavy: 'BarlowCondensed_800ExtraBold',
+  displayItalic: 'BarlowCondensed_800ExtraBold_Italic',
   displayBold: 'BarlowCondensed_700Bold',
   sansRegular: 'PlusJakartaSans_400Regular',
   sansMedium: 'PlusJakartaSans_500Medium',
@@ -220,29 +234,42 @@ export const typography = {
   },
 } as const;
 
-export const broadcastColors = {
-  dark: { dock: 'rgba(25,25,25,0.80)', header: 'rgba(13,13,13,0.94)', liveLabel: '#FF6870', titleLabel: '#DFB352' },
-  light: { dock: 'rgba(255,255,255,0.83)', header: 'rgba(246,246,246,0.95)', liveLabel: '#AB1825', titleLabel: '#77560F' },
-  photo: '#242424',
-  photoAlternate: '#303030',
-  photoInk: '#FFFFFF',
-  photoMuted: '#CCCCCC',
-  photoWash: 'rgba(0,0,0,0.13)',
-  clock: '#141414',
-} as const;
-
-export const broadcastType = {
-  event: { fontFamily: fontFamilies.displayBold, fontSize: 54, letterSpacing: -0.8 },
-  name: { fontFamily: fontFamilies.displayBold, fontSize: 33 },
-  section: { fontFamily: fontFamilies.displayBold, fontSize: 29 },
-  initial: { fontFamily: fontFamilies.displayBold, fontSize: 70, letterSpacing: -2 },
-  label: { ...typography.micro, letterSpacing: 1.1 },
-  clock: { ...typography.displayClock, fontSize: 32 },
-} as const;
-
 export const motion = {
   press: 115,
   release: 155,
   reveal: 230,
   pulse: 850,
+} as const;
+
+export const editorial = {
+  gutter: 18,
+  maxWidth: 640,
+  display: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 32,
+    lineHeight: 39,
+    letterSpacing: -1.1,
+  },
+  headline: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.65,
+  },
+  section: {
+    fontFamily: fontFamilies.sansBold,
+    fontSize: 18,
+    lineHeight: 24,
+    letterSpacing: -0.35,
+  },
+  label: {
+    ...typography.caption,
+    letterSpacing: 0.08,
+  },
+  number: {
+    ...typography.tabular,
+    fontFamily: fontFamilies.displayBold,
+    fontSize: 31,
+    lineHeight: 32,
+  },
 } as const;

@@ -22,7 +22,7 @@ export function HomePressable({ children, style, contentStyle, highlight, reduce
     <Pressable accessibilityRole="button" pressRetentionOffset={16} style={style} {...props}>
       {({ pressed }) => (
         highlight || reduced ? (
-          <View style={[contentStyle, pressed && (highlight ? { backgroundColor: highlight, borderRadius: 9 } : styles.dimmed)]}>
+          <View style={[contentStyle, pressed && (highlight ? { backgroundColor: highlight } : styles.dimmed)]}>
             {children}
           </View>
         ) : (

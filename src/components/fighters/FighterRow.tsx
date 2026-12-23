@@ -1,130 +1,61 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppIcon } from '@/components/ui/AppIcon';
-import { StatusBadge } from '@/components/ui/Badge';
-import { GroupedRow } from '@/components/ui/GroupedSection';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatRecord } from '@/utils/formatters';
 import { FighterAvatar } from './FighterAvatar';
 
-interface FighterRowProps {
+export const FighterRow = memo(function FighterRow({ fighter, first, last, onPress }: {
   fighter: Fighter;
+  first: boolean;
+  last: boolean;
   onPress: () => void;
-  showDivider?: boolean;
-}
-
-export const FighterRow = React.memo(function FighterRow({
-  fighter,
-  onPress,
-  showDivider = false,
-}: FighterRowProps) {
+}) {
   const { colors } = useTheme();
-  const { t, locale } = useI18n();
+  const { locale, t } = useI18n();
+  const division = fighter.division && t.divisions[fighter.division];
+  const place = fighter.countryCode ?? fighter.countryName[locale];
+  const designation = fighter.isChampion ? t.common.champion : fighter.rank ? `#${fighter.rank}` : null;
+  const detail = [place, division].filter(Boolean).join(' · ');
 
   return (
-    <GroupedRow
-      onPress={onPress}
-      showDivider={showDivider}
-      dividerInset={spacing.lg + 46 + spacing.md}
-      accessibilityLabel={formatFighterFullName(fighter)}
-    >
-      <View style={styles.row}>
-        <FighterAvatar
-          fighter={fighter}
-          size={46}
-          corner={fighter.isChampion ? 'gold' : 'neutral'}
-        />
-
-        <View style={styles.infoCol}>
-          <Text
-            style={[typography.fighterName, { color: colors.textPrimary }]}
-            numberOfLines={2}
-          >
-            {formatFighterFullName(fighter)}
-          </Text>
-
-          {fighter.nickname ? (
-            <Text
-              style={[styles.nickname, { color: colors.textMuted }]}
-              numberOfLines={1}
-            >
-              “{fighter.nickname}”
-            </Text>
-          ) : null}
-
-          <Text
-            style={[typography.caption, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
-            {[fighter.countryCode ?? fighter.countryName[locale], fighter.division && t.divisions[fighter.division]].filter(Boolean).join(' · ') || '—'}
-          </Text>
-        </View>
-
-        <View style={styles.rightCol}>
-          {fighter.isChampion ? (
-            <StatusBadge label={t.common.champion} variant="gold" />
-          ) : fighter.rank ? (
-            <View
-              style={[
-                styles.rankPill,
-                { backgroundColor: colors.surfaceElevated },
-              ]}
-            >
-              <Text style={[styles.rankText, { color: colors.textPrimary }]}>
-                #{fighter.rank}
-              </Text>
-            </View>
-          ) : null}
-
-          <Text style={[styles.recordText, { color: colors.textPrimary }]}>
-            {formatRecord(fighter.record)}
-          </Text>
-        </View>
-
-        <AppIcon name="chevronRight" size={14} color={colors.textMuted} />
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
+      styles.item, first && styles.first, last && styles.last,
+      { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },
+    ]}>
+      <FighterAvatar fighter={fighter} size={51} corner={fighter.isChampion ? 'gold' : 'neutral'} />
+      <View style={styles.details}>
+        <Text style={[typography.fighterName, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
+        {fighter.nickname ? <Text style={[typography.caption, { color: colors.textMuted }]}>“{fighter.nickname}”</Text> : null}
+        {detail ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{detail}</Text> : null}
       </View>
-    </GroupedRow>
+      <View style={styles.record}>
+        {designation ? (
+          <Text style={[typography.micro, {
+            color: fighter.isChampion ? colors.gold : colors.textMuted,
+          }]}>{designation}</Text>
+        ) : null}
+        <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
+      </View>
+      <AppIcon name="chevronRight" color={colors.textMuted} size={15} />
+    </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  item: {
+    minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9,
+    paddingHorizontal: 11, borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  infoCol: {
-    flex: 1,
-    gap: 2,
-  },
-  nickname: {
-    fontFamily: fontFamilies.sansMedium,
-    fontSize: 12,
-    lineHeight: 15,
-  },
-  rightCol: {
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  rankPill: {
-    borderRadius: radii.xs,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  rankText: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 13,
-    lineHeight: 15,
-    fontVariant: ['tabular-nums'],
-  },
-  recordText: {
-    fontFamily: fontFamilies.displayBold,
-    fontSize: 16,
-    lineHeight: 18,
-    fontVariant: ['tabular-nums'],
-  },
+  first: { borderTopLeftRadius: radii.section, borderTopRightRadius: radii.section },
+  last: { borderBottomLeftRadius: radii.section, borderBottomRightRadius: radii.section, borderBottomWidth: StyleSheet.hairlineWidth },
+  details: { flex: 1, minWidth: 0, gap: 2 },
+  name: { fontSize: 15, lineHeight: 20 },
+  record: { alignItems: 'flex-end', maxWidth: '27%', gap: 3 },
+  recordValue: { ...typography.tabular, fontFamily: fontFamilies.displayBold, fontSize: 19, lineHeight: 22 },
 });
