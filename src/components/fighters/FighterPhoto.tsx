@@ -7,7 +7,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatInitials } from '@/utils/formatters';
-import { ufcPortraitCdn } from './portrait-source';
+import { portraitInsets, standingPortraitUrl, ufcPortraitCdn } from './portrait-source';
 
 export type PortraitFighter = Pick<Fighter, 'id' | 'name' | 'firstName' | 'lastName' | 'photoUrl' | 'standingPhotoUrl'>;
 
@@ -19,17 +19,18 @@ interface Props {
   emphasizeHeadshot?: boolean;
   preferredPhotoUrl?: string;
   alignTop?: boolean;
-  onAspectRatio?: (ratio: number) => void;
+  fitStandingWidth?: boolean;
+  onAspectRatio?: (ratio: number, original: string) => void;
   priority?: 'low' | 'normal' | 'high';
 }
 
 export const FighterPhoto = memo(function FighterPhoto({
-  fighter, style, alternate, small, emphasizeHeadshot, preferredPhotoUrl, alignTop, onAspectRatio, priority,
+  fighter, style, alternate, small, emphasizeHeadshot, preferredPhotoUrl, alignTop, fitStandingWidth, onAspectRatio, priority,
 }: Props) {
   const { colors } = useTheme();
   const [failure, setFailure] = useState<{ original: string; attempt: number }>();
   const [unavailablePreferred, setUnavailablePreferred] = useState<string>();
-  const [tallUrl, setTallUrl] = useState<string>();
+  const [loadedShape, setLoadedShape] = useState<{ uri: string; tall: boolean }>();
   const [frame, setFrame] = useState({ width: 0, height: 0 });
   const fallback = fighter?.photoUrl?.trim();
   const preferred = preferredPhotoUrl?.trim();
@@ -41,11 +42,13 @@ export const FighterPhoto = memo(function FighterPhoto({
   const initials = fighter ? words.length > 1
     ? `${words[0].charAt(0)}${words.at(-1)?.charAt(0) ?? ''}`.toUpperCase()
     : formatInitials(fighter) : '—';
-  const tall = uri !== undefined && uri === tallUrl;
+  const tall = uri !== undefined && (loadedShape?.uri === uri
+    ? loadedShape.tall : Boolean(fitStandingWidth && standingPortraitUrl(original)));
   const crop = !small && tall && frame.width > 8 && frame.height > 14;
   const focusHeadshot = emphasizeHeadshot && original?.includes('/styles/event_results_athlete_headshot/');
   const cover = small || crop || focusHeadshot;
-  const cropInset = Math.max(4, (frame.width - (frame.height - 7) * 0.96) / 2);
+  const cropInset = fitStandingWidth ? portraitInsets.left
+    : Math.max(portraitInsets.left, (frame.width - (frame.height - portraitInsets.top) * 0.96) / 2);
 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
@@ -62,8 +65,12 @@ export const FighterPhoto = memo(function FighterPhoto({
           onLoad={({ source }) => {
             if (source.width <= 0 || source.height <= 0) return;
             const ratio = source.width / source.height;
-            if (ratio < 0.53) setTallUrl(uri);
-            onAspectRatio?.(ratio);
+            const tallImage = ratio < 0.53;
+            if (tallImage || fitStandingWidth) {
+              setLoadedShape((current) => current?.uri === uri && current.tall === tallImage
+                ? current : { uri, tall: tallImage });
+            }
+            onAspectRatio?.(ratio, original);
           }}
           onError={() => {
             if (original === preferred && fallback && fallback !== original && attempt === (cdn ? 1 : 0)) {
@@ -87,7 +94,7 @@ export const FighterPhoto = memo(function FighterPhoto({
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: radii.inner, borderCurve: 'continuous' },
   smallFrame: { borderRadius: radii.sm },
-  paperMargin: { top: 7, left: 4, right: 4 },
+  paperMargin: portraitInsets,
   smallFullBodyCrop: { top: 1, left: '-12%', right: '-12%' },
   registration: {
     position: 'absolute', width: '65%', height: '63%', borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control,

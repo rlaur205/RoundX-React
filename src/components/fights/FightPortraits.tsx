@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterPhoto, type PortraitFighter } from '@/components/fighters/FighterPhoto';
-import { isHeadshotPortrait, standingPortraitUrl } from '@/components/fighters/portrait-source';
+import { bustAspectRatio, pairedPortraitHeight, preferredStandingPortrait } from '@/components/fighters/portrait-source';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii } from '@/theme/tokens';
@@ -16,41 +16,47 @@ interface Props {
 }
 
 interface PhotoAspect {
-  url: string | undefined;
+  requested: string | undefined;
+  original: string;
   ratio: number;
 }
 
-function matchingStandingPhoto(fighter?: PortraitFighter, opponent?: PortraitFighter) {
-  if (isHeadshotPortrait(fighter?.photoUrl) && standingPortraitUrl(opponent?.photoUrl)) {
-    return fighter?.standingPhotoUrl;
-  }
+const portraitGap = 3;
+
+function currentBustRatio(requested: string | undefined, aspect: PhotoAspect | undefined) {
+  return aspect && aspect.requested === requested
+    ? bustAspectRatio(aspect.original, aspect.ratio) : bustAspectRatio(requested);
 }
 
 export const FightPortraits = memo(function FightPortraits({ red, blue, size = 'feature', onOpenFighter }: Props) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const { width } = useWindowDimensions();
+  const [stageWidth, setStageWidth] = useState(0);
   const [redAspect, setRedAspect] = useState<PhotoAspect>();
   const [blueAspect, setBlueAspect] = useState<PhotoAspect>();
-  const height = Math.min(size === 'cover' ? 240 : size === 'detail' ? 226 : 170,
+  const standardHeight = Math.min(size === 'cover' ? 240 : size === 'detail' ? 226 : 170,
     width * (size === 'cover' ? 0.54 : size === 'detail' ? 0.54 : 0.41));
-  const redPreferred = matchingStandingPhoto(red, blue);
-  const bluePreferred = matchingStandingPhoto(blue, red);
+  const redPreferred = preferredStandingPortrait(red);
+  const bluePreferred = preferredStandingPortrait(blue);
   const redUrl = redPreferred ?? red?.photoUrl;
   const blueUrl = bluePreferred ?? blue?.photoUrl;
-  const redStanding = redAspect && redAspect.url === redUrl ? redAspect.ratio < 0.53 : Boolean(standingPortraitUrl(redUrl));
-  const blueStanding = blueAspect && blueAspect.url === blueUrl ? blueAspect.ratio < 0.53 : Boolean(standingPortraitUrl(blueUrl));
+  const bustRatio = Math.max(currentBustRatio(redUrl, redAspect), currentBustRatio(blueUrl, blueAspect));
+  const height = pairedPortraitHeight(standardHeight, (stageWidth - portraitGap) / 2, bustRatio);
+  const compact = height < standardHeight;
 
   return (
-    <View style={[styles.stage, size === 'feature' && styles.feature, { height, backgroundColor: colors.photoGutter }]}>
+    <View onLayout={({ nativeEvent }) => setStageWidth(nativeEvent.layout.width)}
+      style={[styles.stage, size === 'feature' && styles.feature, { height, backgroundColor: colors.photoGutter }]}>
       {([
-        { fighter: red, corner: t.fight.redCorner, setAspect: setRedAspect, preferred: redPreferred, url: redUrl, alignTop: blueStanding },
-        { fighter: blue, corner: t.fight.blueCorner, setAspect: setBlueAspect, preferred: bluePreferred, url: blueUrl, alignTop: redStanding },
-      ]).map(({ fighter, corner, setAspect, preferred, url, alignTop }, index) => {
+        { fighter: red, corner: t.fight.redCorner, setAspect: setRedAspect, preferred: redPreferred, url: redUrl },
+        { fighter: blue, corner: t.fight.blueCorner, setAspect: setBlueAspect, preferred: bluePreferred, url: blueUrl },
+      ]).map(({ fighter, corner, setAspect, preferred, url }, index) => {
         const art = <FighterPhoto fighter={fighter} alternate={index === 1} priority={size === 'cover' ? 'high' : 'normal'}
-          preferredPhotoUrl={preferred} alignTop={alignTop} style={styles.portrait}
-          onAspectRatio={(ratio) => setAspect((current) => current?.url === url && current?.ratio === ratio
-            ? current : { url, ratio })} />;
+          preferredPhotoUrl={preferred} alignTop={compact} fitStandingWidth={compact} style={styles.portrait}
+          onAspectRatio={(ratio, original) => setAspect((current) =>
+            current?.requested === url && current?.original === original && current?.ratio === ratio
+              ? current : { requested: url, original, ratio })} />;
         return onOpenFighter && fighter?.id ? (
           <Pressable key={corner} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             onPress={() => onOpenFighter(fighter.id)} style={({ pressed }) => [styles.portrait, { opacity: pressed ? 0.7 : 1 }]}>
@@ -66,7 +72,7 @@ export const FightPortraits = memo(function FightPortraits({ red, blue, size = '
 });
 
 const styles = StyleSheet.create({
-  stage: { flexDirection: 'row', gap: 3, borderRadius: radii.section, borderCurve: 'continuous', overflow: 'hidden' },
+  stage: { flexDirection: 'row', gap: portraitGap, borderRadius: radii.section, borderCurve: 'continuous', overflow: 'hidden' },
   feature: { borderRadius: radii.inner },
   portrait: { flex: 1, minWidth: 0, borderRadius: 0 },
   mark: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 11 },

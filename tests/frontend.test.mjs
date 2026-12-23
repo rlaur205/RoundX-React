@@ -4,7 +4,7 @@ import { HttpCache, RequestError } from '../src/services/httpCache.ts';
 import { HttpMmaProvider } from '../src/services/httpMmaProvider.ts';
 import { applyLiveEvent, isEventWindow, selectLive } from '../src/services/liveMma.ts';
 import { formatClock, formatEventDate, formatEventTime, formatPct, formatValue, getMonthKey, sumRoundStats } from '../src/utils/formatters.ts';
-import { ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
+import { bustAspectRatio, pairedPortraitHeight, preferredStandingPortrait, ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
 import { fixtures, sampleTime } from './mma-fixtures.mjs';
 
 const base = 'https://test.roundx.invalid';
@@ -50,6 +50,20 @@ test('home, events and details reuse bundled references and expose missing cards
   assert.equal(result.fight.result.round, null);
   assert.deepEqual(h.calls, ['/home', '/events?filter=upcoming', '/events?filter=past',
     '/events/ufc-900', '/events/ufc-901', '/fights/13579', '/fights/13578']);
+});
+
+test('paired portraits keep standing photos large and fit the widest bust in a shared compact frame', () => {
+  const standing = 'https://ufc.com/images/styles/athlete_bio_full_body/s3/standing.png';
+  const headshot = 'https://ufc.com/images/styles/event_results_athlete_headshot/s3/headshot.png';
+  assert.equal(preferredStandingPortrait({ photoUrl: headshot, standingPhotoUrl: standing }), standing);
+  assert.equal(preferredStandingPortrait({ photoUrl: standing, standingPhotoUrl: 'another-standing.png' }), undefined);
+
+  const full = bustAspectRatio(standing, 0.32);
+  const bust = bustAspectRatio(headshot, 1.6);
+  const wideBust = bustAspectRatio('https://photos.example/bust.png', 1.92);
+  assert.equal(pairedPortraitHeight(222, 200, Math.max(full, full)), 222);
+  assert.equal(pairedPortraitHeight(222, 200, Math.max(full, bust)), 127);
+  assert.equal(pairedPortraitHeight(222, 200, Math.max(bust, wideBust)), 107);
 });
 
 test('fight cards retain an original standing portrait without replacing a known thumbnail', async () => {
