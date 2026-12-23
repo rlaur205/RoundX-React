@@ -359,7 +359,7 @@ const es: Translations = {
   },
   rankings: {
     title: 'Rankings UFC',
-    p4p: 'L×L',
+    p4p: 'PxP',
     men: 'Masculino',
     women: 'Femenino',
     p4pMen: 'Libra por libra Masculino',
@@ -607,7 +607,7 @@ const en: Translations = {
   },
   rankings: {
     title: 'UFC Rankings',
-    p4p: 'P4P',
+    p4p: 'PxP',
     men: 'Men',
     women: 'Women',
     p4pMen: "Men's Pound-for-Pound",

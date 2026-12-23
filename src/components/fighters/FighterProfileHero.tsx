@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
-import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
+import { editorial, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatRecord } from '@/utils/formatters';
 import { FighterPhoto } from './FighterPhoto';
@@ -47,7 +47,7 @@ export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: 
           <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record)}</Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>{t.fight.record}</Text>
         </View>
-        <View style={styles.metrics}>
+        <View style={[styles.metrics, stacked && styles.stackedMetrics]}>
           {metrics.map(({ label, value, ink }) => (
             <View key={label} style={styles.metric}>
               <Text style={[editorial.number, styles.metricValue, { color: ink }]}>{value ?? '—'}</Text>
@@ -73,7 +73,8 @@ const styles = StyleSheet.create({
   stackedScore: { flexDirection: 'column', alignItems: 'stretch' },
   record: { paddingEnd: 11 },
   recordValue: { ...typography.tabular, fontFamily: fontFamilies.displayBold, fontSize: 34, lineHeight: 35 },
-  metrics: { flex: 1, flexDirection: 'row', gap: 5 },
-  metric: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
+  metrics: { marginStart: 'auto', flexShrink: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  stackedMetrics: { marginStart: 0, justifyContent: 'space-between' },
+  metric: { minWidth: 32, alignItems: 'center', gap: 2 },
   metricValue: { fontSize: 26, lineHeight: 29 },
 });

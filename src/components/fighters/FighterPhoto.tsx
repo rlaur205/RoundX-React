@@ -32,11 +32,11 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
   const initials = fighter ? words.length > 1
     ? `${words[0].charAt(0)}${words.at(-1)?.charAt(0) ?? ''}`.toUpperCase()
     : formatInitials(fighter) : '—';
-  // Very tall API cutouts are full-body assets. Restrict the crop to the bottom
-  // so heads remain inside the frame, even on wide screens.
-  const crop = uri === tallUrl && (small || (frame.width > 8 && frame.height > 14));
+  const tall = uri !== undefined && uri === tallUrl;
+  // Full-body cutouts need a closer crop in small spaces than the dedicated headshots.
+  const crop = tall && frame.width > 8 && frame.height > 14;
   const focusHeadshot = emphasizeHeadshot && original?.includes('/styles/event_results_athlete_headshot/');
-  const cover = crop || focusHeadshot;
+  const cover = small || crop || focusHeadshot;
   const cropInset = Math.max(4, (frame.width - (frame.height - 7) * 0.96) / 2);
 
   return (
@@ -47,8 +47,8 @@ export const FighterPhoto = memo(function FighterPhoto({ fighter, style, alterna
         <Image key={uri} accessible={false} source={{ uri, cacheKey: original }} recyclingKey={uri}
           cachePolicy="memory-disk" priority={priority}
           contentFit={cover ? 'cover' : 'contain'} contentPosition={cover ? 'top center' : 'bottom center'}
-          style={[StyleSheet.absoluteFill, !small && styles.paperMargin,
-            crop && (small ? styles.smallMargin : { left: cropInset, right: cropInset })]}
+          style={[StyleSheet.absoluteFill, small ? tall && styles.smallFullBodyCrop : styles.paperMargin,
+            crop && { left: cropInset, right: cropInset }]}
           onLoad={({ source }) => {
             if (source.height > 0 && source.width / source.height < 0.53) setTallUrl(uri);
           }}
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   frame: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderRadius: radii.inner, borderCurve: 'continuous' },
   smallFrame: { borderRadius: radii.sm },
   paperMargin: { top: 7, left: 4, right: 4 },
-  smallMargin: { top: 2, left: 1, right: 1 },
+  smallFullBodyCrop: { top: 1, left: '-12%', right: '-12%' },
   registration: {
     position: 'absolute', width: '65%', height: '63%', borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.control,
     transform: [{ skewX: '-12deg' }],

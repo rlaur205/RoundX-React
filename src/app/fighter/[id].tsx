@@ -58,11 +58,12 @@ export default function FighterProfileScreen() {
           <StateNotice icon="fighters" title={t.common.emptyTitle} />
         ) : (
           <>
-            <FighterProfileHero fighter={fighter} />
-
-            <View style={styles.section}>
-              <SectionHeading title={t.fighters.winDistribution} />
-              <WinDistributionCard record={fighter.record} />
+            <View style={styles.intro}>
+              <FighterProfileHero fighter={fighter} />
+              <View style={styles.section}>
+                <SectionHeading title={t.fighters.winDistribution} />
+                <WinDistributionCard record={fighter.record} />
+              </View>
             </View>
 
             <View style={styles.section}>
@@ -235,6 +236,7 @@ export default function FighterProfileScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingTop: 8, gap: 21 },
+  intro: { gap: spacing.md },
   section: { gap: 9 },
   attrStrip: { flexDirection: 'row', flexWrap: 'wrap', paddingVertical: 7, rowGap: 9 },
   attrCell: { width: '50%', paddingEnd: 8, gap: 2 },

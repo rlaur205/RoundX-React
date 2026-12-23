@@ -178,7 +178,7 @@ export default function FightDetailScreen() {
         <View style={[styles.resultBody, { backgroundColor: colors.surface, borderStartColor: verdictColor }]}>
           <View style={styles.resultTopLine}>
             <Text style={[editorial.label, { color: verdictColor }]}>{t.fight.finalResult}</Text>
-            {verdictTime ? <Text style={[homeType.small, typography.tabular, { color: ink.secondary }]}>{verdictTime}</Text> : null}
+            {verdictTime ? <Text style={[typography.displayNumber, { color: ink.text }]}>{verdictTime}</Text> : null}
           </View>
           <View style={styles.resultNameRow}>
             {winner ? <WinnerMark color={verdictColor} ink={ink.winInk} /> : null}
