@@ -36,6 +36,10 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# Graphify cache (kept locally)
+/graphify-out/cache/
+/graphify-out/.graphify_partition_cache*
+
 example
 
 # generated native folders
