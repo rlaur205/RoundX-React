@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { RafDirectoryScreen } from '@/components/raf/RafTabs';
+import { useSettings } from '@/hooks/useSettings';
 import { FighterRow } from '@/components/fighters/FighterRow';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { EditorialAction, EditorialSearch, EditorialTabs, PageHeading, editorialStyles } from '@/components/ui/Editorial';
@@ -30,6 +32,11 @@ const WOMEN_DIVISIONS: DivisionId[] = [
 ];
 
 export default function FightersScreen() {
+  const { settings } = useSettings();
+  return settings.organization === 'raf' ? <RafDirectoryScreen /> : <UfcFightersScreen />;
+}
+
+function UfcFightersScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { t, locale, formatLocale } = useI18n();

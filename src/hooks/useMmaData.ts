@@ -11,7 +11,7 @@ import type { DataIssue, DataStatus, FightDetail, FighterPage, MmaDataProvider, 
 import type { DivisionId, DivisionRankings, Fighter, HomeSnapshot, LiveSnapshot, MmaEvent } from '@/types/mma';
 import { useSettings } from './useSettings';
 
-type Loader<T> = (provider: MmaDataProvider, options: QueryOptions) => Promise<T>;
+type Loader<T, P = MmaDataProvider> = (provider: P, options: QueryOptions) => Promise<T>;
 interface QueryState<T> {
   data: T | null;
   fighters: Record<string, Fighter>;
@@ -41,11 +41,14 @@ function useForeground() {
   return useSyncExternalStore(subscribeForeground, foregroundSnapshot, serverForeground);
 }
 
-function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFighters = true) {
+export function useProviderQuery<T, P>(
+  getProvider: () => Promise<P>, loader: Loader<T, P>, enabled = true, debounceMs = 0,
+  getFighters?: (provider: P) => Promise<Record<string, Fighter>>,
+) {
   const focused = useIsFocused();
   const foreground = useForeground();
   const visible = enabled && focused && foreground;
-  const [result, setResult] = useState<{ loader: Loader<T>; state: QueryState<T> }>();
+  const [result, setResult] = useState<{ loader: Loader<T, P>; state: QueryState<T> }>();
   const pending = useRef<AbortController | null>(null);
 
   const execute = useCallback(async (force: boolean) => {
@@ -60,7 +63,7 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFig
       state: { ...(current?.loader === loader ? current.state : initial<T>()), loading: true, error: null },
     }));
     try {
-      const provider = await getMmaProvider();
+      const provider = await getProvider();
       if (signal.aborted) return;
       const data = await loader(provider, {
         signal, force,
@@ -69,7 +72,7 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFig
         },
       });
       if (signal.aborted) return;
-      const fighters = needsFighters ? await provider.getFightersMap() : {};
+      const fighters = getFighters ? await getFighters(provider) : {};
       if (!signal.aborted) setResult({ loader, state: { data, fighters, loading: false, error: null, status } });
     } catch (error) {
       if (signal.aborted) return;
@@ -85,7 +88,7 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFig
     } finally {
       if (pending.current === controller) pending.current = null;
     }
-  }, [loader, needsFighters, visible]);
+  }, [getProvider, loader, getFighters, visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -99,6 +102,12 @@ function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFig
   const refresh = useCallback(() => execute(true), [execute]);
   const state = result?.loader === loader ? result.state : initial<T>(enabled);
   return { ...state, refresh, visible };
+}
+
+const loadFightersMap = (provider: MmaDataProvider) => provider.getFightersMap();
+
+function useQuery<T>(loader: Loader<T>, enabled = true, debounceMs = 0, needsFighters = true) {
+  return useProviderQuery(getMmaProvider, loader, enabled, debounceMs, needsFighters ? loadFightersMap : undefined);
 }
 
 function useWindow(dates: readonly (string | null | undefined)[], visible: boolean) {

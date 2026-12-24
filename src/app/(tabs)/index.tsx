@@ -3,6 +3,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
+import { RafHomeScreen } from '@/components/raf/RafTabs';
+import { OrganizationSelector } from '@/components/navigation/OrganizationSelector';
+import { useSettings } from '@/hooks/useSettings';
 import { setFightPortraitPreview } from '@/components/fights/fight-portrait-preview';
 import { HomeFeature } from '@/components/home/HomeFeature';
 import { FollowingEvent, RecentResults, ScheduleEvent } from '@/components/home/HomeProgramme';
@@ -23,6 +26,11 @@ import { haptics } from '@/utils/haptics';
 const noFights: Fight[] = [];
 
 export default function HomeScreen() {
+  const { settings } = useSettings();
+  return settings.organization === 'raf' ? <RafHomeScreen /> : <UfcHomeScreen />;
+}
+
+function UfcHomeScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors, scheme } = useTheme();
   const palette = homeColors[scheme];
@@ -73,6 +81,7 @@ export default function HomeScreen() {
       <View style={styles.masthead}>
         <Wordmark />
         <Text style={[editorial.label, styles.date, { color: colors.textMuted }]}>{formatEventDate(new Date().toISOString(), formatLocale)}</Text>
+        <OrganizationSelector />
       </View>
       <DataNotice status={status} />
       {loading && !data ? <LoadingSkeletonList count={3} /> : null}

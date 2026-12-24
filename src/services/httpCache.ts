@@ -96,6 +96,13 @@ export class HttpCache {
       path.startsWith(prefix) && now - entry.receivedAt <= MAX_STALE_MS ? [[path, entry.data]] : []);
   }
 
+  async freshData<T>(path: string, ttl: number): Promise<T | undefined> {
+    this.load ??= this.loadDisk();
+    await this.load;
+    const entry = this.entries.get(path);
+    return entry && !entry.meta.stale && this.now() - entry.receivedAt < ttl ? entry.data as T : undefined;
+  }
+
   private subscribe(path: string, persist: boolean, signal?: AbortSignal): Promise<CachedResponse> {
     checkCancelled(signal);
     let flight = this.flights.get(path);

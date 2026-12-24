@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon } from '@/components/ui/AppIcon';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
+import { useSettings } from '@/hooks/useSettings';
+import { rafLabels } from '@/i18n/raf';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { radii } from '@/theme/tokens';
@@ -24,7 +26,9 @@ const selectionCurve = cubicBezier(0.23, 1, 0.32, 1);
 
 function FloatingDock() {
   const { colors, isDark } = useTheme();
-  const { direction, t } = useI18n();
+  const { direction, t, locale } = useI18n();
+  const { settings } = useSettings();
+  const labels = settings.organization === 'raf' ? { ...t.tabs, rankings: rafLabels(locale).champions, fighters: rafLabels(locale).athletes } : t.tabs;
   const { bottom } = useSafeAreaInsets();
   const reducedMotion = useMotionPreference();
   const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
@@ -75,7 +79,7 @@ function FloatingDock() {
           {routes.map((route, index) => {
             const trigger = triggers[index];
             return (
-              <Pressable key={route.name} accessibilityRole="tab" accessibilityLabel={t.tabs[route.label]}
+              <Pressable key={route.name} accessibilityRole="tab" accessibilityLabel={labels[route.label]}
                 accessibilityState={{ selected: trigger.isFocused }}
                 android_ripple={{ color: colors.surfacePressed }}
                 onPress={(event) => {

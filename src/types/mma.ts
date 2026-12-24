@@ -1,3 +1,5 @@
+import type { OrganizationId } from './organization';
+
 import type { LanguagePreference } from '../i18n/languages';
 
 export type FightStatus = 'live' | 'upcoming' | 'completed' | 'cancelled' | 'unknown';
@@ -200,6 +202,7 @@ export interface NotificationPreferences {
 }
 
 export interface AppSettings {
+  organization: OrganizationId;
   themePreference: ThemePreference;
   languagePreference: LanguagePreference;
   dataSaver: boolean;

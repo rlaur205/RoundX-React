@@ -441,3 +441,90 @@ test('plural and dual match counts follow the selected language', async () => {
   assert.equal(formatCount(3, 'bouts', 'ar', 'ar-EG', t.ar), '٣ نزالات');
   assert.equal(formatCount(3, 'bouts', 'ja', 'ja-JP', t.ja), '3試合');
 });
+
+test('RAF keeps isolated paths and reuses cached cards, including after restarting the provider', async () => {
+  const { HttpRafProvider } = await import('../src/services/httpRafProvider.ts');
+  const { fetchRafFixture, rafFixtureIds } = await import('../src/data/rafFixtures.ts');
+  const h = harness();
+  const calls = [];
+  const fetcher = async (url, init) => {
+    const path = new URL(url).pathname;
+    calls.push(path);
+    if (path.startsWith('/v1/raf/')) return fetchRafFixture(url, init);
+    return Response.json(fixtures[path.slice(3)]);
+  };
+  const cache = new HttpCache(base, h.storage, fetcher);
+  const raf = new HttpRafProvider(cache);
+  const ufc = new HttpMmaProvider(cache);
+  const id = rafFixtureIds;
+  const [first, second, ufcProfile] = await Promise.all([
+    raf.card(id.event, {}), raf.card(id.event, {}), ufc.getFighterById('luna-reyes'),
+  ]);
+  assert.deepEqual(first, second);
+  assert.equal(first.organization, 'raf');
+  assert.equal(first.discipline, 'freestyle_wrestling');
+  assert.equal(ufcProfile.name, 'Luna Reyes');
+  const fresh = new HttpRafProvider(new HttpCache(base, h.storage, fetcher));
+  const bout = await fresh.bout(id.bout, id.event, {});
+  assert.deepEqual(bout.periods, [{ period: 1, scores: [6, 0] }, { period: 2, scores: [4, 0] }]);
+  assert.equal(bout.result.method, 'tech_fall');
+  assert.equal(bout.athletes[1].takedowns, 0);
+  assert.equal('roundStats' in bout, false);
+  assert.deepEqual(calls.sort(), ['/v1/fighters/luna-reyes', '/v1/fighters/luna-reyes/history', '/v1/raf/events/raf13']);
+});
+
+test('RAF catalog, roster, title and division use fixture-backed HTTP routes', async () => {
+  const { HttpRafProvider } = await import('../src/services/httpRafProvider.ts');
+  const { fetchRafFixture, rafFixtureIds } = await import('../src/data/rafFixtures.ts');
+  const calls = [];
+  const raf = new HttpRafProvider(new HttpCache(base, harness().storage, (url, init) => {
+    calls.push(url.slice(base.length));
+    return fetchRafFixture(url, init);
+  }));
+  const catalog = await raf.events('all', {});
+  const past = await raf.events('past', {});
+  const upcoming = await raf.events('upcoming', {});
+  assert.equal(past.length + upcoming.length, catalog.length);
+  assert.deepEqual(calls, ['/v1/raf/events?filter=all']);
+  const roster = await raf.directory(1, {});
+  const search = await raf.search('colby', {});
+  assert.equal(search[0].id, rafFixtureIds.athlete);
+  assert.ok(roster.athletes.some(({ id }) => id === search[0].id));
+  assert.equal((await raf.history(search[0].id, 1, {})).bouts[0].id, rafFixtureIds.bout);
+  const titles = await raf.champions({});
+  assert.ok(titles.some(({ vacant, champion }) => vacant && champion === null));
+  assert.equal((await raf.division('men-heavyweight', {})).athletes.length, 2);
+});
+
+test('RAF reads photo rights without rewriting them and does not match UFC ids in its cache', async () => {
+  const { HttpRafProvider } = await import('../src/services/httpRafProvider.ts');
+  const photo = { url: 'https://images.test/original.webp', credit: '© Real American Freestyle',
+    license: 'All rights reserved', attributionUrl: 'https://example.test/source', licenseUrl: null };
+  const path = '/raf/athletes/luna-reyes';
+  const h = harness();
+  const fetcher = async (url) => {
+    const path = new URL(url).pathname.slice(3);
+    h.calls.push(path);
+    return Response.json(path.startsWith('/raf') ? { data: { name: 'Fixture RAF', headshot: photo }, meta: {} }
+      : fixtures[path]);
+  };
+  const cache = new HttpCache(base, h.storage, fetcher);
+  const mma = new HttpMmaProvider(cache);
+  const raf = new HttpRafProvider(cache);
+  assert.equal((await mma.getFighterById('luna-reyes')).name, 'Luna Reyes');
+  assert.deepEqual((await raf.athlete('luna-reyes', {})).headshot, photo);
+  assert.deepEqual(h.calls, ['/fighters/luna-reyes', '/fighters/luna-reyes/history', path]);
+});
+
+test('organization preference defaults to UFC and RAF terminology covers all app locales', async () => {
+  const { readOrganization } = await import('../src/types/organization.ts');
+  const { rafCatalogs, rafLabels } = await import('../src/i18n/raf.ts');
+  const { supportedLocales } = await import('../src/i18n/languages.ts');
+  assert.equal(readOrganization(undefined), 'ufc');
+  assert.equal(readOrganization('unknown'), 'ufc');
+  assert.equal(readOrganization('raf'), 'raf');
+  assert.deepEqual(Object.keys(rafCatalogs).sort(), [...supportedLocales].sort());
+  assert.ok(Object.values(rafCatalogs).every((entries) => entries.length === 14 && entries.every(Boolean)));
+  assert.equal(rafLabels('es').techFall, 'Superioridad técnica');
+  assert.match(rafLabels('ar').wrestling, /\p{Script=Arabic}/u);
+});

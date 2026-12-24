@@ -3,6 +3,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
+import { RafEventsScreen } from '@/components/raf/RafTabs';
+import { useSettings } from '@/hooks/useSettings';
 import { EventCard } from '@/components/events/EventCard';
 import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
 import { EditorialSearch, EditorialTabs, PageHeading, SectionHeading, editorialStyles } from '@/components/ui/Editorial';
@@ -30,6 +32,11 @@ interface MonthGroup {
 }
 
 export default function EventsScreen() {
+  const { settings } = useSettings();
+  return settings.organization === 'raf' ? <RafEventsScreen /> : <UfcEventsScreen />;
+}
+
+function UfcEventsScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();

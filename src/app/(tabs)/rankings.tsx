@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { RafRankingsScreen } from '@/components/raf/RafTabs';
+import { useSettings } from '@/hooks/useSettings';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { ChampionHeroCard } from '@/components/rankings/ChampionHeroCard';
 import { RankingRow } from '@/components/rankings/RankingRow';
@@ -37,6 +39,11 @@ const WOMEN_WEIGHT_DIVISIONS: DivisionId[] = [
 ];
 
 export default function RankingsScreen() {
+  const { settings } = useSettings();
+  return settings.organization === 'raf' ? <RafRankingsScreen /> : <UfcRankingsScreen />;
+}
+
+function UfcRankingsScreen() {
   const bottomSpacing = useTabContentBottomSpacing();
   const { colors } = useTheme();
   const { t } = useI18n();

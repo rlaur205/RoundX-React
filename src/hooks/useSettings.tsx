@@ -12,9 +12,12 @@ import type {
   ThemePreference,
 } from '@/types/mma';
 
+import type { OrganizationId } from '@/types/organization';
+
 interface SettingsContextValue {
   settings: AppSettings;
   isLoaded: boolean;
+  setOrganization: (organization: OrganizationId) => void;
   setThemePreference: (theme: ThemePreference) => void;
   setLanguagePreference: (lang: LanguagePreference) => void;
   setDataSaver: (enabled: boolean) => void;
@@ -24,6 +27,7 @@ interface SettingsContextValue {
 const SettingsContext = createContext<SettingsContextValue>({
   settings: DEFAULT_SETTINGS,
   isLoaded: false,
+  setOrganization: () => {},
   setThemePreference: () => {},
   setLanguagePreference: () => {},
   setDataSaver: () => {},
@@ -53,6 +57,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const updateSettings = useCallback((updater: (prev: AppSettings) => AppSettings) => {
     setSettings(updater);
   }, []);
+
+  const setOrganization = useCallback((organization: OrganizationId) => {
+    updateSettings((prev) => ({ ...prev, organization }));
+  }, [updateSettings]);
 
   const setThemePreference = useCallback(
     (themePreference: ThemePreference) => {
@@ -92,6 +100,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     () => ({
       settings,
       isLoaded,
+      setOrganization,
       setThemePreference,
       setLanguagePreference,
       setDataSaver,
@@ -100,6 +109,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     [
       settings,
       isLoaded,
+      setOrganization,
       setThemePreference,
       setLanguagePreference,
       setDataSaver,

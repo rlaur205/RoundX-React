@@ -38,6 +38,9 @@ function RootNavigator() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="raf/event/[id]" options={{ headerBackButtonDisplayMode: 'minimal' }} />
+        <Stack.Screen name="raf/bout/[id]" options={{ headerBackButtonDisplayMode: 'minimal' }} />
+        <Stack.Screen name="raf/athlete/[id]" options={{ headerBackButtonDisplayMode: 'minimal' }} />
         <Stack.Screen name="language" options={{ headerBackButtonDisplayMode: 'minimal' }} />
         <Stack.Screen
           name="event/[id]"
