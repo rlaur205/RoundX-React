@@ -1,4 +1,4 @@
-import { evictDurableObject, reset, runInDurableObject } from "cloudflare:test";
+import { evictDurableObject, reset, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,8 +24,12 @@ const outbound = new Map<string, () => Response | Promise<Response>>();
 const calls: string[] = [];
 const official = new Map<string, string>();
 const officialCalls: string[] = [];
+let rankingsFeed: (() => Response) | undefined;
+let rankingsFeedCalls = 0;
 
 beforeEach(() => {
+	rankingsFeed = undefined;
+	rankingsFeedCalls = 0;
 	outbound.clear();
 	official.clear();
 	calls.length = 0;
@@ -33,6 +37,12 @@ beforeEach(() => {
 	vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
 		const req = new Request(input, init);
 		const url = new URL(req.url);
+		if (url.href === "https://rankings.example.test/raf") {
+			expect(req.headers.has("x-api-key")).toBe(false);
+			rankingsFeedCalls++;
+			if (!rankingsFeed) throw new Error("Unexpected rankings request");
+			return rankingsFeed();
+		}
 		if (url.origin === "https://www.ufcespanol.com" || url.origin === "https://www.ufc.com") {
 			expect(req.headers.has("x-api-key")).toBe(false);
 			expect(req.redirect).toBe("manual");
@@ -733,4 +743,41 @@ describe("RAF backend", () => {
 			expect(() => quota.reserve("event", start + 37 * MINUTE, true)).not.toThrow();
 		});
 	});
+});
+
+
+it("serves the published RAF ranks, champions and vacancies from one persistent snapshot", async () => {
+	const now = Date.parse("2026-12-24T12:00:00Z");
+	const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+	const athlete = { name: "Sample Athlete", profileId: null, wins: 3, losses: 1 };
+	const data = {
+		sourceUrl: "https://www.realamericanfreestyle.com/rankings",
+		publishedAt: "2026-12-23",
+		boards: ["men", "women", "crossover"].flatMap((group) => [
+			{ id: group + "-p4p", name: "PxP", group, kind: "p4p", champion: null, vacant: false,
+				entries: [{ rank: 2, athlete }, { rank: 5, athlete: { ...athlete, name: "Other Athlete" } }] },
+			{ id: group + "-division", name: "Division", group, kind: "division", champion: group === "men" ? athlete : null,
+				vacant: group === "women", entries: group === "crossover" ? [{ rank: 2, athlete }] : [] },
+		]),
+	};
+	rankingsFeed = () => Response.json(data);
+	const read = async () => {
+		const response = await request("/v1/raf/rankings");
+		expect(response.status).toBe(200);
+		return response.json();
+	};
+	const first = [await read(), await read()];
+	expect(first[0]).toEqual(first[1]);
+	expect(first[0]).toMatchObject({ data, meta: { stale: false } });
+	await runInDurableObject(store(), async (_object, state) => {
+		expect(state.storage.kv.get("raf:official-rankings")).toMatchObject({ data, stale: false });
+		expect(await state.storage.getAlarm()).toBe(now + 12 * HOUR);
+	});
+	expect(rankingsFeedCalls).toBe(1);
+	clock.mockReturnValue(now + 13 * HOUR);
+	rankingsFeed = () => Response.json({ ...data, boards: [] });
+	expect(await runDurableObjectAlarm(store())).toBe(true);
+	expect(await read()).toMatchObject({ data, meta: { stale: true, fetchedAt: first[0].meta.fetchedAt } });
+	expect(rankingsFeedCalls).toBe(2);
+	expect(calls).toEqual([]);
 });

@@ -1,11 +1,8 @@
-import { useLocales } from 'expo-localization';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { HomeFeature } from '@/components/home/HomeFeature';
-import { FighterRow } from '@/components/fighters/FighterRow';
-import { ChampionHeroCard } from '@/components/rankings/ChampionHeroCard';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { OrganizationSelector, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
@@ -23,17 +20,14 @@ import { formatCount } from '@/i18n/counts';
 import { localizeRegion } from '@/i18n/regions';
 import { homeColors } from '@/theme/home';
 import type { RafAthlete, RafAthleteRef, RafEvent } from '@/types/raf';
-import { formatDivisionLimit } from '@/utils/fighter-comparison';
 import { formatEventDate, formatMonthYear, getMonthKey } from '@/utils/formatters';
 import {
-  RafAthleteRow, RafBoutRow, RafCredits, RafEventRow, RafHeading, RafPage, RafPanel, RafState, RafText, styles, useRafFormatter,
+  RafAthleteRow, RafBoutRow, RafCredits, RafEventRow, RafHeading, RafPage, RafState, RafText, styles, useRafFormatter,
 } from './RafUI';
 
-import { athletePortrait, boutPresentation, eventPresentation, featuredBout, openRafAthlete, openRafBout, openRafEvent } from './raf-presentation';
+import { athletePortrait, boutPresentation, eventPresentation, featuredBout, openRafBout, openRafEvent } from './raf-presentation';
 
-const firstDirectory = (provider: HttpRafProvider, options: QueryOptions) => provider.directory(1, options);
 const allEvents = (provider: HttpRafProvider, options: QueryOptions) => provider.events('all', options);
-const champions = (provider: HttpRafProvider, options: QueryOptions) => provider.champions(options);
 const divisions = (provider: HttpRafProvider, options: QueryOptions) => provider.divisions(options);
 
 export function RafHomeScreen() {
@@ -139,65 +133,6 @@ function RafEventList({ initial }: { initial: 'upcoming' | 'past' }) {
   );
 }
 
-export function RafRankingsScreen() {
-  const [{ measurementSystem }] = useLocales();
-  const fmt = useRafFormatter();
-  const { colors } = useTheme();
-  const [selection, setSelection] = useState<'champions' | 'divisions'>('champions');
-  const titleList = useRafQuery(champions, selection === 'champions');
-  const divisionList = useRafQuery(divisions, selection === 'divisions');
-  const state = selection === 'champions' ? titleList : divisionList;
-  const roster = useRafQuery(firstDirectory, !!state.data?.some(({ champion }) => !!champion));
-  useOrganizationReady(!state.loading && !roster.loading);
-  return (
-    <RafPage tab refresh={async () => { await Promise.all([state.refresh(), roster.refresh()]); }}>
-      <RafHeading scope="rankings" title={fmt.labels.champions} />
-      <EditorialTabs options={[{ id: 'champions', label: fmt.labels.champions }, { id: 'divisions', label: fmt.labels.divisions }]}
-        selected={selection} onSelect={setSelection} />
-      <RafState state={state} empty={state.data?.length === 0 ? fmt.t.common.emptyTitle : undefined} emptyIcon="trophy" />
-      {selection === 'champions' ? titleList.data?.map((entry) => {
-        const division = fmt.weight(entry.id, entry.name ?? entry.division) ?? '';
-        const gender = entry.gender === 'male' ? fmt.t.rankings.men : entry.gender === 'female' ? fmt.t.rankings.women : null;
-        const champion = entry.champion;
-        const profile = champion && roster.data?.athletes.find(({ id }) => champion.id === id);
-        return champion ? <ChampionHeroCard key={entry.id} compact
-          fighter={athletePortrait(profile ?? champion)} divisionLabel={[division, gender].filter(Boolean).join(' · ')}
-          credit={<RafCredits photos={[profile?.headshot]} />} onPress={() => openRafAthlete(champion.id)} />
-          : <RafPanel key={entry.id}>
-            <SectionHeading title={division} />
-            <RafText kind="caption">{[gender, entry.vacant ? fmt.t.rankings.vacant : null].filter(Boolean).join(' · ')}</RafText>
-          </RafPanel>;
-      }) : null}
-      {selection === 'divisions' && divisionList.data?.length ? <View style={local.eventSection}>
-        {(['male', 'female', null] as const).map((gender) => {
-          const entries = divisionList.data?.filter((entry) => gender ? entry.gender === gender : !['male', 'female'].includes(entry.gender ?? '')) ?? [];
-          if (!entries.length) return null;
-          return <View key={gender ?? 'all'} style={local.eventSection}>
-            {gender ? <SectionHeading title={gender === 'male' ? fmt.t.rankings.men : fmt.t.rankings.women} /> : null}
-            <GroupedSection>
-              {entries.map((entry, index) => {
-                const champion = entry.champion;
-                const profile = champion && roster.data?.athletes.find(({ id }) => champion.id === id);
-                const division = fmt.weight(entry.id, entry.name) ?? entry.id;
-                const weight = formatDivisionLimit(entry.limitLb, fmt.formatLocale, measurementSystem);
-                return champion ? <FighterRow key={entry.id} fighter={athletePortrait(profile ?? champion)}
-                  title={division} subtitle={[champion.name, weight].filter(Boolean).join(' · ')}
-                  credit={<RafCredits photos={[profile?.headshot]} />} showRecord={false}
-                  first={index === 0} last={index === entries.length - 1} onPress={() => openRafAthlete(champion.id)} />
-                  : <View key={entry.id} style={[local.vacancy, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]}>
-                    <RafText tone="primary" kind="bodyMedium">{division}</RafText>
-                    <RafText kind="caption">{[entry.vacant ? fmt.t.rankings.vacant : null, weight].filter(Boolean).join(' · ')}</RafText>
-                  </View>;
-              })}
-            </GroupedSection>
-          </View>;
-        })}
-      </View> : null}
-      <DemoFooter />
-    </RafPage>
-  );
-}
-
 type DirectoryRow = RafAthleteRef & Partial<RafAthlete>;
 
 export function RafDirectoryScreen() {
@@ -283,6 +218,5 @@ const local = StyleSheet.create({
   action: { minHeight: 44, justifyContent: 'center' },
   stack: { gap: 12 },
   eventSection: { gap: 7 },
-  vacancy: { minHeight: 62, padding: 12, justifyContent: 'center', gap: 3 },
   directoryHeader: { gap: 10, paddingBottom: 12 },
 });

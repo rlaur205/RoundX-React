@@ -1,3 +1,4 @@
+import type { RafRankings } from '@/types/raf-rankings';
 import type { RafAthlete, RafBout, RafCard, RafDivision, RafDivisionDetail, RafEvent, RafLive, RafSearch, RafTitle } from '@/types/raf';
 import { HttpCache } from './httpCache';
 import type { QueryOptions } from './mmaProvider';
@@ -61,6 +62,10 @@ export class HttpRafProvider {
 
   division(id: string, options: QueryOptions) {
     return this.read<RafDivisionDetail>('/divisions/' + encodeURIComponent(id), HOUR, options);
+  }
+
+  rankings(options: QueryOptions) {
+    return this.read<RafRankings>('/rankings', HOUR, options);
   }
 
   champions(options: QueryOptions) {

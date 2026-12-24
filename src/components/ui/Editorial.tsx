@@ -67,16 +67,17 @@ interface Option<T extends string | number> {
   live?: boolean;
 }
 
-export function EditorialTabs<T extends string | number>({ options, selected, onSelect, scroll, label }: {
+export function EditorialTabs<T extends string | number>({ options, selected, onSelect, scroll, label, rounded }: {
   options: readonly Option<T>[];
   selected: T;
   onSelect: (id: T) => void;
   scroll?: boolean;
+  rounded?: boolean;
   label?: string;
 }) {
   const { colors } = useTheme();
   const tabs = (
-    <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.tabs, scroll ? styles.scrollTabs : { backgroundColor: colors.surfaceRecessed }]}>
+    <View accessibilityRole="tablist" accessibilityLabel={label} style={[styles.tabs, scroll ? styles.scrollTabs : { backgroundColor: colors.surfaceRecessed }, rounded && !scroll && styles.roundedTrack]}>
       {options.map(({ id, label, spoken, live }) => {
         const active = id === selected;
         return (
@@ -89,7 +90,7 @@ export function EditorialTabs<T extends string | number>({ options, selected, on
             }}
             style={[styles.tab, !scroll && styles.equalTab]}>
             {({ pressed }) => (
-              <View style={[styles.tabSurface, {
+              <View style={[styles.tabSurface, rounded && styles.roundedTab, {
                 backgroundColor: active ? colors.signal
                   : pressed ? colors.surfacePressed : scroll ? colors.surface : 'transparent',
               }]}>
@@ -143,6 +144,8 @@ const styles = StyleSheet.create({
   primary: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radii.inner, borderCurve: 'continuous' },
   actionText: { flexShrink: 1 },
   tabs: { flexDirection: 'row', borderRadius: radii.inner, paddingHorizontal: 3, gap: 3 },
+  roundedTrack: { borderRadius: radii.control, overflow: 'hidden' },
+  roundedTab: { borderRadius: radii.control, overflow: 'hidden' },
   scrollTabs: { paddingHorizontal: 0, paddingVertical: 4, gap: 6 },
   rail: { flexGrow: 1 },
   tab: {

@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { OrganizationContent, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
-import { RafRankingsScreen } from '@/components/raf/RafTabs';
+import { RafRankingsScreen } from '@/components/raf/RafRankingsScreen';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { ChampionHeroCard } from '@/components/rankings/ChampionHeroCard';
 import { RankingRow } from '@/components/rankings/RankingRow';

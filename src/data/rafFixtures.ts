@@ -1,3 +1,4 @@
+import type { RafRankings, RafRankingBoard } from '@/types/raf-rankings';
 import type { RafAthlete, RafBout, RafCard, RafDivision, RafTitle } from '@/types/raf';
 
 const identity = { organization: 'raf', discipline: 'freestyle_wrestling' } as const;
@@ -104,6 +105,24 @@ for (const event of events) {
 
 export const rafFixtureIds = { event: previous.id, bout: previous.bouts[0].id, athlete: colby.id } as const;
 
+// These fictional entries are served only by the development fixture provider.
+const rankingFixture: RafRankings = {
+  publishedAt: '2026-12-20',
+  sourceUrl: 'https://www.realamericanfreestyle.com/rankings',
+  boards: (['men', 'women', 'crossover'] as const).flatMap((group) => {
+    const champion = { name: group === 'women' ? 'Camila Demo' : 'Alex Demo', profileId: null, wins: 5, losses: 1 };
+    const contender = { name: 'Taylor Demo', profileId: null, wins: 4, losses: 2 };
+    return [
+      { id: group + '-p4p', name: 'PxP', group, kind: 'p4p', champion: null, vacant: false,
+        entries: [{ rank: 1, athlete: champion }, { rank: 3, athlete: contender }] },
+      { id: group === 'men' ? 'men-heavyweight' : group + '-division',
+        name: group === 'men' ? 'Heavyweight' : group === 'women' ? 'Women’s Middleweight' : 'Cruiserweight Crossover',
+        group, kind: 'division', champion: group === 'women' ? null : champion, vacant: group === 'women',
+        entries: group === 'men' ? [{ rank: 1, athlete: contender }] : [] },
+    ] satisfies RafRankingBoard[];
+  }),
+};
+
 export const fetchRafFixture: typeof fetch = async (input) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   const [, , , resource, id, section] = url.pathname.split('/');
@@ -137,9 +156,10 @@ export const fetchRafFixture: typeof fetch = async (input) => {
       };
       break;
     }
+    case 'rankings': data = rankingFixture; break;
     case 'champions': data = titles; break;
     case 'live': data = { ...identity, state: 'outside_event_window', recommendedPollSeconds: null, events: [] }; break;
   }
-  const body = data === undefined ? { error: { code: 'not_found' } } : { data, meta: { fetchedAt: new Date().toISOString(), stale: false } };
+  const body = data === undefined ? { error: { code: 'not_found' } } : { data, meta: { fetchedAt: new Date().toISOString(), stale: resource === 'rankings' && process.env.EXPO_PUBLIC_ROUNDX_RANKINGS_DEMO_STALE === '1' } };
   return new Response(JSON.stringify(body), { status: data === undefined ? 404 : 200 });
 };

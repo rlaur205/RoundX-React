@@ -138,6 +138,9 @@ async function rafRoute(url: URL, store: Store): Promise<Response> {
 			if (first === second) badRequest();
 			return respond(await store.readRafHeadToHead([first, second].sort().join(":")));
 		}
+		case "/v1/raf/rankings":
+			query(url);
+			return respond(await store.readRafRankings());
 		case "/v1/raf/divisions":
 			query(url);
 			return respond(await store.readRafDivisions());

@@ -2,6 +2,9 @@ import { DurableObject } from "cloudflare:workers";
 
 import { ApiError, type Failure } from "./errors";
 import type { EventSummary, FighterComparisonProfile, FighterProfile, FighterSummary, LiveBoard, MmaEvent, Resource, Resources } from "./mma";
+import type { RafRankings } from "../../src/types/raf-rankings";
+import { loadRafRankingsPage } from "./providers/raf-rankings-page";
+import { loadRafRankings } from "./providers/raf-rankings";
 import { RAF, UFC, type Organization } from "./organizations";
 import { createCitoClient, createCitoProvider, type CitoClient } from "./providers/cito";
 import { createRafProvider, type RafChampion, type RafResource, type RafResources } from "./providers/cito-raf";
@@ -65,7 +68,12 @@ function positiveInteger(value: string, fallback: number, min = 1): number {
 	return Number.isSafeInteger(parsed) && parsed >= min ? parsed : fallback;
 }
 
-export class MmaDataStore extends DurableObject<Env> {
+type RankingsEnv = Env & { RAF_RANKINGS_FEED_URL?: string; RAF_RANKINGS_PRIVATE?: string };
+type RankingsCache = { data?: RafRankings; fetchedAt?: number; nextRefresh: number; stale: boolean };
+const rankingsKey = "raf:official-rankings";
+
+export class MmaDataStore extends DurableObject<RankingsEnv> {
+	private rankingsRefresh?: Promise<RankingsCache>;
 	private readonly sql = this.ctx.storage.sql;
 	private readonly quota = new Quota(
 		this.ctx.storage.kv,
@@ -77,7 +85,7 @@ export class MmaDataStore extends DurableObject<Env> {
 	// Keep quota feedback ordered before sending another request, even for distinct cache keys.
 	private tail = Promise.resolve();
 
-	constructor(ctx: DurableObjectState, env: Env) {
+	constructor(ctx: DurableObjectState, env: RankingsEnv) {
 		super(ctx, env);
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS cache (
 			key TEXT PRIMARY KEY, entry TEXT NOT NULL, expires_at INTEGER NOT NULL
@@ -126,15 +134,121 @@ export class MmaDataStore extends DurableObject<Env> {
 		return this.readCached(RAF, resource, id, load, (data, now) => this.rafPolicy(resource, data, now));
 	}
 
+	private get rankingsEnabled(): boolean {
+		return this.env.RAF_RANKINGS_PRIVATE === "1" || !!this.env.RAF_RANKINGS_FEED_URL;
+	}
+
+	async readRafRankings(): Promise<ReadResult<RafRankings>> {
+		if (!this.rankingsEnabled) return { ok: false, failure: { code: "coverage_unavailable" } };
+		const cached = this.ctx.storage.kv.get<RankingsCache>(rankingsKey);
+		const state = cached && cached.nextRefresh > Date.now() ? cached : await this.refreshRafRankings();
+		return state.data
+			? { ok: true, data: state.data, fetchedAt: state.fetchedAt ?? null, stale: state.stale }
+			: { ok: false, failure: { code: "upstream_unavailable" } };
+	}
+
+	async alarm() {
+		if (!this.rankingsEnabled) return;
+		const cached = this.ctx.storage.kv.get<RankingsCache>(rankingsKey);
+		if (cached && cached.nextRefresh > Date.now()) {
+			await this.ctx.storage.setAlarm(cached.nextRefresh);
+		} else {
+			await this.refreshRafRankings();
+		}
+	}
+
+	private refreshRafRankings(): Promise<RankingsCache> {
+		if (!this.rankingsRefresh) {
+			this.rankingsRefresh = this.updateRafRankings().finally(() => { this.rankingsRefresh = undefined; });
+		}
+		return this.rankingsRefresh;
+	}
+
+	private async updateRafRankings(): Promise<RankingsCache> {
+		const cached = this.ctx.storage.kv.get<RankingsCache>(rankingsKey);
+		let next: RankingsCache;
+		try {
+			const data = this.env.RAF_RANKINGS_FEED_URL
+				? await loadRafRankings(this.env.RAF_RANKINGS_FEED_URL)
+				: await loadRafRankingsPage();
+			if (cached?.data && Date.parse(data.publishedAt) < Date.parse(cached.data.publishedAt)) {
+				throw new ApiError({ code: "invalid_upstream_data" });
+			}
+			const now = Date.now();
+			next = { data, fetchedAt: now, nextRefresh: now + 12 * HOUR, stale: false };
+		} catch {
+			next = { ...cached, nextRefresh: Date.now() + 12 * HOUR, stale: true };
+		}
+		this.ctx.storage.kv.put(rankingsKey, next);
+		await this.ctx.storage.setAlarm(next.nextRefresh);
+		return next;
+	}
+
 	readRafUpcoming() { return this.readRaf("upcoming"); }
 	readRafHistory() { return this.readRaf("history"); }
-	readRafAthletes(page: string) { return this.readRaf("athletes", page); }
+	async readRafAthletes(page: string): Promise<ReadResult<RafResources["athletes"]>> {
+		const roster = await this.readRaf("athletes", page);
+		if (!roster.ok || this.env.RAF_RANKINGS_PRIVATE !== "1") return roster;
+		const rankings = await this.readRafRankings();
+		return {
+			...roster, stale: roster.stale || !rankings.ok || rankings.stale,
+			data: { ...roster.data, athletes: roster.data.athletes.map((athlete) => ({
+				...athlete, titles: rankings.ok ? this.officialTitles(athlete, rankings.data) : null,
+			})) },
+		};
+	}
 	readRafSearch(term: string) { return this.readRaf("search", term); }
-	readRafAthlete(id: string) { return this.readRaf("athlete", id); }
+	async readRafAthlete(id: string): Promise<ReadResult<RafResources["athlete"]>> {
+		const profile = await this.readRaf("athlete", id);
+		if (!profile.ok || this.env.RAF_RANKINGS_PRIVATE !== "1") return profile;
+		const rankings = await this.readRafRankings();
+		return {
+			...profile, stale: profile.stale || !rankings.ok || rankings.stale,
+			data: { ...profile.data, titles: rankings.ok ? this.officialTitles(profile.data, rankings.data) : null },
+		};
+	}
+
+	private officialTitles(athlete: RafResources["athlete"], rankings: RafRankings) {
+		const normalize = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "")
+			.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+		return rankings.boards.filter(({ kind, champion }) => kind === "division" && champion
+			&& (champion.profileId === athlete.id || (champion.officialSlug === athlete.id
+				&& normalize(champion.name) === normalize(athlete.name))))
+			.map(({ id, name }) => ({ id, name, type: null }));
+	}
 	readRafAthleteHistory(id: string, page: string) { return this.readRaf("athleteHistory", `${id}:${page}`); }
 	readRafHeadToHead(pair: string) { return this.readRaf("headToHead", pair); }
-	readRafDivisions() { return this.readRaf("divisions"); }
-	readRafDivision(id: string) { return this.readRaf("division", id); }
+	async readRafDivisions(): Promise<ReadResult<RafResources["divisions"]>> {
+		if (this.env.RAF_RANKINGS_PRIVATE !== "1") return this.readRaf("divisions");
+		const rankings = await this.readRafRankings();
+		if (!rankings.ok) return rankings;
+		const cached = this.get<RafResources["divisions"]>(cacheKey(RAF, "divisions", ""))?.value?.data;
+		const data = rankings.data.boards.filter(({ kind }) => kind === "division").map((board) => {
+			const published = board.champion;
+			const id = published?.profileId ?? published?.officialSlug;
+			return {
+				...RAF, id: board.id, name: board.name, gender: board.group === "women" ? "female" : "male",
+				limitLb: cached?.find(({ id }) => id === board.id)?.limitLb ?? null,
+				vacant: board.vacant,
+				champion: id && published ? { ...RAF, id, name: published.name } : null,
+			};
+		});
+		return { ...rankings, data };
+	}
+	async readRafDivision(id: string): Promise<ReadResult<RafResources["division"]>> {
+		const detail = await this.readRaf("division", id);
+		if (!detail.ok || this.env.RAF_RANKINGS_PRIVATE !== "1") return detail;
+		const rankings = await this.readRafDivisions();
+		const official = rankings.ok ? rankings.data.find((division) => division.id === id) : undefined;
+		const champion = official?.champion ?? null;
+		const vacant = official?.vacant ?? null;
+		const title = official && detail.data.title ? { ...detail.data.title, champion, vacant } : null;
+		return {
+			...detail,
+			stale: detail.stale || !rankings.ok || rankings.stale,
+			data: { ...detail.data, champion, vacant, title },
+		};
+	}
 	async readRafChampions(): Promise<ReadResult<RafChampion[]>> {
 		const divisions = await this.readRafDivisions();
 		if (!divisions.ok) return divisions;

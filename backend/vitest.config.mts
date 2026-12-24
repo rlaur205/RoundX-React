@@ -7,7 +7,7 @@ export default defineConfig({
 		cloudflareTest({
 			wrangler: { configPath: "./wrangler.jsonc" },
 			miniflare: {
-				bindings: { CITO_API_KEY: "fixture-key" },
+				bindings: { CITO_API_KEY: "fixture-key", RAF_RANKINGS_PRIVATE: "0", RAF_RANKINGS_FEED_URL: "https://rankings.example.test/raf" },
 				outboundService: () => new Response("Unexpected external request in tests", { status: 599 }),
 			},
 		}),

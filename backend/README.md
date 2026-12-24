@@ -90,3 +90,13 @@ El 22 de diciembre de 2026 se desplegó `roundx-api` en la versión `179c913e-3c
 La prueba utilizó 13 llamadas HTTP reales a Cito. Ocho rutas que necesitaban actualizar datos y una consulta de seguimiento consumieron 9 créditos. Cuatro lecturas de `/api/v1/health` de Cito consumieron 0 créditos. El saldo pasó de 497 a 488. Una lectura intermedia mostró 494 después de que el feed ya había reportado 488, por lo que la comprobación de duplicados se basó en los registros por petición y en las marcas `fetchedAt`. Las 14 consultas repetidas generaron 0 llamadas adicionales a Cito. Los resultados de dos rutas conservaron su fecha de caché después del despliegue final. [Cuotas y cabeceras de Cito](https://citoapi.com/docs/rate-limits/)
 
 La clave `FREE` permitió consultar eventos, carteleras, resultados y estadísticas por asalto de UFC 335, los 13 rankings de medios, directorio, búsqueda y perfil. El historial de Islam Makhachev devolvió 0 peleas dentro de la ventana de 30 días. El feed REST de seguimiento respondió con HTTP 200 y 0 peleas activas fuera de una cartelera. La comprobación temporal se retiró y su ruta devuelve HTTP 404 en la versión final. [Documentación UFC de Cito](https://citoapi.com/docs/api/ufc/)
+
+### Rankings oficiales de RAF en pruebas privadas
+
+Para habilitar la lectura directa en un Worker local, ejecuta desde la raíz:
+
+```bash
+pnpm --dir backend exec wrangler dev --local --var RAF_RANKINGS_PRIVATE:1
+```
+
+Consulta `/v1/raf/rankings`. El Worker lee la página pública de RAF sin descargar retratos y guarda una sola publicación validada en el Durable Object. Programa la próxima lectura a las doce horas y conserva la publicación anterior, marcada como desactualizada, si la fuente falla. Activa esta opción únicamente en un entorno privado. El cliente usa el directorio de Cito para asociar perfiles y sus fotografías cuando coinciden el identificador y el nombre. La interfaz conserva el crédito de las fotografías disponibles.

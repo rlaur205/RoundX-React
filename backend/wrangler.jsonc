@@ -13,7 +13,8 @@
 	},
 	"vars": {
 		"CITO_MONTHLY_BUDGET": "500",
-		"LIVE_REFRESH_SECONDS": "360"
+		"LIVE_REFRESH_SECONDS": "360",
+		"RAF_RANKINGS_PRIVATE": "1"
 	},
 	"durable_objects": {
 		"bindings": [

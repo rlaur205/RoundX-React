@@ -11,14 +11,15 @@ import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter, RankingEntry } from '@/types/mma';
 import { formatDigits, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
-export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisionLabel, titleDefenses, entry, onPress, compact, credit }: {
+export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisionLabel, titleDefenses, entry, onPress, compact, credit, recordText }: {
   fighter: Fighter;
   divisionLabel: string;
   titleDefenses?: number;
   entry?: RankingEntry;
   compact?: boolean;
   credit?: React.ReactNode;
-  onPress: () => void;
+  recordText?: string;
+  onPress?: () => void;
 }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
@@ -28,7 +29,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
   const rank = entry ? formatDigits(String(entry.rank).padStart(2, '0'), formatLocale) : t.common.champion;
   const country = fighterCountry(fighter, locale);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
+    <Pressable accessibilityRole={onPress ? "button" : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => [
       styles.feature, compact && styles.compact, stacked && styles.stack, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },
     ]}>
       <View style={[styles.photo, compact && styles.compactPhoto, stacked && styles.stackedPhoto]}>
@@ -46,7 +47,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
         <View style={styles.metrics}>
           {(!compact || fighter.record.wins != null || fighter.record.losses != null) ? <View>
             <Text style={[editorial.label, { color: colors.textMuted }]}>{t.rankings.recordLabel}</Text>
-            <Text style={[editorial.number, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
+            <Text style={[editorial.number, { color: colors.textPrimary }]}>{recordText ?? formatRecord(fighter.record, formatLocale)}</Text>
           </View> : null}
           {!entry && !compact ? (
             <View>
@@ -56,7 +57,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
           ) : delta !== 0 ? (
             <Text style={[typography.caption, { color: delta > 0 ? colors.success : colors.danger }]}>{delta > 0 ? '+' : ''}{delta}</Text>
           ) : null}
-          <View style={styles.arrow}><AppIcon name="arrowUpRight" color={colors.textMuted} size={18} /></View>
+          {onPress ? <View style={styles.arrow}><AppIcon name="arrowUpRight" color={colors.textMuted} size={18} /></View> : null}
         </View>
         {credit}
       </View>

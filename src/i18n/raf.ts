@@ -29,3 +29,22 @@ export function rafLabels(locale: SupportedLocale) {
   const [organization, wrestling, athletes, champions, divisions, titles, search, points, period, techFall, fall, criteria, forfeit, close] = rafCatalogs[locale];
   return { organization, wrestling, athletes, champions, divisions, titles, search, points, period, techFall, fall, criteria, forfeit, close };
 }
+
+export const rafRankingLabels = {
+  en: { title: 'RAF Rankings', cruiserweight: 'Cruiserweight', injured: 'Injured', newEntry: 'Previously unranked' },
+  es: { title: 'Clasificación RAF', cruiserweight: 'Peso crucero', injured: 'Lesión', newEntry: 'Sin clasificación anterior' },
+  pt: { title: 'Ranking RAF', cruiserweight: 'Peso-cruzador', injured: 'Lesão', newEntry: 'Sem classificação anterior' },
+  fr: { title: 'Classement RAF', cruiserweight: 'Poids lourds-légers', injured: 'Blessure', newEntry: 'Précédemment non classé' },
+  it: { title: 'Classifica RAF', cruiserweight: 'Pesi massimi leggeri', injured: 'Infortunio', newEntry: 'Prima non classificato' },
+  de: { title: 'RAF-Rangliste', cruiserweight: 'Cruisergewicht', injured: 'Verletzung', newEntry: 'Zuvor ohne Platzierung' },
+  ru: { title: 'Рейтинг RAF', cruiserweight: 'Первый тяжёлый вес', injured: 'Травма', newEntry: 'Ранее вне рейтинга' },
+  ar: { title: 'تصنيف RAF', cruiserweight: 'وزن الطراد', injured: 'إصابة', newEntry: 'غير مصنف سابقًا' },
+  ja: { title: 'RAFランキング', cruiserweight: 'クルーザー級', injured: '負傷', newEntry: '前回ランク外' },
+  ko: { title: 'RAF 랭킹', cruiserweight: '크루저급', injured: '부상', newEntry: '이전 순위 없음' },
+  'zh-Hans': { title: 'RAF 排名', cruiserweight: '次重量级', injured: '受伤', newEntry: '此前未上榜' },
+  'zh-Hant': { title: 'RAF 排名', cruiserweight: '次重量級', injured: '受傷', newEntry: '此前未上榜' },
+  tr: { title: 'RAF sıralaması', cruiserweight: 'Kruvazör sıklet', injured: 'Sakat', newEntry: 'Önceden sıralamada yok' },
+  id: { title: 'Peringkat RAF', cruiserweight: 'Kelas penjelajah', injured: 'Cedera', newEntry: 'Sebelumnya tanpa peringkat' },
+  hi: { title: 'RAF रैंकिंग', cruiserweight: 'क्रूज़रवेट', injured: 'चोटिल', newEntry: 'पहले रैंकिंग में नहीं' },
+  pl: { title: 'Ranking RAF', cruiserweight: 'Waga junior ciężka', injured: 'Kontuzja', newEntry: 'Wcześniej poza rankingiem' },
+} satisfies Record<SupportedLocale, { title: string; cruiserweight: string; injured: string; newEntry: string }>;
