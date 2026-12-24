@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../src/index";
 import type { Fight, MmaEvent } from "../src/mma";
-import { event as decodeEvent } from "../src/providers/cito-decode";
+import { event as decodeEvent, fight as decodeFight, fighter as decodeFighter } from "../src/providers/cito-decode";
 import { DAY, HOUR, MINUTE, Quota } from "../src/quota";
 import { cards, citoCard, officialPages } from "./card-fixtures";
 import { completedFight, fighter, mediaRankings, pastEvent, scheduledEvent, upstream } from "./fixtures";
@@ -294,6 +294,42 @@ describe("RoundX Worker", () => {
 		});
 		expect(await (await request("/v1/fights/13579/rounds?round=1")).json()).toMatchObject({ data: [] });
 		expect(calls).toEqual([path]);
+	});
+
+	it.each([
+		{ cache: "complete", fresh: ["luna-reyes", "maria-sol"], expired: [] },
+		{ cache: "partial", fresh: ["luna-reyes"], expired: [] },
+		{ cache: "expired", fresh: [], expired: ["luna-reyes", "maria-sol"] },
+		{ cache: "empty", fresh: [], expired: [] },
+	])("enriches the fight from $cache profile cache without calling Cito", async ({ fresh, expired }) => {
+		const event = decodeEvent(pastEvent);
+		const fight = decodeFight(completedFight, event.id);
+		await runInDurableObject(store(), (_object, state) => {
+			const now = Date.now();
+			const seed = (key: string, data: unknown, freshUntil: number) => {
+				const value = { data, fetchedAt: now - 2 * DAY, freshUntil, staleUntil: now + DAY };
+				state.storage.sql.exec("INSERT INTO cache VALUES (?, ?, ?)", key, JSON.stringify({ value }), value.staleUntil);
+			};
+			seed("fight:13579", { fight, event }, now + DAY);
+			for (const slug of [...fresh, ...expired]) {
+				const profile = decodeFighter({ ...fighter, slug, age: 30, stance: "Southpaw", record: { wins: 0, losses: 2 } });
+				seed("fighter:" + slug, profile, fresh.includes(slug) ? now + DAY : now - MINUTE);
+			}
+		});
+
+		const response = await request("/v1/fights/13579");
+		expect(response.status).toBe(200);
+		const { data } = await response.json<{ data: Record<string, unknown> }>();
+		expect(data).toMatchObject({ fight: { id: "13579" }, event: { id: "ufc-900" } });
+		if (fresh.length) {
+			expect(data.comparisonProfiles).toEqual(fresh.map((id) => ({
+				id, age: 30, heightCm: 165.1, reachCm: null, stance: "Southpaw",
+				record: { wins: 0, losses: 2, draws: null },
+			})));
+		} else {
+			expect(data).not.toHaveProperty("comparisonProfiles");
+		}
+		expect(calls).toEqual([]);
 	});
 
 	it("coalesces ranking filters, keeps ties and persists the cache after eviction", async () => {

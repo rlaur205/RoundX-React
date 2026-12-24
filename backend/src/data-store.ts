@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 import { ApiError, type Failure } from "./errors";
-import type { EventSummary, FighterSummary, LiveBoard, MmaEvent, Resource, Resources } from "./mma";
+import type { EventSummary, FighterComparisonProfile, FighterProfile, FighterSummary, LiveBoard, MmaEvent, Resource, Resources } from "./mma";
 import { createCitoProvider } from "./providers/cito";
 import { applyCard, applyFight, applySchedule, loadOfficialCard, officialSlug, type OfficialCard } from "./providers/ufc-card";
 import { DAY, HOUR, MINUTE, Quota } from "./quota";
@@ -101,7 +101,24 @@ export class MmaDataStore extends DurableObject<Env> {
 		const { fight, event } = result.data;
 		const official = await this.officialCard(event);
 		const [restored] = this.restorePhotos([applyFight(fight, official)]);
-		return { ...result, data: { fight: restored, event: applySchedule(event, official) } };
+		const comparisonProfiles: FighterComparisonProfile[] = [];
+		const now = Date.now();
+		for (const id of new Set([restored.redFighter?.id, restored.blueFighter?.id])) {
+			if (!id) continue;
+			// Read the stored profile directly so a cache miss never schedules an upstream refresh.
+			const value = this.get<FighterProfile>(`fighter:${id}`)?.value;
+			if (!value || value.freshUntil <= now || value.data.id !== id) continue;
+			const { age, heightCm, reachCm, stance, record: { wins, losses, draws } } = value.data;
+			comparisonProfiles.push({ id, age, heightCm, reachCm, stance, record: { wins, losses, draws } });
+		}
+		return {
+			...result,
+			data: {
+				fight: restored,
+				event: applySchedule(event, official),
+				...(comparisonProfiles.length ? { comparisonProfiles } : {}),
+			},
+		};
 	}
 
 	readRankings(): Promise<ReadResult<Resources["rankings"]>> {

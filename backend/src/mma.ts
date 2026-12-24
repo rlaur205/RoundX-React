@@ -37,6 +37,10 @@ export interface FighterProfile extends FighterSummary {
 	careerStats: NullableFields<FighterCareerStats> | null;
 }
 
+export type FighterComparisonProfile = Pick<FighterProfile, "id" | "age" | "heightCm" | "reachCm" | "stance"> & {
+	record: Pick<FighterProfile["record"], "wins" | "losses" | "draws">;
+};
+
 export interface FightHistory {
 	fights: {
 		fightId: string | null;
@@ -140,7 +144,7 @@ export interface Resources {
 	recent: MmaEvent[];
 	eventSearch: MmaEvent[];
 	event: MmaEvent;
-	fight: { fight: Fight; event: EventSummary };
+	fight: { fight: Fight; event: EventSummary; comparisonProfiles?: FighterComparisonProfile[] };
 	rankings: RankingBoard[];
 	fighters: { fighters: FighterProfile[]; nextPage: number | null };
 	search: FighterProfile[];

@@ -1,5 +1,5 @@
 import type {
-  EventSummary, Fight as FightDto, FightHistory, FighterProfile, FighterSummary, LiveBoard,
+  EventSummary, Fight as FightDto, FightHistory, FighterComparisonProfile, FighterProfile, FighterSummary, LiveBoard,
   MmaEvent as EventDto, Resources,
 } from '../../backend/src/mma';
 import { standingPortraitUrl } from '../components/fighters/portrait-source';
@@ -123,7 +123,7 @@ export class HttpMmaProvider implements MmaDataProvider {
     return optional(async () => {
       const { data } = await this.cache.read<Resources['fight']>('/fights/' + encodeURIComponent(id), 5 * MINUTE, true, options);
       const fight = this.fight(data.fight);
-      return { fight, event: this.event(data.event, [fight]) };
+      return { fight, event: this.event(data.event, [fight]), comparisonProfiles: data.comparisonProfiles };
     });
   }
 
@@ -203,7 +203,9 @@ export class HttpMmaProvider implements MmaDataProvider {
     return Object.fromEntries(this.fighters);
   }
 
-  async getCachedFightComparison(ids: readonly string[]): Promise<Partial<Record<string, FighterComparison>>> {
+  async getCachedFightComparison(
+    ids: readonly string[], sharedProfiles: readonly FighterComparisonProfile[] = [],
+  ): Promise<Partial<Record<string, FighterComparison>>> {
     const requested = new Set(ids.filter(Boolean));
     if (!requested.size) return {};
     const stats = new Map<string, FighterComparison>();
@@ -227,7 +229,7 @@ export class HttpMmaProvider implements MmaDataProvider {
       const fighter = this.fighters.get(id);
       if (fighter) add(id, fighter);
     }
-    // Bout responses contain summaries. Use already downloaded profiles without a read-through request.
+    // Prefer already downloaded profiles for each known field.
     const cached = await this.cache.cachedEntries('/fighters');
     const profilePaths = new Map([...requested].map((id) => ['/fighters/' + encodeURIComponent(id), id]));
     for (const [path, value] of cached) {
@@ -245,6 +247,7 @@ export class HttpMmaProvider implements MmaDataProvider {
         if (dto && requested.has(dto.id)) add(dto.id, dto);
       }
     }
+    for (const dto of sharedProfiles) add(dto.id, dto);
     return Object.fromEntries(stats);
   }
 

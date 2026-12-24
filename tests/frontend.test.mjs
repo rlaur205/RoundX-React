@@ -55,9 +55,17 @@ test('home, events and details reuse bundled references and expose missing cards
 
 test('fight comparison reuses persisted profiles and directory data without another request', async () => {
   const path = '/fighters/luna-reyes';
+  const fightPath = '/fights/13579';
   const directory = fixtures['/fighters?page=1'];
   const h = harness({
     ...fixtures,
+    [fightPath]: {
+      ...fixtures[fightPath],
+      data: {
+        ...fixtures[fightPath].data,
+        comparisonProfiles: [{ ...fixtures[path].data, heightCm: 180, age: 31 }],
+      },
+    },
     [path]: {
       ...fixtures[path],
       data: { ...fixtures[path].data, record: { wins: 0, losses: 0, draws: 0, noContests: 0 } },
@@ -72,13 +80,31 @@ test('fight comparison reuses persisted profiles and directory data without anot
   await warm.getFightersPage(1);
   const cold = h.provider();
   h.calls.length = 0;
-  const { fight } = await cold.getFightById('13579');
-  const comparison = await cold.getCachedFightComparison([fight.redFighterId, fight.blueFighterId]);
+  const { fight, comparisonProfiles } = await cold.getFightById('13579');
+  const comparison = await cold.getCachedFightComparison([fight.redFighterId, fight.blueFighterId], comparisonProfiles);
   assert.equal(comparison['luna-reyes'].record.wins, 0);
   assert.equal(comparison['luna-reyes'].heightCm, 165.1);
   assert.equal(comparison['luna-reyes'].reachCm, 170);
+  assert.equal(comparison['luna-reyes'].age, 31);
   assert.equal(comparison['maria-sol'].heightCm, null);
   assert.deepEqual(h.calls, ['/fights/13579']);
+});
+
+test('fight comparison loads both shared profiles on a clean launch without a profile request', async () => {
+  const path = '/fights/13579';
+  const red = fixtures['/fighters/luna-reyes'].data;
+  const blue = { ...red, id: 'maria-sol', heightCm: 177.8, record: { wins: 0, losses: null, draws: null } };
+  const h = harness({
+    [path]: { ...fixtures[path], data: { ...fixtures[path].data, comparisonProfiles: [red, blue] } },
+  });
+  const api = h.provider();
+  const { fight, comparisonProfiles } = await api.getFightById('13579');
+  const comparison = await api.getCachedFightComparison([fight.redFighterId, fight.blueFighterId], comparisonProfiles);
+  assert.equal(comparison['luna-reyes'].heightCm, red.heightCm);
+  assert.equal(comparison['maria-sol'].heightCm, 177.8);
+  assert.equal(comparison['maria-sol'].record.wins, 0);
+  assert.equal(comparison['maria-sol'].record.losses, null);
+  assert.deepEqual(h.calls, [path]);
 });
 
 test('fight comparison keeps a zero and a one-sided value, omitting rows that are unknown on both sides', async () => {
