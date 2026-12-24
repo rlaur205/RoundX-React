@@ -548,3 +548,29 @@ test('organization preference defaults to UFC and RAF terminology covers all app
   assert.equal(rafLabels('es').techFall, 'Superioridad técnica');
   assert.match(rafLabels('ar').wrestling, /\p{Script=Arabic}/u);
 });
+
+test('RAF rankings reuse paged directory profiles and only accept reliable matches', async () => {
+  const { HttpRafProvider } = await import('../src/services/httpRafProvider.ts');
+  const { matchRafProfile, rankedAthleteOnBoard } = await import('../src/utils/raf-ranking-profiles.ts');
+  const ranked = { name: 'Lucía Núñez', officialSlug: 'lucia-nunez', profileId: null, wins: 4, losses: 1 };
+  const found = { id: 'lucia-nunez', name: 'Lucia Nunez', headshot: { url: 'https://images.example.test/photo.jpg' } };
+  const other = { id: 'lucia-nunez-other', name: 'Lucía Núñez' };
+  assert.equal(matchRafProfile(ranked, [other], false), undefined);
+  assert.equal(matchRafProfile(ranked, [other, { ...other, id: 'third' }], true), undefined);
+  assert.equal(matchRafProfile(ranked, [{ ...found, name: 'Someone Else' }, other], true), undefined);
+  assert.deepEqual(matchRafProfile(ranked, [found], false), found);
+
+  const h = harness();
+  const cache = new HttpCache(base, h.storage, async (url) => {
+    const path = new URL(url).pathname + new URL(url).search;
+    const page = path.endsWith('page=1') ? { athletes: [other], nextPage: 2 } : { athletes: [found], nextPage: null };
+    h.calls.push(path);
+    return Response.json({ data: page, meta: {} });
+  });
+  const provider = new HttpRafProvider(cache);
+  const all = await provider.rankingsDirectory([ranked], {});
+  assert.deepEqual(matchRafProfile(ranked, all.athletes, all.complete), found);
+  await provider.rankingsDirectory([ranked], {});
+  assert.deepEqual(h.calls, ['/v1/raf/athletes?page=1', '/v1/raf/athletes?page=2']);
+  assert.equal(rankedAthleteOnBoard({ champion: null, entries: [{ rank: 3, athlete: ranked }] }, 'lucia-nunez').rank, 3);
+});

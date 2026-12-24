@@ -1,5 +1,5 @@
-import { Link } from 'expo-router';
-import { useState } from 'react';
+import { Link, router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useOrganizationReady } from '@/components/navigation/OrganizationSelector';
@@ -14,15 +14,13 @@ import type { HttpRafProvider } from '@/services/httpRafProvider';
 import type { QueryOptions } from '@/services/mmaProvider';
 import { useTheme } from '@/theme/ThemeContext';
 import { typography } from '@/theme/tokens';
+import { matchRafProfile, rankedAthleteKey } from '@/utils/raf-ranking-profiles';
 import type { RafRankedAthlete, RafRankingBoard } from '@/types/raf-rankings';
 
 import { RafCredits, RafHeading, RafPage, RafState, useRafFormatter } from './RafUI';
-import { athletePortrait, openRafAthlete } from './raf-presentation';
+import { athletePortrait } from './raf-presentation';
 
 const rankings = (provider: HttpRafProvider, options: QueryOptions) => provider.rankings(options);
-const directory = (provider: HttpRafProvider, options: QueryOptions) => provider.directory(1, options);
-const normalizedName = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '')
-  .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const groups = ['men', 'women', 'crossover'] as const;
 
 export function RafRankingsScreen() {
@@ -40,7 +38,12 @@ export function RafRankingsScreen() {
   const leader = board?.kind === 'p4p' && entries[0]?.rank === 1 ? entries[0] : undefined;
   const featured = board?.champion ?? leader?.athlete;
   const contenders = leader ? entries.slice(1) : entries;
-  const roster = useRafQuery(directory, !!(featured?.profileId || featured?.officialSlug || entries.some(({ athlete }) => athlete.profileId || athlete.officialSlug)));
+  const publishedAthletes = useMemo(() => [...new Map(query.data?.boards.flatMap((item) =>
+    [item.champion, ...item.entries.map(({ athlete }) => athlete)].flatMap((athlete) =>
+      athlete ? [[rankedAthleteKey(athlete), athlete] as const] : []))).values()], [query.data]);
+  const directory = useCallback((provider: HttpRafProvider, options: QueryOptions) =>
+    provider.rankingsDirectory(publishedAthletes, options), [publishedAthletes]);
+  const roster = useRafQuery(directory, publishedAthletes.some(({ officialSlug, profileId }) => !!(officialSlug || profileId)));
   useOrganizationReady(!query.loading);
 
   const labelFor = (item: RafRankingBoard) => {
@@ -52,15 +55,21 @@ export function RafRankingsScreen() {
   };
   const groupLabel = (item: RafRankingBoard['group']) => item === 'crossover' ? 'Crossover' : fmt.t.rankings[item];
   const presentation = (entry: RafRankedAthlete) => {
-    const profile = roster.data?.athletes.find(({ id, name }) => id === entry.profileId
-      || (id === entry.officialSlug && normalizedName(name) === normalizedName(entry.name)));
+    const profile = matchRafProfile(entry, roster.data?.athletes ?? [], roster.data?.complete ?? false);
     const profileId = entry.profileId ?? profile?.id;
-    const fighter = athletePortrait({ ...profile, id: entry.profileId ?? entry.name, name: entry.name });
+    const athleteKey = rankedAthleteKey(entry);
+    const fighter = athletePortrait({ ...profile, id: profileId ?? athleteKey, name: entry.name });
     return {
       fighter: { ...fighter, isChampion: false, record: { ...fighter.record, wins: entry.wins, losses: entry.losses, draws: null } },
       recordText: entry.wins === null || entry.losses === null ? '' : `${fmt.n(entry.wins)}-${fmt.n(entry.losses)}`,
       credit: <RafCredits photos={[profile?.headshot]} />,
-      onPress: profileId ? () => openRafAthlete(profileId) : undefined,
+      onPress: () => {
+        if (!board) return;
+        router.push({ pathname: '/raf/athlete/[id]', params: {
+          id: profileId ?? athleteKey, rankingBoard: board.id, rankingAthlete: athleteKey,
+          ...(profileId ? {} : { basic: '1' }),
+        } });
+      },
     };
   };
 
@@ -89,7 +98,7 @@ export function RafRankingsScreen() {
             <View style={{ gap: 8 }}>
               <SectionHeading title={board.kind === 'p4p' ? fmt.t.rankings.p4pRankingTitle : fmt.t.rankings.contenders} />
               <GroupedSection>
-                {contenders.map(({ rank, athlete, delta, previouslyUnranked }, index) => (
+                {contenders.map(({ rank, athlete }, index) => (
                   <RankingRow key={`${rank}:${athlete.profileId ?? athlete.name}`} {...presentation(athlete)}
                     entry={{ rank, fighterId: athlete.profileId ?? athlete.name, delta: null }} isP4p={board.kind === 'p4p'} first={index === 0} />
                 ))}

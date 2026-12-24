@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
 import type { RafAthlete, RafBout } from '@/types/raf';
 import { formatComparisonHeight } from '@/utils/fighter-comparison';
+import { rankedAthleteOnBoard } from '@/utils/raf-ranking-profiles';
 import { formatDigits, formatEventTime, formatHistoryDate } from '@/utils/formatters';
 import { RafBoutRow, RafPage, RafCredits, RafPanel, RafState, RafText, styles, useRafBoutLabels, useRafFormatter } from './RafUI';
 
@@ -185,11 +186,61 @@ function record(athlete: RafAthlete | undefined, locale: string) {
 }
 
 export function RafAthleteScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <RafAthleteContent id={id} key={id} />;
+  const { id, basic, rankingBoard, rankingAthlete } = useLocalSearchParams<{
+    id: string; basic?: string; rankingBoard?: string; rankingAthlete?: string;
+  }>();
+  if (basic === '1' && rankingBoard && rankingAthlete) {
+    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} />;
+  }
+  return <RafAthleteContent id={id} key={id} rankingBoard={rankingBoard} rankingAthlete={rankingAthlete} />;
 }
 
-function RafAthleteContent({ id }: { id: string }) {
+const loadRafRankings = (provider: HttpRafProvider, options: QueryOptions) => provider.rankings(options);
+
+function RafBasicAthlete({ boardId, athleteKey }: { boardId: string; athleteKey: string }) {
+  const fmt = useRafFormatter();
+  const query = useRafQuery(loadRafRankings);
+  const boards = query.data?.boards ?? [];
+  const board = boards.find(({ id }) => id === boardId);
+  const selected = board && rankedAthleteOnBoard(board, athleteKey);
+  const label = board && (fmt.weight(board.id, board.name) ?? board.name);
+  const divisions = boards.filter((entry) => entry.id !== boardId && entry.kind === 'division'
+    && rankedAthleteOnBoard(entry, athleteKey));
+
+  return (
+    <RafPage refresh={query.refresh}>
+      <Stack.Screen options={{ title: selected?.athlete.name ?? fmt.labels.athletes }} />
+      <RafState state={query} empty={query.data && !selected ? fmt.t.common.emptyTitle : undefined} />
+      {selected && board ? (
+        <>
+          <FighterProfileHero fighter={{
+            ...athletePortrait({ id: athleteKey, name: selected.athlete.name }),
+            isChampion: selected.champion,
+            record: { wins: selected.athlete.wins, losses: selected.athlete.losses, draws: null,
+              koWins: null, subWins: null, decWins: null },
+          }} divisionLabel={label}
+            recordText={selected.athlete.wins === null || selected.athlete.losses === null ? '—'
+              : formatDigits(`${selected.athlete.wins}-${selected.athlete.losses}`, fmt.formatLocale)} />
+          <SectionHeading title={fmt.t.rankings.title.replace('UFC', 'RAF')} />
+          <RafPanel>
+            {[board, ...divisions].map((entry) => {
+              const standing = rankedAthleteOnBoard(entry, athleteKey);
+              return (
+                <View key={entry.id} style={detail.metaRow}>
+                  <RafText kind="bodyMedium">{fmt.weight(entry.id, entry.name) ?? entry.name}</RafText>
+                  {standing?.rank != null ? <RafText kind="bodyMedium">{formatDigits(`#${standing.rank}`, fmt.formatLocale)}</RafText>
+                    : standing?.champion ? <RafText kind="bodyMedium">{fmt.t.common.champion}</RafText> : null}
+                </View>
+              );
+            })}
+          </RafPanel>
+        </>
+      ) : null}
+    </RafPage>
+  );
+}
+
+function RafAthleteContent({ id, rankingBoard, rankingAthlete }: { id: string; rankingBoard?: string; rankingAthlete?: string }) {
   const fmt = useRafFormatter();
   const { colors } = useTheme();
   const [{ measurementSystem }] = useLocales();
@@ -200,6 +251,9 @@ function RafAthleteContent({ id }: { id: string }) {
   const profile = useRafQuery(profileLoader, !!id);
   const history = useRafQuery(historyLoader, !!id && section === 'history');
   const athlete = profile.data;
+  if (!athlete && profile.error === 'not_found' && rankingBoard && rankingAthlete) {
+    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} />;
+  }
   const attributes = athlete ? [
     { label: fmt.t.fighters.age, value: athlete.age === null ? null : fmt.n(athlete.age) },
     { label: fmt.t.fighters.height, value: formatComparisonHeight(athlete.heightCm, fmt.formatLocale, measurementSystem) },

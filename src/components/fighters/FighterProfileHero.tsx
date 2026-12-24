@@ -10,7 +10,7 @@ import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterPhoto } from './FighterPhoto';
 
-export const FighterProfileHero = memo(function FighterProfileHero({ fighter, divisionLabel, credit }: { fighter: Fighter; divisionLabel?: string | null; credit?: React.ReactNode }) {
+export const FighterProfileHero = memo(function FighterProfileHero({ fighter, divisionLabel, credit, recordText }: { fighter: Fighter; divisionLabel?: string | null; credit?: React.ReactNode; recordText?: string }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const { width, fontScale } = useWindowDimensions();
@@ -47,7 +47,7 @@ export const FighterProfileHero = memo(function FighterProfileHero({ fighter, di
       {credit}
       <View style={[styles.score, { backgroundColor: colors.surfaceElevated }, stacked && styles.stackedScore]}>
         <View style={[styles.record, !stacked && { borderEndWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong }]}>
-          <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
+          <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{recordText ?? formatRecord(fighter.record, formatLocale)}</Text>
           <Text style={[typography.caption, { color: colors.textMuted }]}>{t.fight.record}</Text>
         </View>
         <View style={[styles.metrics, stacked && styles.stackedMetrics]}>
