@@ -35,16 +35,16 @@ export function number(value: unknown): number | null {
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
-function bool(value: unknown): boolean | null {
+export function bool(value: unknown): boolean | null {
 	return typeof value === "boolean" ? value : null;
 }
 
-function identifier(value: unknown): string {
+export function identifier(value: unknown): string {
 	const id = text(value);
 	return id && /^[a-z0-9][a-z0-9-]{0,127}$/.test(id) ? id : invalidData();
 }
 
-function date(value: unknown): string | null {
+export function date(value: unknown): string | null {
 	const iso = text(value);
 	return iso && /^\d{4}-\d{2}-\d{2}(?:T|$)/.test(iso) && Number.isFinite(Date.parse(iso)) ? iso : null;
 }
@@ -59,7 +59,7 @@ function timeZone(value: unknown): string | undefined {
 	}
 }
 
-function image(value: unknown): string | null {
+export function image(value: unknown): string | null {
 	const source = text(value);
 	const url = source?.startsWith("https://") ? URL.parse(source) : null;
 	return url && !url.username && !url.password ? source : null;

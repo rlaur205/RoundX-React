@@ -1,6 +1,6 @@
 # RoundX API
 
-Worker de solo lectura para las pantallas UFC de RoundX. `src/mma.ts` define el contrato del backend y comparte los tipos de división, cartelera y estadísticas con la app. El adaptador Cito transforma y valida los datos antes de guardarlos. La app sigue usando `MockMmaProvider`.
+Worker de solo lectura para UFC y Real American Freestyle (RAF). `src/mma.ts` define el contrato UFC y comparte sus tipos de división, cartelera y estadísticas con la app. El adaptador Cito valida los datos de cada organización antes de guardarlos.
 
 ## Rutas
 
@@ -30,6 +30,22 @@ Una métrica desconocida o una cartelera sin datos disponibles se representa con
 
 El Worker consulta la cartelera pública de UFC para verificar horarios, secciones, posiciones y títulos. Une los combates por el identificador numérico y, para cachés anteriores, por la pareja de nombres normalizados cuando la coincidencia es única. Cito sigue proporcionando identidad, resultados y estadísticas. Si UFC está temporalmente indisponible se usa la copia persistente disponible o los campos fiables de Cito. [Calendario de Cito](https://citoapi.com/ufc-schedule-api/) · [Carteleras de UFC](https://www.ufc.com/events)
 
+### Rutas RAF
+
+Todas las rutas de la tabla son `GET` bajo `/v1/raf`. Los modelos usan `organization: "raf"` y `discipline: "freestyle_wrestling"`.
+
+| Ruta | Datos |
+| --- | --- |
+| `/events?filter=upcoming\|past\|all` | Calendario y archivo de eventos completados. El filtro predeterminado es `all` |
+| `/events/{slug}`, `/events/{slug}/card`, `/events/{slug}/results` | Detalle, cartelera y combates con resultado publicado |
+| `/bouts/{id}`, `/bouts/{id}/periods` | Método, resultado y puntos por periodo en el orden de los atletas, cuando Cito los publica |
+| `/athletes?page=1`, `/athletes/{slug}`, `/athletes/{slug}/history?page=1` | Directorio, perfil e historial paginado |
+| `/search?q=nombre`, `/h2h?athlete1=slug&athlete2=slug` | Búsqueda de eventos y atletas y enfrentamientos entre dos atletas |
+| `/divisions`, `/divisions/{id}`, `/champions`, `/titles/{id}` | Divisiones, campeones y títulos |
+| `/live` | Estado de las carteleras en su ventana de seguimiento y resultados a medida que terminan los combates |
+
+RAF reutiliza las carteleras para servir resultados y detalles de combate con la misma consulta. El archivo usa el índice de cobertura de Cito. Algunas fichas antiguas pueden carecer de campos. El seguimiento se actualiza bajo demanda cada 15 minutos dentro de la ventana del evento. Los retratos conservan el crédito y los metadatos de derechos que publica Cito. El permiso de uso comercial de las fotos queda pendiente. [Referencia RAF de Cito](https://docs.citoapi.com/docs/api/raf/)
+
 ## Caché y cuota
 
 Un Durable Object SQLite coordina caché persistente, solicitudes simultáneas para la misma clave y consumo de Cito. Es compatible con Workers Free. Las carteleras se piden junto al listado y se reutilizan para detalle, cartelera y resultados mientras están vigentes. Los asaltos y el resultado comparten el detalle de pelea. Las búsquedas se normalizan antes de almacenar y los filtros por división o asalto se aplican sobre datos ya almacenados. El rate limit público es de 120 GET por IP y minuto en cada ubicación de Cloudflare. [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) · [Rate limit de Workers](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
@@ -46,7 +62,7 @@ Un Durable Object SQLite coordina caché persistente, solicitudes simultáneas p
 | Identificadores que devuelven 404 | 6 h |
 | Metadatos de la cartelera pública de UFC | 1 h para próximos y recientes, 30 días para carteleras finalizadas hace más de dos días |
 
-`CITO_MONTHLY_BUDGET` define un presupuesto de 500 por defecto. El Worker registra cada intento antes de enviarlo, incluye los créditos adicionales que reporta Cito y reduce el saldo utilizable con las cabeceras del proveedor. Ajusta el corte al ciclo de la clave y usa un período local de 30 días si faltan esas cabeceras. Envía hasta 10 peticiones por minuto, en serie. Las consultas de detalle, directorio y búsqueda pueden usar hasta el 25 % del presupuesto base. El seguimiento puede usar hasta el 60 %. La cuota es común y el catálogo puede usar el saldo restante. [Cuotas y cabeceras de Cito](https://citoapi.com/docs/rate-limits/)
+`CITO_MONTHLY_BUDGET` fija el presupuesto compartido de UFC y RAF, con un máximo de 500. El Worker registra cada intento antes de enviarlo, incluye los créditos adicionales que reporta Cito y reduce el saldo utilizable con las cabeceras del proveedor. Ajusta el corte al ciclo de la clave y usa un período local de 30 días si faltan esas cabeceras. Envía hasta 10 peticiones por minuto, en serie. UFC conserva sus límites de 25 % para detalle y 60 % para seguimiento. RAF puede usar hasta 100 créditos con el presupuesto de 500, con un máximo de 40 para seguimiento y cuatro peticiones por minuto. Los últimos 100 créditos del saldo conocido quedan reservados para UFC. [Cuotas y cabeceras de Cito](https://citoapi.com/docs/rate-limits/)
 
 El Worker puede solicitar `/ufc/live` desde 30 minutos antes del primer bloque publicado hasta 8 horas después del inicio de la cartelera principal. Fuera de la ventana usa el calendario y omite la consulta de seguimiento. Una cartelera seguida durante seis horas a intervalos de seis minutos supone unas 60 consultas de seguimiento, más las lecturas del catálogo. La edad que ve el usuario depende de la disponibilidad y el retraso de Cito, del intervalo de RoundX y del momento en que refresca el cliente. El plan gratuito limita el historial detallado y, según la clave, el acceso al feed de seguimiento. Si una consulta falla, RoundX puede servir su copia anterior con `stale: true` durante un plazo acotado. [UFC Live](https://citoapi.com/docs/api/ufc/live/) · [Planes de Cito](https://www.citoapi.com/pricing/)
 

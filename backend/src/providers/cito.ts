@@ -1,8 +1,9 @@
 import { ApiError, type Failure } from "../errors";
 import type { MmaProvider } from "../mma";
+import { UFC } from "../organizations";
 import * as decode from "./cito-decode";
 
-const BASE_URL = "https://api.citoapi.com/api/v1/ufc";
+const BASE_URL = "https://api.citoapi.com/api/v1";
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 export interface QuotaReceipt {
@@ -55,14 +56,15 @@ function classifyError(status: number, code: string | null, retryAt: number): Fa
 	return { code: "upstream_unavailable" };
 }
 
-export function createCitoProvider(
+export function createCitoClient(
+	organization: string,
 	apiKey: string,
 	observeQuota: (receipt: QuotaReceipt & { status: number; freePlan: boolean }) => void,
 	request: typeof fetch = fetch,
-): MmaProvider {
-	const get = async (path: string, params?: Record<string, string>) => {
+) {
+	return async (path: string, params?: Record<string, string>) => {
 		if (!apiKey) throw new ApiError({ code: "upstream_unavailable" });
-		const url = new URL(BASE_URL + path);
+		const url = new URL(`${BASE_URL}/${organization}${path}`);
 		if (params) url.search = new URLSearchParams(params).toString();
 		let response: Response;
 		let body: unknown;
@@ -94,7 +96,8 @@ export function createCitoProvider(
 		if (response.status === 429 && errorCode !== "HISTORICAL_ARCHIVE_CAP_EXCEEDED") {
 			pauseUntil = errorCode === "MONTHLY_LIMIT_REACHED" ? Math.max(periodEnd ?? 0, retryAt) : retryAt;
 		}
-		if ([401, 402].includes(response.status) || errorCode === "API_KEY_REVOKED" || errorCode === "GAME_NOT_INCLUDED") {
+		if ([401, 402].includes(response.status) || errorCode === "API_KEY_REVOKED"
+			|| (organization === UFC.organization && errorCode === "GAME_NOT_INCLUDED")) {
 			pauseUntil = now + 60 * 60_000;
 		}
 		observeQuota({
@@ -110,7 +113,11 @@ export function createCitoProvider(
 		if (payload?.success !== true || payload.data == null) decode.invalidData();
 		return { data: payload.data, meta: decode.optionalObject(payload.meta) ?? {} };
 	};
+}
 
+export type CitoClient = ReturnType<typeof createCitoClient>;
+
+export function createCitoProvider(get: CitoClient): MmaProvider {
 	return {
 		upcoming: async () => decode.list((await get("/events/upcoming", { includeBouts: "true", limit: "12" })).data).map(decode.event),
 		recent: async () => decode.list((await get("/events/recent", { includeBouts: "true", limit: "5" })).data).map(decode.event),

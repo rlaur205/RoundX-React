@@ -2,7 +2,9 @@ import { DurableObject } from "cloudflare:workers";
 
 import { ApiError, type Failure } from "./errors";
 import type { EventSummary, FighterComparisonProfile, FighterProfile, FighterSummary, LiveBoard, MmaEvent, Resource, Resources } from "./mma";
-import { createCitoProvider } from "./providers/cito";
+import { RAF, UFC, type Organization } from "./organizations";
+import { createCitoClient, createCitoProvider, type CitoClient } from "./providers/cito";
+import { createRafProvider, type RafResource, type RafResources } from "./providers/cito-raf";
 import { applyCard, applyFight, applySchedule, loadOfficialCard, officialSlug, type OfficialCard } from "./providers/ufc-card";
 import { DAY, HOUR, MINUTE, Quota } from "./quota";
 
@@ -26,6 +28,22 @@ const LIVE_AHEAD = 30 * MINUTE;
 const LIVE_AFTER = 8 * HOUR;
 const MAX_PENDING = 4;
 const OFFICIAL_BATCH_SIZE = 2;
+const RAF_LIVE_INTERVAL = 15 * MINUTE;
+const RAF_LIVE_AFTER = 6 * HOUR;
+
+function cacheKey(organization: Organization, resource: string, id: string): string {
+	return `${organization.organization}:${organization.discipline}:${resource}:${id}`;
+}
+
+function rafWindowStart(event: RafResources["upcoming"][number]): number {
+	return event.startsAt ? Date.parse(event.startsAt) - LIVE_AHEAD : Infinity;
+}
+
+function inRafWindow(event: RafResources["upcoming"][number], now: number): boolean {
+	const start = rafWindowStart(event);
+	if (event.status === "live") return !event.startsAt || now <= start + LIVE_AHEAD + RAF_LIVE_AFTER;
+	return event.status === "scheduled" && start <= now && now <= start + LIVE_AHEAD + RAF_LIVE_AFTER;
+}
 
 function eventWindowStart(event: MmaEvent): number {
 	const start = event.earlyPrelimsDateIso ?? event.prelimsDateIso ?? event.dateIso;
@@ -51,7 +69,7 @@ export class MmaDataStore extends DurableObject<Env> {
 	private readonly sql = this.ctx.storage.sql;
 	private readonly quota = new Quota(
 		this.ctx.storage.kv,
-		positiveInteger(this.env.CITO_MONTHLY_BUDGET, 500),
+		Math.min(500, positiveInteger(this.env.CITO_MONTHLY_BUDGET, 500)),
 	);
 	private readonly liveInterval = positiveInteger(this.env.LIVE_REFRESH_SECONDS, 360, 60) * 1000;
 	private readonly pending = new Map<string, Promise<Failure | undefined>>();
@@ -68,27 +86,103 @@ export class MmaDataStore extends DurableObject<Env> {
 	}
 
 	private async read<K extends Resource>(resource: K, id = ""): Promise<ReadResult<Resources[K]>> {
-		const key = `${resource}:${id}`;
+		return this.readCached(UFC, resource, id, (get) => createCitoProvider(get)[resource](id),
+			(data, now) => this.policy(resource, data, now));
+	}
+
+	private async readCached<T>(
+		organization: Organization,
+		resource: string,
+		id: string,
+		load: (get: CitoClient) => Promise<T>,
+		policy: (data: T, now: number) => { fresh: number; stale: number },
+	): Promise<ReadResult<T>> {
+		const key = cacheKey(organization, resource, id);
 		const now = Date.now();
-		let entry = this.get<Resources[K]>(key);
+		let entry = organization === UFC ? this.getUfc<T>(resource, id) : this.get<T>(key);
 		if (entry?.value && entry.value.freshUntil > now) return display(entry.value, now);
 		if (entry?.failure && entry.failure.until > now) return this.resolve(entry, now);
 
 		let refresh = this.pending.get(key);
 		if (!refresh) {
-			if (!this.env.CITO_API_KEY || this.pending.size >= MAX_PENDING) {
+			const pendingLimit = organization === UFC ? MAX_PENDING : MAX_PENDING - 1;
+			if (!this.env.CITO_API_KEY || this.pending.size >= pendingLimit) {
 				const failure: Failure = { code: "upstream_unavailable", retryAt: now + MINUTE };
 				return this.resolve({ ...entry, failure: { ...failure, until: now + MINUTE } }, now);
 			}
-			refresh = this.tail.then(() => this.refresh(resource, id, key, entry?.value))
+			refresh = this.tail.then(() => this.refresh(organization, resource, key, entry?.value, load, policy))
 				.finally(() => this.pending.delete(key));
 			this.pending.set(key, refresh);
 			this.tail = refresh.then(() => {}, () => {});
 		}
 		const failure = await refresh;
 		if (failure) return { ok: false, failure };
-		entry = this.get<Resources[K]>(key);
+		entry = this.get<T>(key);
 		return this.resolve(entry, Date.now());
+	}
+
+	private readRaf<K extends RafResource>(resource: K, id = ""): Promise<ReadResult<RafResources[K]>> {
+		const load = (get: CitoClient) => createRafProvider(get)[resource](id) as Promise<RafResources[K]>;
+		return this.readCached(RAF, resource, id, load, (data, now) => this.rafPolicy(resource, data, now));
+	}
+
+	readRafUpcoming() { return this.readRaf("upcoming"); }
+	readRafHistory() { return this.readRaf("history"); }
+	readRafAthletes(page: string) { return this.readRaf("athletes", page); }
+	readRafSearch(term: string) { return this.readRaf("search", term); }
+	readRafAthlete(id: string) { return this.readRaf("athlete", id); }
+	readRafAthleteHistory(id: string, page: string) { return this.readRaf("athleteHistory", `${id}:${page}`); }
+	readRafHeadToHead(pair: string) { return this.readRaf("headToHead", pair); }
+	readRafDivisions() { return this.readRaf("divisions"); }
+	readRafDivision(id: string) { return this.readRaf("division", id); }
+	readRafChampions() { return this.readRaf("champions"); }
+	readRafTitle(id: string) { return this.readRaf("title", id); }
+
+	private cachedRafEvent(id: string): CachedData<RafResources["event"]> | undefined {
+		const live = this.get<RafResources["live"]>(cacheKey(RAF, "live", id))?.value;
+		const now = Date.now();
+		if (live && live.freshUntil > now) return { ...live, data: live.data.event };
+		const card = this.get<RafResources["event"]>(cacheKey(RAF, "event", id))?.value;
+		return card && card.freshUntil > now ? card : undefined;
+	}
+
+	async readRafEvent(id: string): Promise<ReadResult<RafResources["event"]>> {
+		const card = this.cachedRafEvent(id);
+		return card ? display(card, Date.now()) : this.readRaf("event", id);
+	}
+
+	async readRafBout(id: string): Promise<ReadResult<RafResources["bout"]>> {
+		// Cito's RAF bout IDs start with the event slug. Use it only to find an exact match in cache.
+		const [eventId] = id.split("--", 1);
+		const card = eventId !== id ? this.cachedRafEvent(eventId) : undefined;
+		const bout = card?.data.bouts.find((entry) => entry.id === id);
+		return card && bout ? display({ ...card, data: bout }, Date.now()) : this.readRaf("bout", id);
+	}
+
+	async readRafLive() {
+		const schedule = await this.readRaf("upcoming");
+		if (!schedule.ok) return schedule;
+		const active = schedule.data.filter((event) => inRafWindow(event, Date.now()));
+		if (!active.length && schedule.stale) {
+			return { ok: false, failure: { code: "upstream_unavailable" } } as const;
+		}
+		const snapshots = await Promise.all(active.map(({ id }) => this.readRaf("live", id)));
+		const events: RafResources["live"][] = [];
+		let fetchedAt = schedule.fetchedAt;
+		let stale = schedule.stale;
+		for (const snapshot of snapshots) {
+			if (!snapshot.ok) return snapshot;
+			events.push(snapshot.data);
+			fetchedAt = Math.min(fetchedAt ?? Infinity, snapshot.fetchedAt ?? Infinity);
+			stale ||= snapshot.stale;
+		}
+		return {
+			ok: true, fetchedAt, stale,
+			data: {
+				...RAF, state: active.length ? "tracking" : "outside_event_window", events,
+				recommendedPollSeconds: active.length ? RAF_LIVE_INTERVAL / 1000 : null,
+			},
+		} as const;
 	}
 
 	async readEvents(resource: "upcoming" | "recent"): Promise<ReadResult<MmaEvent[]>> {
@@ -106,7 +200,7 @@ export class MmaDataStore extends DurableObject<Env> {
 		for (const id of new Set([restored.redFighter?.id, restored.blueFighter?.id])) {
 			if (!id) continue;
 			// Read the stored profile directly so a cache miss never schedules an upstream refresh.
-			const value = this.get<FighterProfile>(`fighter:${id}`)?.value;
+			const value = this.getUfc<FighterProfile>("fighter", id)?.value;
 			if (!value || value.freshUntil <= now || value.data.id !== id) continue;
 			const { age, heightCm, reachCm, stance, record: { wins, losses, draws } } = value.data;
 			comparisonProfiles.push({ id, age, heightCm, reachCm, stance, record: { wins, losses, draws } });
@@ -147,10 +241,10 @@ export class MmaDataStore extends DurableObject<Env> {
 
 	async readEvent(id: string): Promise<ReadResult<MmaEvent>> {
 		const now = Date.now();
-		let newest = this.get<MmaEvent>(`event:${id}`)?.value;
+		let newest = this.getUfc<MmaEvent>("event", id)?.value;
 		if (newest && newest.freshUntil <= now) newest = undefined;
-		for (const resource of ["upcoming", "recent"]) {
-			const snapshot = this.get<MmaEvent[]>(`${resource}:`)?.value;
+		for (const resource of ["upcoming", "recent"] as const) {
+			const snapshot = this.getUfc<MmaEvent[]>(resource)?.value;
 			if (!snapshot || snapshot.freshUntil <= now || (newest && newest.fetchedAt > snapshot.fetchedAt)) continue;
 			const event = snapshot.data.find((candidate) => candidate.id === id);
 			if (event?.fights) newest = { ...snapshot, data: event };
@@ -203,19 +297,19 @@ export class MmaDataStore extends DurableObject<Env> {
 				photos.set(fighter.id, fighter.photoUrl);
 			}
 		};
-		const cached = <T>(key: string): T | undefined => {
-			const value = this.get<T>(key)?.value;
+		const cached = <T>(resource: Resource, id = ""): T | undefined => {
+			const value = this.getUfc<T>(resource, id)?.value;
 			return value && value.staleUntil > Date.now() ? value.data : undefined;
 		};
-		for (const id of missing) add(cached<FighterSummary>(`fighter:${id}`));
-		for (const event of [...(cached<MmaEvent[]>("upcoming:") ?? []), ...(cached<MmaEvent[]>("recent:") ?? [])]) {
+		for (const id of missing) add(cached<FighterSummary>("fighter", id));
+		for (const event of [...(cached<MmaEvent[]>("upcoming") ?? []), ...(cached<MmaEvent[]>("recent") ?? [])]) {
 			for (const fight of event.fights ?? []) { add(fight.redFighter); add(fight.blueFighter); }
 		}
-		for (const board of cached<Resources["rankings"]>("rankings:") ?? []) {
+		for (const board of cached<Resources["rankings"]>("rankings") ?? []) {
 			add(board.champion);
 			for (const entry of board.entries) add(entry.fighter);
 		}
-		for (const fighter of cached<Resources["fighters"]>("fighters:1")?.fighters ?? []) add(fighter);
+		for (const fighter of cached<Resources["fighters"]>("fighters", "1")?.fighters ?? []) add(fighter);
 		const restore = (fighter: FighterSummary | null) => {
 			const photoUrl = fighter && !fighter.photoUrl ? photos.get(fighter.id) : undefined;
 			return fighter && photoUrl ? { ...fighter, photoUrl } : fighter;
@@ -261,6 +355,11 @@ export class MmaDataStore extends DurableObject<Env> {
 		return row && JSON.parse(row.entry) as CacheEntry<T>;
 	}
 
+	private getUfc<T>(resource: string, id = ""): CacheEntry<T> | undefined {
+		// Older rows already belong to UFC. Continue serving them until their normal expiry.
+		return this.get<T>(cacheKey(UFC, resource, id)) ?? this.get<T>(`${resource}:${id}`);
+	}
+
 	private resolve<T>(entry: CacheEntry<T> | undefined, now: number): ReadResult<T> {
 		if (entry?.value && entry.value.staleUntil > now) return display(entry.value, now);
 		const saved = entry?.failure;
@@ -278,22 +377,26 @@ export class MmaDataStore extends DurableObject<Env> {
 		this.sql.exec("INSERT OR REPLACE INTO cache (key, entry, expires_at) VALUES (?, ?, ?)", key, JSON.stringify(entry), expiration);
 	}
 
-	private async refresh<K extends Resource>(
-		resource: K,
-		id: string,
+	private async refresh<T>(
+		organization: Organization,
+		resource: string,
 		key: string,
-		previous: CachedData<Resources[K]> | undefined,
+		previous: CachedData<T> | undefined,
+		load: (get: CitoClient) => Promise<T>,
+		policy: (data: T, now: number) => { fresh: number; stale: number },
 	): Promise<Failure | undefined> {
-		let data: Resources[K];
+		const secondary = organization.organization !== UFC.organization;
+		let data: T;
 		try {
-			this.quota.reserve(resource, Date.now());
-			const provider = createCitoProvider(this.env.CITO_API_KEY, (receipt) => {
-				this.quota.observe(resource, receipt, Date.now());
+			this.quota.reserve(resource, Date.now(), secondary);
+			const get = createCitoClient(organization.organization, this.env.CITO_API_KEY, (receipt) => {
+				this.quota.observe(resource, receipt, Date.now(), secondary);
 				console.info("roundx.cito.request", {
-					resource, status: receipt.status, credits: receipt.creditsUsed, freePlan: receipt.freePlan,
+					organization: organization.organization, resource,
+					status: receipt.status, credits: receipt.creditsUsed, freePlan: receipt.freePlan,
 				});
 			});
-			data = await provider[resource](id);
+			data = await load(get);
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error;
 			const now = Date.now();
@@ -317,10 +420,35 @@ export class MmaDataStore extends DurableObject<Env> {
 		}
 
 		const now = Date.now();
-		const { fresh, stale } = this.policy(resource, data, now);
+		const { fresh, stale } = policy(data, now);
 		this.save(key, { value: {
 			data, fetchedAt: now, freshUntil: now + fresh, staleUntil: now + fresh + stale,
 		} }, now);
+	}
+
+	private rafPolicy(resource: RafResource, data: RafResources[RafResource], now: number) {
+		switch (resource) {
+			case "upcoming": {
+				const events = data as RafResources["upcoming"];
+				if (events.some((event) => inRafWindow(event, now))) return { fresh: HOUR, stale: DAY };
+				const nextWindow = Math.min(...events.map(rafWindowStart).filter((start) => start > now));
+				return { fresh: Math.min(12 * HOUR, nextWindow - now), stale: 2 * DAY };
+			}
+			case "event": {
+				const event = data as RafResources["event"];
+				if (event.status === "completed") return { fresh: 7 * DAY, stale: 30 * DAY };
+				const fresh = inRafWindow(event, now) ? RAF_LIVE_INTERVAL
+					: Math.min(2 * HOUR, Math.max(MINUTE, rafWindowStart(event) - now));
+				return { fresh, stale: DAY };
+			}
+			case "bout": return {
+				fresh: (data as RafResources["bout"]).status === "completed" ? 7 * DAY : RAF_LIVE_INTERVAL,
+				stale: 7 * DAY,
+			};
+			case "live": return { fresh: RAF_LIVE_INTERVAL, stale: 2 * RAF_LIVE_INTERVAL };
+			case "athletes": case "athlete": return { fresh: 7 * DAY, stale: 14 * DAY };
+			default: return { fresh: 2 * DAY, stale: 7 * DAY };
+		}
 	}
 
 	private policy(resource: Resource, data: Resources[Resource], now: number): { fresh: number; stale: number } {

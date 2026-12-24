@@ -65,6 +65,12 @@ function searchTerm(params: URLSearchParams): string {
 	return term;
 }
 
+function pageNumber(params: URLSearchParams): string {
+	const page = params.get("page") ?? "1";
+	if (!/^(?:[1-9]|[1-4]\d|50)$/.test(page)) badRequest();
+	return page;
+}
+
 async function events(store: Store, filter: string | null): Promise<Response> {
 	if (filter === "upcoming" || filter === "past") {
 		return respond(await store.readEvents(filter === "past" ? "recent" : "upcoming"));
@@ -105,7 +111,82 @@ async function home(store: Store): Promise<Response> {
 	}, { headers: jsonHeaders });
 }
 
+async function rafRoute(url: URL, store: Store): Promise<Response> {
+	switch (url.pathname) {
+		case "/v1/raf/events": {
+			const filter = query(url, "filter").get("filter");
+			if (filter === "upcoming") return respond(await store.readRafUpcoming());
+			if (filter === "past") return respond(await store.readRafHistory());
+			if (filter !== null && filter !== "all") badRequest();
+			const [upcoming, history] = await Promise.all([store.readRafUpcoming(), store.readRafHistory()]);
+			if (!upcoming.ok) return fail(upcoming.failure);
+			if (!history.ok) return fail(history.failure);
+			const events = new Map([...upcoming.data, ...history.data].map((event) => [event.id, event]));
+			return respond({
+				ok: true, data: [...events.values()], stale: upcoming.stale || history.stale,
+				fetchedAt: Math.min(upcoming.fetchedAt ?? 0, history.fetchedAt ?? 0),
+			});
+		}
+		case "/v1/raf/search":
+			return respond(await store.readRafSearch(searchTerm(query(url, "q"))));
+		case "/v1/raf/athletes":
+			return respond(await store.readRafAthletes(pageNumber(query(url, "page"))));
+		case "/v1/raf/h2h": {
+			const params = query(url, "athlete1", "athlete2");
+			const first = id(params.get("athlete1") ?? "");
+			const second = id(params.get("athlete2") ?? "");
+			if (first === second) badRequest();
+			return respond(await store.readRafHeadToHead([first, second].sort().join(":")));
+		}
+		case "/v1/raf/divisions":
+			query(url);
+			return respond(await store.readRafDivisions());
+		case "/v1/raf/champions":
+			query(url);
+			return respond(await store.readRafChampions());
+		case "/v1/raf/live":
+			query(url);
+			return respond(await store.readRafLive());
+	}
+	const match = url.pathname.match(/^\/v1\/raf\/(events|bouts|athletes|divisions|titles)\/([^/]+)(?:\/([^/]+))?$/);
+	if (!match) return fail({ code: "not_found" });
+	const [, group, identifier, section] = match;
+	if (group === "events" && (!section || section === "card" || section === "results")) {
+		query(url);
+		return respond(await store.readRafEvent(id(identifier)), (event) => {
+			if (section === "card") return event.bouts;
+			if (section === "results") return event.bouts.filter((bout) => bout.result !== null);
+			return event;
+		});
+	}
+	if (group === "bouts" && (!section || section === "periods")) {
+		query(url);
+		return respond(await store.readRafBout(id(identifier)), (bout) => {
+			if (!section) return bout;
+			return {
+				organization: bout.organization, discipline: bout.discipline, boutId: bout.id,
+				athleteIds: bout.athletes.map(({ id }) => id), periods: bout.periods, reliable: bout.periodScoresReliable,
+			};
+		});
+	}
+	if (group === "athletes" && (!section || section === "history")) {
+		if (section) {
+			const page = pageNumber(query(url, "page"));
+			return respond(await store.readRafAthleteHistory(id(identifier), page));
+		}
+		query(url);
+		return respond(await store.readRafAthlete(id(identifier)));
+	}
+	if (!section && (group === "divisions" || group === "titles")) {
+		query(url);
+		const itemId = id(identifier);
+		return group === "divisions" ? respond(await store.readRafDivision(itemId)) : respond(await store.readRafTitle(itemId));
+	}
+	return fail({ code: "not_found" });
+}
+
 async function route(url: URL, store: Store): Promise<Response> {
+	if (url.pathname.startsWith("/v1/raf/")) return rafRoute(url, store);
 	switch (url.pathname) {
 		case "/v1/home":
 			query(url);
@@ -122,9 +203,7 @@ async function route(url: URL, store: Store): Promise<Response> {
 			return respond(await store.readRankings(), (data) => selected ? data.filter((row) => row.division === selected) : data);
 		}
 		case "/v1/fighters": {
-			const page = query(url, "page").get("page") ?? "1";
-			if (!/^(?:[1-9]|[1-4]\d|50)$/.test(page)) badRequest();
-			return respond(await store.readFighters(page));
+			return respond(await store.readFighters(pageNumber(query(url, "page"))));
 		}
 		case "/v1/fighters/search": {
 			const params = query(url, "q", "division");
