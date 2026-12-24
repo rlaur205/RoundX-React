@@ -17,6 +17,8 @@ export interface FighterPage {
   nextPage: number | null;
 }
 
+export type FighterComparison = Pick<Fighter, 'record' | 'age' | 'heightCm' | 'reachCm' | 'stance'>;
+
 export interface MmaDataProvider {
   getHomeSnapshot(options?: QueryOptions): Promise<HomeSnapshot>;
   getEvents(filter?: 'upcoming' | 'past' | 'all', options?: QueryOptions): Promise<MmaEvent[]>;
@@ -27,6 +29,7 @@ export interface MmaDataProvider {
   searchFighters(query: string, division?: DivisionId | 'all', options?: QueryOptions): Promise<Fighter[]>;
   getFighterById(fighterId: string, options?: QueryOptions): Promise<Fighter | null>;
   getFightersMap(): Promise<Record<string, Fighter>>;
+  getCachedFightComparison?(ids: readonly string[]): Promise<Partial<Record<string, FighterComparison>>>;
   getFightersPage?(page: number, options?: QueryOptions): Promise<FighterPage>;
   getLive?(options?: QueryOptions): Promise<LiveSnapshot | null>;
 }

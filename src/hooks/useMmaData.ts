@@ -8,7 +8,7 @@ import { isSearchable, normalizeMmaQuery } from '@/services/httpMmaProvider';
 import { applyLiveEvent, applyLiveFight, isEventWindow, LIVE_SAMPLE_MS, selectLive } from '@/services/liveMma';
 import { getMmaProvider } from '@/services/mmaData';
 import type { DataIssue, DataStatus, FighterPage, MmaDataProvider, QueryOptions } from '@/services/mmaProvider';
-import type { DivisionId, DivisionRankings, Fight, Fighter, HomeSnapshot, LiveSnapshot, MmaEvent } from '@/types/mma';
+import type { DivisionId, DivisionRankings, Fighter, HomeSnapshot, LiveSnapshot, MmaEvent } from '@/types/mma';
 import { useSettings } from './useSettings';
 
 type Loader<T> = (provider: MmaDataProvider, options: QueryOptions) => Promise<T>;
@@ -210,17 +210,22 @@ export function useEventDetail(id: string) {
 }
 
 export function useFightDetail(id: string, eventId?: string) {
-  const loader = useCallback<Loader<{ fight: Fight; event: MmaEvent } | null>>(async (provider, options) => {
+  const loader = useCallback(async (provider: MmaDataProvider, options: QueryOptions) => {
+    let detail;
     try {
-      const detail = await provider.getFightById(id, options);
-      if (detail || !eventId) return detail;
+      detail = await provider.getFightById(id, options);
     } catch (error) {
       if (!eventId || !(error instanceof RequestError) || error.issue !== 'coverage') throw error;
     }
-    if (!eventId) return null;
-    const event = await provider.getEventById(eventId, { ...options, force: false });
-    const fight = event?.fights.find((item) => item.id === id);
-    return event && fight ? { event, fight } : null;
+    if (!detail && eventId) {
+      const event = await provider.getEventById(eventId, { ...options, force: false });
+      const fight = event?.fights.find((item) => item.id === id);
+      if (event && fight) detail = { event, fight };
+    }
+    if (!detail) return null;
+    const { redFighterId, blueFighterId } = detail.fight;
+    const comparison = await provider.getCachedFightComparison?.([redFighterId, blueFighterId]);
+    return { ...detail, comparison };
   }, [id, eventId]);
   const query = useQuery(loader);
   const fightStatus = query.data?.fight.status;

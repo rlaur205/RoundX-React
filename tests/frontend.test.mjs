@@ -4,6 +4,7 @@ import { HttpCache, RequestError } from '../src/services/httpCache.ts';
 import { HttpMmaProvider } from '../src/services/httpMmaProvider.ts';
 import { applyLiveEvent, isEventWindow, selectLive } from '../src/services/liveMma.ts';
 import { formatClock, formatEventDate, formatEventTime, formatPct, formatValue, getMonthKey, sumRoundStats } from '../src/utils/formatters.ts';
+import { fightComparisonRows } from '../src/utils/fighter-comparison.ts';
 import { bustAspectRatio, pairedPortraitHeight, preferredStandingPortrait, ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
 import { fixtures, sampleTime } from './mma-fixtures.mjs';
 
@@ -50,6 +51,45 @@ test('home, events and details reuse bundled references and expose missing cards
   assert.equal(result.fight.result.round, null);
   assert.deepEqual(h.calls, ['/home', '/events?filter=upcoming', '/events?filter=past',
     '/events/ufc-900', '/events/ufc-901', '/fights/13579', '/fights/13578']);
+});
+
+test('fight comparison reuses persisted profiles and directory data without another request', async () => {
+  const path = '/fighters/luna-reyes';
+  const directory = fixtures['/fighters?page=1'];
+  const h = harness({
+    ...fixtures,
+    [path]: {
+      ...fixtures[path],
+      data: { ...fixtures[path].data, record: { wins: 0, losses: 0, draws: 0, noContests: 0 } },
+    },
+    '/fighters?page=1': {
+      ...directory,
+      data: { ...directory.data, fighters: [{ ...directory.data.fighters[0], reachCm: 170 }] },
+    },
+  });
+  const warm = h.provider();
+  await warm.getFighterById('luna-reyes');
+  await warm.getFightersPage(1);
+  const cold = h.provider();
+  h.calls.length = 0;
+  const { fight } = await cold.getFightById('13579');
+  const comparison = await cold.getCachedFightComparison([fight.redFighterId, fight.blueFighterId]);
+  assert.equal(comparison['luna-reyes'].record.wins, 0);
+  assert.equal(comparison['luna-reyes'].heightCm, 165.1);
+  assert.equal(comparison['luna-reyes'].reachCm, 170);
+  assert.equal(comparison['maria-sol'].heightCm, null);
+  assert.deepEqual(h.calls, ['/fights/13579']);
+});
+
+test('fight comparison keeps a zero and a one-sided value, omitting rows that are unknown on both sides', async () => {
+  const { translations } = await import('../src/i18n/translations.ts');
+  const t = translations.es;
+  const unknown = { record: { wins: null, losses: null, draws: null }, age: null, heightCm: null, reachCm: null, stance: '—' };
+  assert.deepEqual(fightComparisonRows(unknown, unknown, 'es-PE', t), []);
+  const rows = fightComparisonRows({ ...unknown, record: { ...unknown.record, wins: 0 }, heightCm: 165.1 }, unknown, 'es-PE', t);
+  assert.deepEqual(rows.map(({ label, blue }) => [label, blue]), [[t.fight.record, '—'], [t.fight.height, '—']]);
+  assert.match(rows[0].red, /^0-/);
+  assert.equal(rows[1].redAdv, false);
 });
 
 test('paired portraits keep standing photos large and fit the widest bust in a shared compact frame', () => {

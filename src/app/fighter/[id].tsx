@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -32,6 +32,7 @@ export default function FighterProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { formatLocale, t } = useI18n();
   const { data: fighter, loading, error, status, refresh } = useFighterProfile(id ?? '');
   const completedHistory = fighter?.history ?? [];
@@ -202,9 +203,11 @@ export default function FighterProfileScreen() {
                 const time = formatDigits([item.round == null ? null : `R${item.round}`, item.time].filter(Boolean).join(' · '), formatLocale);
                 const row = (
                   <>
-                    {item.result === 'W' ? <WinnerBadge /> : (
-                      <Text style={[editorial.label, styles.resultCode, { color: result.color }]}>{result.label}</Text>
-                    )}
+                    <View style={[styles.historyResult, { width: Math.max(26, Math.ceil(18 * fontScale + 8)) }]}>
+                      {item.result === 'W' ? <WinnerBadge /> : (
+                        <Text style={[editorial.label, { color: result.color }]}>{result.label}</Text>
+                      )}
+                    </View>
                     <View style={styles.historyInfo}>
                       <Text style={[typography.fighterName, { color: colors.textPrimary }]}>{item.opponentName}</Text>
                       <Text style={[typography.caption, { color: colors.textSecondary }]}>
@@ -214,7 +217,9 @@ export default function FighterProfileScreen() {
                         {[item.isTitleFight ? t.common.titleFight : null, method, time].filter(Boolean).join(' · ') || '—'}
                       </Text>
                     </View>
-                    {fightId ? <AppIcon name="arrowUpRight" size={15} color={colors.accent} /> : null}
+                    <View style={styles.historyArrow}>
+                      {fightId ? <AppIcon name="arrowUpRight" size={15} color={colors.accent} /> : null}
+                    </View>
                   </>
                 );
                 const style = [styles.historyRow, { borderColor: colors.separator }];
@@ -246,6 +251,7 @@ const styles = StyleSheet.create({
   metaLabel: { flexShrink: 1 },
   metaRightValue: { flexShrink: 1, textAlign: 'right' },
   historyRow: { minHeight: 65, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth },
-  resultCode: { minWidth: 26, maxWidth: '22%' },
+  historyResult: { alignItems: 'flex-start' },
+  historyArrow: { width: 15 },
   historyInfo: { flex: 1, minWidth: 0, gap: 4 },
 });

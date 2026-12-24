@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
 import { FighterAvatar } from '@/components/fighters/FighterAvatar';
@@ -23,6 +23,9 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
 }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 235;
+  const recordWidth = Math.max(44, Math.ceil(28 * fontScale + 8));
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
   const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
@@ -42,6 +45,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
     unknown: null,
   }[fight.status];
   const detail = live && round != null ? formatDigits(`R${round}`, formatLocale) : completed && result?.time ? formatDigits(result.time, formatLocale) : null;
+  const hasOutcome = Boolean(status || digits || detail);
   const corners = [
     { fighter: redFighter, corner: 'red', color: colors.redCorner },
     { fighter: blueFighter, corner: 'blue', color: colors.blueCorner },
@@ -73,7 +77,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
           ) : null}
         </View>
       ) : null}
-      <View style={styles.body}>
+      <View style={[styles.body, stacked && styles.stackedBody]}>
         <View style={styles.fighters}>
           {corners.map(({ fighter, corner, color }) => {
             const won = result?.winnerCorner === corner;
@@ -85,17 +89,20 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
                   { color: winner && !won ? colors.textSecondary : colors.textPrimary }]}>
                   {formatFighterFullName(fighter)}
                 </Text>
-                {won ? <WinnerBadge /> : (
-                  <Text style={[typography.micro, typography.tabular, styles.record, { color: colors.textMuted }]}>
-                    {formatRecord(fighter.record, formatLocale)}
-                  </Text>
-                )}
+                <View style={[styles.recordColumn, { width: recordWidth }]}>
+                  {won ? <WinnerBadge /> : (
+                    <Text style={[typography.micro, typography.tabular, styles.record, { color: colors.textMuted }]}>
+                      {formatRecord(fighter.record, formatLocale)}
+                    </Text>
+                  )}
+                </View>
               </View>
             );
           })}
         </View>
-        {status || digits || detail ? (
-          <View style={[styles.outcome, { borderColor: colors.separator }]}>
+        {!stacked || hasOutcome ? (
+          <View style={[styles.outcome, stacked && styles.stackedOutcome,
+            hasOutcome && { borderColor: colors.separator, borderStartWidth: stacked ? 0 : StyleSheet.hairlineWidth }]}>
             {completed || live ? (
               <Text style={[typography.micro, styles.outcomeText, { color: live ? colors.redCorner : colors.textSecondary }]}>{status}</Text>
             ) : null}
@@ -118,11 +125,14 @@ const styles = StyleSheet.create({
   tag: { flexShrink: 1 },
   title: { paddingHorizontal: spacing.xs + 2, paddingVertical: spacing.xxs, borderRadius: radii.xs, overflow: 'hidden' },
   body: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  fighters: { flex: 1, gap: spacing.xs + 2 },
+  stackedBody: { flexDirection: 'column', alignItems: 'stretch' },
+  fighters: { flexGrow: 1, flexShrink: 1, minWidth: 0, gap: spacing.xs + 2 },
   fighter: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
   corner: { width: 3, height: 20, borderRadius: radii.xs },
-  name: { flex: 1 },
-  record: { flexShrink: 1, maxWidth: '26%', textAlign: 'right' },
-  outcome: { minWidth: 68, maxWidth: '31%', paddingStart: spacing.sm, borderStartWidth: StyleSheet.hairlineWidth, alignItems: 'center', gap: spacing.xxs },
-  outcomeText: { textAlign: 'center' },
+  name: { flex: 1, minWidth: 0 },
+  recordColumn: { alignItems: 'flex-end' },
+  record: { width: '100%', textAlign: 'right' },
+  outcome: { width: '31%', paddingStart: spacing.sm, alignItems: 'center', gap: spacing.xxs },
+  stackedOutcome: { width: '100%', paddingStart: 0 },
+  outcomeText: { width: '100%', textAlign: 'center' },
 });

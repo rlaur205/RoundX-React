@@ -88,6 +88,14 @@ export class HttpCache {
     }
   }
 
+  async cachedEntries(prefix: string): Promise<[string, unknown][]> {
+    this.load ??= this.loadDisk();
+    await this.load;
+    const now = this.now();
+    return [...this.entries].reverse().flatMap(([path, entry]) =>
+      path.startsWith(prefix) && now - entry.receivedAt <= MAX_STALE_MS ? [[path, entry.data]] : []);
+  }
+
   private subscribe(path: string, persist: boolean, signal?: AbortSignal): Promise<CachedResponse> {
     checkCancelled(signal);
     let flight = this.flights.get(path);

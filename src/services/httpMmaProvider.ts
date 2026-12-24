@@ -7,7 +7,7 @@ import type {
   DivisionId, DivisionRankings, Fight, Fighter, HomeSnapshot, LiveSnapshot, MmaEvent,
 } from '../types/mma';
 import { HttpCache, RequestError, checkCancelled, type ResponseMeta } from './httpCache';
-import type { MmaDataProvider, QueryOptions } from './mmaProvider';
+import type { FighterComparison, MmaDataProvider, QueryOptions } from './mmaProvider';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -17,6 +17,10 @@ type HomeDto = {
   nextCountdownEvent: EventDto | null;
   recentResults: FightDto[];
   live: LiveBoard | null;
+};
+
+type ComparisonSource = Omit<FighterComparison, 'record'> & {
+  record: Pick<FighterComparison['record'], 'wins' | 'losses' | 'draws'>;
 };
 
 const emptyRecord = {
@@ -197,6 +201,51 @@ export class HttpMmaProvider implements MmaDataProvider {
 
   async getFightersMap(): Promise<Record<string, Fighter>> {
     return Object.fromEntries(this.fighters);
+  }
+
+  async getCachedFightComparison(ids: readonly string[]): Promise<Partial<Record<string, FighterComparison>>> {
+    const requested = new Set(ids.filter(Boolean));
+    if (!requested.size) return {};
+    const stats = new Map<string, FighterComparison>();
+    const add = (id: string, candidate: ComparisonSource) => {
+      if (!requested.has(id)) return;
+      const current = stats.get(id);
+      stats.set(id, {
+        record: {
+          ...emptyRecord,
+          wins: current?.record.wins ?? candidate.record?.wins ?? null,
+          losses: current?.record.losses ?? candidate.record?.losses ?? null,
+          draws: current?.record.draws ?? candidate.record?.draws ?? null,
+        },
+        age: current?.age ?? candidate.age ?? null,
+        heightCm: current?.heightCm ?? candidate.heightCm ?? null,
+        reachCm: current?.reachCm ?? candidate.reachCm ?? null,
+        stance: current?.stance || candidate.stance?.trim() || null,
+      });
+    };
+    for (const id of requested) {
+      const fighter = this.fighters.get(id);
+      if (fighter) add(id, fighter);
+    }
+    // Bout responses contain summaries. Use already downloaded profiles without a read-through request.
+    const cached = await this.cache.cachedEntries('/fighters');
+    const profilePaths = new Map([...requested].map((id) => ['/fighters/' + encodeURIComponent(id), id]));
+    for (const [path, value] of cached) {
+      const id = profilePaths.get(path);
+      if (id) {
+        const dto = value as FighterProfile;
+        if (dto.id === id) add(id, dto);
+      }
+    }
+    for (const [path, value] of cached) {
+      const fighters = path.startsWith('/fighters?page=') ? (value as Resources['fighters']).fighters
+        : path.startsWith('/fighters/search?') ? value as FighterProfile[] : [];
+      if (!Array.isArray(fighters)) continue;
+      for (const dto of fighters) {
+        if (dto && requested.has(dto.id)) add(dto.id, dto);
+      }
+    }
+    return Object.fromEntries(stats);
   }
 
   private addProfile(dto: FighterProfile) {

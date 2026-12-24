@@ -27,14 +27,13 @@ import { useTheme } from '@/theme/ThemeContext';
 import { homeColors, homeType } from '@/theme/home';
 import { haptics } from '@/utils/haptics';
 import { editorial, fontFamilies, motion, radii, spacing, typography } from '@/theme/tokens';
+import { fightComparisonRows } from '@/utils/fighter-comparison';
 import {
   formatClock,
   formatDigits,
   formatPercent,
-  formatCmToFeetInches,
   formatFighterFullName,
   formatPct,
-  formatRecord,
   formatValue,
   missingRoundStats,
   sumRoundStats,
@@ -104,51 +103,10 @@ export default function FightDetailScreen() {
     return `${t.fight.targetLegend} · ${formatDigits(`R${effectiveRound}`, formatLocale)}`;
   }, [rounds, effectiveRound, formatLocale, t]);
 
-  const tapeRows = useMemo(() => {
-    if (!redFighter || !blueFighter) return [];
-    const redHeightAdv = redFighter.heightCm !== null && blueFighter.heightCm !== null && redFighter.heightCm > blueFighter.heightCm;
-    const blueHeightAdv = blueFighter.heightCm !== null && redFighter.heightCm !== null && blueFighter.heightCm > redFighter.heightCm;
-    const redReachAdv = redFighter.reachCm !== null && blueFighter.reachCm !== null && redFighter.reachCm > blueFighter.reachCm;
-    const blueReachAdv = blueFighter.reachCm !== null && redFighter.reachCm !== null && blueFighter.reachCm > redFighter.reachCm;
-
-    return [
-      {
-        label: t.fight.record,
-        red: formatRecord(redFighter.record, formatLocale),
-        blue: formatRecord(blueFighter.record, formatLocale),
-        redAdv: false,
-        blueAdv: false,
-      },
-      {
-        label: t.fight.age,
-        red: formatValue(redFighter.age, '', formatLocale),
-        blue: formatValue(blueFighter.age, '', formatLocale),
-        redAdv: false,
-        blueAdv: false,
-      },
-      {
-        label: t.fight.height,
-        red: redFighter.heightCm === null ? '—' : `${formatValue(redFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(redFighter.heightCm, formatLocale)})`,
-        blue: blueFighter.heightCm === null ? '—' : `${formatValue(blueFighter.heightCm, ' cm', formatLocale)} (${formatCmToFeetInches(blueFighter.heightCm, formatLocale)})`,
-        redAdv: redHeightAdv,
-        blueAdv: blueHeightAdv,
-      },
-      {
-        label: t.fight.reach,
-        red: formatValue(redFighter.reachCm, ' cm', formatLocale),
-        blue: formatValue(blueFighter.reachCm, ' cm', formatLocale),
-        redAdv: redReachAdv,
-        blueAdv: blueReachAdv,
-      },
-      {
-        label: t.fight.stance,
-        red: translateApiLabel(redFighter.stance, t) ?? '—',
-        blue: translateApiLabel(blueFighter.stance, t) ?? '—',
-        redAdv: false,
-        blueAdv: false,
-      },
-    ];
-  }, [redFighter, blueFighter, formatLocale, t]);
+  const redComparison = fight ? data?.comparison?.[fight.redFighterId] ?? redFighter : undefined;
+  const blueComparison = fight ? data?.comparison?.[fight.blueFighterId] ?? blueFighter : undefined;
+  const tapeRows = useMemo(() => fightComparisonRows(redComparison, blueComparison, formatLocale, t),
+    [redComparison, blueComparison, formatLocale, t]);
 
   const openFighter = (fighterId: string) => {
     haptics.light();
