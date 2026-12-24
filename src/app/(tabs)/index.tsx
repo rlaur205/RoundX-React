@@ -4,8 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { Text } from '@/components/ui/LocalizedText';
 
 import { RafHomeScreen } from '@/components/raf/RafTabs';
-import { OrganizationSelector } from '@/components/navigation/OrganizationSelector';
-import { useSettings } from '@/hooks/useSettings';
+import { OrganizationContent, OrganizationSelector, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
 import { setFightPortraitPreview } from '@/components/fights/fight-portrait-preview';
 import { HomeFeature } from '@/components/home/HomeFeature';
 import { FollowingEvent, RecentResults, ScheduleEvent } from '@/components/home/HomeProgramme';
@@ -26,8 +25,7 @@ import { haptics } from '@/utils/haptics';
 const noFights: Fight[] = [];
 
 export default function HomeScreen() {
-  const { settings } = useSettings();
-  return settings.organization === 'raf' ? <RafHomeScreen /> : <UfcHomeScreen />;
+  return <OrganizationContent scope="home" ufc={<UfcHomeScreen />} raf={<RafHomeScreen />} />;
 }
 
 function UfcHomeScreen() {
@@ -37,6 +35,7 @@ function UfcHomeScreen() {
   const { t, formatLocale } = useI18n();
   const { data, fighters, loading, error, status, refresh, liveUnavailable } = useHomeSnapshot();
   const reduced = useMotionPreference();
+  useOrganizationReady(!loading);
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

@@ -8,15 +8,16 @@ import { translateApiLabel } from '@/i18n/api-labels';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, spacing, typography } from '@/theme/tokens';
-import type { Fighter, MmaEvent } from '@/types/mma';
+import type { Fighter } from '@/types/mma';
 import { eventDateParts, formatEventTime, formatFighterFullName } from '@/utils/formatters';
-import { eventHeadline, eventSeriesTitle } from './event-title';
+import { eventHeadline, eventSeriesTitle, type EventCardData } from './event-title';
 
-export const EventCard = memo(function EventCard({ event, fighters, first, schedule, onPress }: {
-  event: MmaEvent;
+export const EventCard = memo(function EventCard({ event, fighters, first, schedule, onPress, resultLabel }: {
+  event: EventCardData;
   fighters?: Record<string, Fighter>;
   first?: boolean;
   schedule?: boolean;
+  resultLabel?: string | null;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -30,7 +31,7 @@ export const EventCard = memo(function EventCard({ event, fighters, first, sched
   const method = main?.result?.method;
   const meta = {
     live: t.common.liveDelayed,
-    completed: method ? t.methods[method] : translateApiLabel(main?.result?.methodLabel, t) ?? t.common.final,
+    completed: resultLabel ?? (method ? t.methods[method] : translateApiLabel(main?.result?.methodLabel, t) ?? t.common.final),
     upcoming: event.dateIso ? formatEventTime(event.dateIso, formatLocale, event.eventTimeZone) : t.common.timeUnknown,
     cancelled: t.common.cancelled,
     unknown: t.common.timeUnknown,

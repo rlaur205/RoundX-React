@@ -10,12 +10,12 @@ import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterPhoto } from './FighterPhoto';
 
-export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: { fighter: Fighter }) {
+export const FighterProfileHero = memo(function FighterProfileHero({ fighter, divisionLabel, credit }: { fighter: Fighter; divisionLabel?: string | null; credit?: React.ReactNode }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 315;
-  const division = fighter.division && t.divisions[fighter.division];
+  const division = divisionLabel ?? (fighter.division && t.divisions[fighter.division]);
   const origin = fighterCountry(fighter, locale);
   const seed = fighter.isChampion ? t.common.champion : fighter.rank ? `#${formatNumber(fighter.rank, formatLocale)}` : null;
   const designation = [seed, fighter.p4pRank && `#${formatNumber(fighter.p4pRank, formatLocale)} ${t.rankings.p4p}`].filter(Boolean).join(' · ');
@@ -44,6 +44,7 @@ export const FighterProfileHero = memo(function FighterProfileHero({ fighter }: 
           {division || origin ? <Text style={[typography.caption, { color: colors.textMuted }]}>{[division, origin].filter(Boolean).join(' · ')}</Text> : null}
         </View>
       </View>
+      {credit}
       <View style={[styles.score, { backgroundColor: colors.surfaceElevated }, stacked && styles.stackedScore]}>
         <View style={[styles.record, !stacked && { borderEndWidth: StyleSheet.hairlineWidth, borderColor: colors.borderStrong }]}>
           <Text style={[styles.recordValue, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>

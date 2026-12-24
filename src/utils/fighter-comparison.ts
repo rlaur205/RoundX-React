@@ -14,6 +14,15 @@ export function formatComparisonHeight(
   return measurementSystem === 'metric' ? cm : `${cm} (${formatCmToFeetInches(value, locale)})`;
 }
 
+export function formatDivisionLimit(
+  pounds: number | null, locale: string, measurementSystem: 'metric' | 'us' | 'uk' | null,
+) {
+  if (pounds == null) return null;
+  if (measurementSystem !== 'metric') return formatValue(pounds, ' lb', locale);
+  const kilograms = Math.round(pounds * 0.45359237 * 10) / 10;
+  return formatValue(kilograms, ' kg', locale);
+}
+
 export function fightComparisonRows(
   red: FighterComparison | undefined, blue: FighterComparison | undefined, locale: string, t: Translations,
   measurementSystem: 'metric' | 'us' | 'uk' | null = null,

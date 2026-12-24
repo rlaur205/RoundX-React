@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
-import { eventHeadline, eventSeriesTitle } from '@/components/events/event-title';
+import { eventHeadline, eventSeriesTitle, type EventCardData } from '@/components/events/event-title';
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { LiveMark, TitleMark } from '@/components/fights/FightMarks';
 import { RoundProgress } from '@/components/fights/RoundProgress';
@@ -12,27 +12,31 @@ import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import type { HomeColors } from '@/theme/home';
 import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
-import type { Fight, Fighter, MmaEvent } from '@/types/mma';
+import type { Fight, Fighter } from '@/types/mma';
 import { formatClock, formatEventDate, formatEventTime, formatFighterFullName } from '@/utils/formatters';
 import { EventCountdown } from './EventCountdown';
 
-export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight, onEvent }: {
-  event: MmaEvent;
+export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight, onEvent, divisionLabel, credits, countdownIso, eventLive }: {
+  event: EventCardData;
   fight?: Fight;
   red?: Fighter;
   blue?: Fighter;
   palette: HomeColors;
   reduced: boolean;
+  countdownIso?: string | null;
+  eventLive?: boolean;
+  divisionLabel?: string | null;
+  credits?: React.ReactNode;
   onFight: () => void;
   onEvent: () => void;
 }) {
   const { colors } = useTheme();
   const { formatLocale, t } = useI18n();
-  const live = fight?.status === 'live';
-  const division = fight?.division ? t.divisions[fight.division] : translateApiLabel(fight?.weightClass, t);
+  const live = fight?.status === 'live' || !!eventLive;
+  const division = divisionLabel ?? (fight?.division ? t.divisions[fight.division] : translateApiLabel(fight?.weightClass, t));
   const venue = [event.venue, event.city].filter(Boolean).join(' · ');
   const date = event.dateIso && formatEventDate(event.dateIso, formatLocale, event.eventTimeZone);
-  const time = event.dateIso && formatEventTime(event.dateIso, formatLocale, event.eventTimeZone);
+  const time = countdownIso !== null && event.dateIso && formatEventTime(event.dateIso, formatLocale, event.eventTimeZone);
   const status = event.status === 'upcoming' ? t.home.nextEvent
     : event.status === 'completed' ? t.common.final : event.status === 'cancelled' ? t.common.cancelled : null;
   const matchup = red && blue ? (
@@ -75,21 +79,22 @@ export function HomeFeature({ event, fight, red, blue, palette, reduced, onFight
           </Text>
         </>
       )}
-      <View style={[styles.details, { borderColor: colors.separator }]}>
+      <View style={[styles.details, countdownIso && styles.rafDetails, { borderColor: colors.separator }]}>
         <View style={styles.detailCopy}>
           <Text style={[typography.bodyMedium, { color: colors.textPrimary }]}>
             {[date, time].filter(Boolean).join(' · ') || t.common.timeUnknown}
           </Text>
           {venue ? <Text style={[typography.caption, { color: colors.textMuted }]}>{venue}</Text> : null}
         </View>
-        {live ? (
+        {live && fight && !eventLive ? (
           <View style={styles.clock}>
             <ScoreValue value={formatClock(fight.clockSecondsRemaining, formatLocale)} style={[editorial.number, { color: colors.textPrimary }]} reduced={reduced} />
             <RoundProgress current={fight.currentRound} total={fight.scheduledRounds}
               ink={colors.textSecondary} accent={colors.redCorner} reduced={reduced} />
           </View>
-        ) : event.status === 'upcoming' ? <EventCountdown dateIso={event.dateIso} palette={palette} reduced={reduced} prominent /> : null}
+        ) : event.status === 'upcoming' ? <EventCountdown dateIso={countdownIso === undefined ? event.dateIso : countdownIso} palette={palette} reduced={reduced} prominent /> : null}
       </View>
+      {credits}
       <EditorialAction primary label={live ? t.home.viewFight : t.common.viewCard} onPress={live ? onFight : onEvent} />
     </View>
   );
@@ -107,6 +112,7 @@ const styles = StyleSheet.create({
   corner: { height: 2, width: 19, borderRadius: 1 },
   surname: { fontFamily: fontFamilies.displayBold, fontSize: 30, lineHeight: 31, letterSpacing: -0.2 },
   details: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 9, paddingHorizontal: 3, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
+  rafDetails: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   detailCopy: { flexGrow: 1, flexShrink: 1, gap: 2 },
   clock: { alignItems: 'flex-end' },
 });

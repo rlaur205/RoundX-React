@@ -39,6 +39,18 @@ export function checkCancelled(signal?: AbortSignal) {
   if (signal?.aborted) throw new Error('aborted');
 }
 
+function isLocalHttpUrl(value: string) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'http:' || url.username || url.password || url.search || url.hash) return false;
+  const host = url.hostname;
+  return host === 'localhost' || host === '[::1]' || /^(127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(host);
+}
+
 export class HttpCache {
   private readonly entries = new Map<string, CachedResponse>();
   private readonly persistent = new Set<string>();
@@ -52,6 +64,7 @@ export class HttpCache {
     private readonly storage: CacheStorage,
     private readonly fetcher: typeof fetch = (...args) => globalThis.fetch(...args),
     private readonly now: () => number = Date.now,
+    private readonly allowLocalHttp = false,
   ) {}
 
   async read<T>(
@@ -59,7 +72,9 @@ export class HttpCache {
   ): Promise<ApiResponse<T>> {
     const { signal, force, onStatus } = options;
     checkCancelled(signal);
-    if (!/^https:\/\/[^/?#]+$/i.test(this.baseUrl)) throw new RequestError('configuration');
+    if (!/^https:\/\/[^/?#]+$/i.test(this.baseUrl) && !(this.allowLocalHttp && isLocalHttpUrl(this.baseUrl))) {
+      throw new RequestError('configuration');
+    }
     this.load ??= this.loadDisk();
     await this.load;
     checkCancelled(signal);

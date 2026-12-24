@@ -3,8 +3,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
+import { OrganizationContent, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
 import { RafEventsScreen } from '@/components/raf/RafTabs';
-import { useSettings } from '@/hooks/useSettings';
 import { EventCard } from '@/components/events/EventCard';
 import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
 import { EditorialSearch, EditorialTabs, PageHeading, SectionHeading, editorialStyles } from '@/components/ui/Editorial';
@@ -32,8 +32,7 @@ interface MonthGroup {
 }
 
 export default function EventsScreen() {
-  const { settings } = useSettings();
-  return settings.organization === 'raf' ? <RafEventsScreen /> : <UfcEventsScreen />;
+  return <OrganizationContent scope="events" ufc={<UfcEventsScreen />} raf={<RafEventsScreen />} />;
 }
 
 function UfcEventsScreen() {
@@ -49,6 +48,7 @@ function UfcEventsScreen() {
   const filter = segmentIndex === 0 ? 'upcoming' : 'past';
   const { data, fighters, loading, error, status, refresh } = useEventsList(filter);
   const [refreshing, setRefreshing] = useState(false);
+  useOrganizationReady(!loading);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

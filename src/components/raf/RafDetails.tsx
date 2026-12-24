@@ -1,11 +1,21 @@
 import { useLocales } from 'expo-localization';
-import { Link, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { EditorialTabs, PageHeading, SectionHeading } from '@/components/ui/Editorial';
+import { eventHeadline } from '@/components/events/event-title';
+import { FighterProfileHero } from '@/components/fighters/FighterProfileHero';
+import { BroadcastMatchup } from '@/components/fights/BroadcastMatchup';
+import { StatComparisonBar } from '@/components/fights/StatComparisonBar';
+import { TitleMark } from '@/components/fights/FightMarks';
+import { AppIcon } from '@/components/ui/AppIcon';
+import { GroupedSection } from '@/components/ui/GroupedSection';
+import { StateNotice } from '@/components/ui/StateView';
+import { EditorialAction, EditorialTabs, SectionHeading } from '@/components/ui/Editorial';
 import { Text } from '@/components/ui/LocalizedText';
+import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { useRafCard, useRafLive, useRafQuery } from '@/hooks/useRafData';
+import { formatCount } from '@/i18n/counts';
 import { localizeRegion } from '@/i18n/regions';
 import type { HttpRafProvider } from '@/services/httpRafProvider';
 import type { QueryOptions } from '@/services/mmaProvider';
@@ -13,8 +23,10 @@ import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
 import type { RafAthlete, RafBout } from '@/types/raf';
 import { formatComparisonHeight } from '@/utils/fighter-comparison';
-import { formatDigits, formatHistoryDate } from '@/utils/formatters';
-import { RafBoutRow, RafPage, RafPanel, RafPhoto, RafState, RafText, styles, useRafFormatter } from './RafUI';
+import { formatDigits, formatEventTime, formatHistoryDate } from '@/utils/formatters';
+import { RafBoutRow, RafPage, RafCredits, RafPanel, RafState, RafText, styles, useRafBoutLabels, useRafFormatter } from './RafUI';
+
+import { athletePortrait, boutPresentation, eventPresentation, featuredBout, openRafAthlete } from './raf-presentation';
 
 export function RafCardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,24 +34,47 @@ export function RafCardScreen() {
   const live = useRafLive(query.data ?? undefined, query.visible);
   const card = live?.event ?? query.data;
   const fmt = useRafFormatter();
-  const upcoming = card?.bouts.filter(({ result }) => !result) ?? [];
-  const results = card?.bouts.filter(({ result }) => result) ?? [];
+  const { colors } = useTheme();
+  const main = featuredBout(card?.bouts);
+  const remaining = card?.bouts.filter(({ id }) => id !== main?.id)
+    .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity)) ?? [];
   return (
     <RafPage refresh={query.refresh}>
       <Stack.Screen options={{ title: card?.name ?? fmt.t.events.title }} />
       <RafState state={query} />
       {card ? (
         <>
-          <RafPanel accent>
-            <RafText tone="accent" kind="micro">{[fmt.status(card.status), fmt.date(card)].filter(Boolean).join(' · ')}</RafText>
-            <PageHeading title={card.headline ?? card.name} />
-            {card.venue || card.city ? <RafText>{[card.venue, card.city].filter(Boolean).join(' · ')}</RafText> : null}
-          </RafPanel>
-          {upcoming.length > 0 ? <SectionHeading title={fmt.t.events.upcoming} /> : null}
-          {upcoming.map((bout) => <RafBoutRow key={bout.id} bout={bout} />)}
-          {results.length > 0 ? <SectionHeading title={fmt.t.home.recentResults} /> : null}
-          {results.map((bout) => <RafBoutRow key={bout.id} bout={bout} />)}
-          {!card.bouts.length ? <RafText>{fmt.t.common.emptyTitle}</RafText> : null}
+          <View style={[detail.eventHero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={detail.eventMeta}>
+              <Text style={[editorial.label, { color: colors.textSecondary, flexShrink: 1 }]}>
+                <Text style={{ color: colors.accent }}>{card.name}</Text>
+                {card.bouts.length ? ' · ' + formatCount(card.bouts.length, 'bouts', fmt.locale, fmt.formatLocale, fmt.t) : null}
+              </Text>
+              <Text style={[editorial.label, detail.status, { color: colors.textSecondary, backgroundColor: colors.surfaceElevated }]}>
+                {fmt.status(card.status)}
+              </Text>
+            </View>
+            <Text accessibilityRole="header" style={[editorial.headline, detail.eventTitle, { color: colors.textPrimary }]}>
+              {eventHeadline(eventPresentation(card)) || card.name}
+            </Text>
+            <View style={detail.metaRow}>
+              <AppIcon name="clock" size={14} color={colors.textMuted} />
+              <RafText kind="caption">{[fmt.date(card), card.startsAt && formatEventTime(card.startsAt, fmt.formatLocale, card.timeZone ?? undefined)].filter(Boolean).join(' · ') || fmt.t.common.timeUnknown}</RafText>
+            </View>
+            {card.venue || card.city || card.country ? <View style={detail.metaRow}>
+              <AppIcon name="location" size={14} color={colors.textMuted} />
+              <RafText kind="caption">{[card.venue, card.city, localizeRegion(card.country, null, fmt.locale)].filter(Boolean).join(' · ')}</RafText>
+            </View> : null}
+          </View>
+          {main ? <View style={detail.section}>
+            <SectionHeading title={fmt.t.events.mainEventSection} />
+            <RafBoutRow bout={main} feature />
+          </View> : null}
+          {remaining.length ? <View style={detail.section}>
+            <SectionHeading title={fmt.t.common.viewCard} />
+            <GroupedSection>{remaining.map((bout, index) => <RafBoutRow key={bout.id} bout={bout} first={index === 0} />)}</GroupedSection>
+          </View> : null}
+          {!card.bouts.length ? <StateNotice title={fmt.t.common.unavailable} icon="events" /> : null}
         </>
       ) : null}
     </RafPage>
@@ -63,8 +98,10 @@ export function RafBoutScreen() {
 
 function RafBoutContent({ bout }: { bout: RafBout }) {
   const fmt = useRafFormatter();
-  const { colors } = useTheme();
+  const reduced = useMotionPreference();
+  const labels = useRafBoutLabels(bout);
   const [{ measurementSystem }] = useLocales();
+  const [period, setPeriod] = useState<number | 'all'>('all');
   const [physical, setPhysical] = useState(false);
   const [left, right] = bout.athletes;
   const periodRows = bout.periodScoresReliable === false ? []
@@ -76,41 +113,36 @@ function RafBoutContent({ bout }: { bout: RafBout }) {
     return profiles;
   }, [left, right]);
   const profiles = useRafQuery(loadProfiles, physical && !!left && !!right);
-  const method = fmt.method(bout.result?.method ?? null);
+  const selected = periodRows.find((row) => row.period === period);
+  const points = selected ? selected.scores ?? [] : [left?.score, right?.score];
+  const summary = [labels.method, labels.period, labels.clock].filter(Boolean).join(' · ');
+  const chart = (label: string, first: number | null | undefined, second: number | null | undefined) =>
+    first != null || second != null ? <StatComparisonBar label={label} redValue={first ?? null} blueValue={second ?? null}
+      redDisplay={first == null ? '—' : fmt.n(first)} blueDisplay={second == null ? '—' : fmt.n(second)} reduced={reduced} /> : null;
   return (
     <>
-      <RafPanel accent>
-        <RafText kind="micro" tone="accent">{[fmt.status(bout.status), fmt.weight(bout.weightClass?.id ?? null, bout.weightClass?.label ?? null)].filter(Boolean).join(' · ')}</RafText>
-        <View style={detail.pair}>
-          {bout.athletes.map((athlete) => (
-            <Link key={athlete.id} href={{ pathname: '/raf/athlete/[id]', params: { id: athlete.id } }} asChild>
-              <Pressable accessibilityRole="link" style={detail.corner}>
-                <RafPhoto athlete={athlete} photo={athlete.headshot} large />
-                <Text style={[editorial.section, detail.center, { color: athlete.id === bout.winner?.id ? colors.accent : colors.textPrimary }]}>
-                  {athlete.name}
-                </Text>
-                {athlete.score != null ? <Text style={[typography.displayClock, detail.center, { color: colors.textPrimary }]}>
-                  {fmt.n(athlete.score)}
-                </Text> : null}
-              </Pressable>
-            </Link>
-          ))}
-        </View>
-        {method ? <Text style={[typography.bodyMedium, detail.center, { color: colors.textPrimary }]}>{method}</Text> : null}
-      </RafPanel>
-      {left && right && periodRows.length ? (
+      {left && right ? <BroadcastMatchup fight={boutPresentation(bout)} red={athletePortrait(left)} blue={athletePortrait(right)}
+        wrestling={{ ...labels, summary }} credits={<RafCredits photos={[left.headshot, right.headshot]} />}
+        reduced={reduced} onOpenFighter={openRafAthlete} /> :
         <RafPanel>
-          <SectionHeading title={fmt.labels.points + ' · ' + fmt.labels.period} />
-          {periodRows.map(({ period, scores }) => <ComparisonRow key={period} label={fmt.labels.period + ' ' + fmt.n(period)}
-            first={scores?.[0] ?? null} second={scores?.[1] ?? null} bars />)}
-        </RafPanel>
-      ) : null}
-      {left && right && [left.score, right.score, left.takedowns, right.takedowns].some((value) => value != null) ? (
-        <RafPanel>
+          <RafText kind="bodyMedium" tone="primary">{[labels.division, fmt.status(bout.status), summary].filter(Boolean).join(' · ')}</RafText>
+          {bout.athletes.map((athlete) => <EditorialAction key={athlete.id} label={athlete.name} onPress={() => openRafAthlete(athlete.id)} />)}
+        </RafPanel>}
+      {left && right && (periodRows.length > 0 || [left.score, right.score, left.takedowns, right.takedowns].some((value) => value != null)) ? (
+        <View style={detail.section}>
           <SectionHeading title={fmt.t.fight.statsTitle} />
-          <ComparisonRow label={fmt.labels.points} first={left.score} second={right.score} />
-          <ComparisonRow label={fmt.t.fight.takedowns} first={left.takedowns} second={right.takedowns} />
-        </RafPanel>
+          {periodRows.length ? <EditorialTabs scroll label={fmt.t.fight.statsTitle}
+            selected={period} onSelect={setPeriod} options={[
+              { id: 'all' as const, label: fmt.t.common.total },
+              ...periodRows.map(({ period }) => ({ id: period, label: fmt.labels.period + ' ' + fmt.n(period) })),
+            ]} /> : null}
+          <RafPanel>
+            {chart(fmt.labels.points, points[0], points[1])}
+            {!selected ? chart(fmt.t.fight.takedowns, left.takedowns, right.takedowns) : null}
+            {!selected && [left.score, right.score, left.takedowns, right.takedowns].every((value) => value == null)
+              ? <RafText kind="caption">{fmt.t.common.unavailable}</RafText> : null}
+          </RafPanel>
+        </View>
       ) : null}
       {left && right ? (
         <RafPanel>
@@ -132,25 +164,16 @@ function RafBoutContent({ bout }: { bout: RafBout }) {
   );
 }
 
-function ComparisonRow({ label, first, second, bars }: { label: string; first: number | string | null; second: number | string | null; bars?: boolean }) {
+function ComparisonRow({ label, first, second }: { label: string; first: number | string | null; second: number | string | null }) {
   const fmt = useRafFormatter();
   const { colors } = useTheme();
   if (first == null && second == null) return null;
-  const total = (typeof first === 'number' ? first : 0) + (typeof second === 'number' ? second : 0);
   const value = (entry: typeof first) => typeof entry === 'number' ? fmt.n(entry) : entry;
   return (
-    <View style={detail.stat}>
-      <View style={detail.pair}>
-        <Text style={[typography.bodyMedium, detail.cell, { color: colors.textPrimary }]}>{value(first)}</Text>
-        <Text style={[typography.caption, detail.statLabel, { color: colors.textSecondary }]}>{label}</Text>
-        <Text style={[typography.bodyMedium, detail.cell, { color: colors.textPrimary }]}>{value(second)}</Text>
-      </View>
-      {bars && total > 0 && first !== null && second !== null ? (
-        <View style={[detail.bar, { backgroundColor: colors.surfaceElevated }]}>
-          {typeof first === 'number' && first > 0 ? <View style={{ flex: first, backgroundColor: colors.redCorner }} /> : null}
-          {typeof second === 'number' && second > 0 ? <View style={{ flex: second, backgroundColor: colors.blueCorner }} /> : null}
-        </View>
-      ) : null}
+    <View style={detail.pair}>
+      <Text style={[typography.bodyMedium, detail.cell, { color: colors.textPrimary }]}>{value(first) ?? '—'}</Text>
+      <Text style={[typography.caption, detail.statLabel, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[typography.bodyMedium, detail.cell, { color: colors.textPrimary }]}>{value(second) ?? '—'}</Text>
     </View>
   );
 }
@@ -178,10 +201,8 @@ function RafAthleteContent({ id }: { id: string }) {
   const history = useRafQuery(historyLoader, !!id && section === 'history');
   const athlete = profile.data;
   const attributes = athlete ? [
-    { label: fmt.t.fight.record, value: record(athlete, fmt.formatLocale) },
     { label: fmt.t.fighters.age, value: athlete.age === null ? null : fmt.n(athlete.age) },
     { label: fmt.t.fighters.height, value: formatComparisonHeight(athlete.heightCm, fmt.formatLocale, measurementSystem) },
-    { label: fmt.t.fighters.team, value: athlete.club },
   ].filter(({ value }) => value !== null) : [];
   return (
     <RafPage refresh={section === 'history' ? history.refresh : profile.refresh}>
@@ -189,40 +210,46 @@ function RafAthleteContent({ id }: { id: string }) {
       <RafState state={profile} />
       {athlete ? (
         <>
-          <RafPanel accent>
-            <View style={detail.pair}>
-              <View style={detail.profilePhoto}><RafPhoto athlete={athlete} photo={athlete.headshot} large /></View>
-              <View style={styles.grow}>
-                <PageHeading title={athlete.name} />
-                {athlete.countryName || athlete.country ? <RafText>{localizeRegion(athlete.country, athlete.countryName, fmt.locale)}</RafText> : null}
-                {athlete.hometown ? <RafText kind="caption">{athlete.hometown}</RafText> : null}
-                {athlete.division ? <RafText kind="caption">{athlete.division}</RafText> : null}
-              </View>
-            </View>
-          </RafPanel>
+          <FighterProfileHero fighter={athletePortrait(athlete)} divisionLabel={athlete.division}
+            credit={<RafCredits photos={[athlete.headshot]} details />} />
           <EditorialTabs options={[{ id: 'bio', label: fmt.t.fighters.physicalAttributes }, { id: 'history', label: fmt.t.fighters.fightHistory }]}
             selected={section} onSelect={setSection} />
           {section === 'bio' ? (
             <>
-              {attributes.length ? <RafPanel>
-                {attributes.map(({ label, value }) => (
-                  <View key={label} style={styles.heading}>
-                    <RafText kind="caption">{label}</RafText>
-                    <Text style={[typography.bodyMedium, { color: colors.textPrimary, flexShrink: 1 }]}>{value}</Text>
-                  </View>
-                ))}
-              </RafPanel> : null}
-              {athlete.titles?.length ? <RafPanel>
+              {attributes.length || athlete.club || athlete.hometown ? <View style={detail.section}>
+                <SectionHeading title={fmt.t.fighters.physicalAttributes} />
+                {attributes.length ? <View style={detail.metrics}>
+                  {attributes.map(({ label, value }) => (
+                    <View key={label} style={[detail.metric, { backgroundColor: colors.surfaceElevated }]}>
+                      <Text style={[editorial.number, { color: colors.textPrimary }]}>{value}</Text>
+                      <RafText kind="caption">{label}</RafText>
+                    </View>
+                  ))}
+                </View> : null}
+                {athlete.club || athlete.hometown ? <RafPanel>
+                  {athlete.club ? <View style={styles.heading}><RafText>{fmt.t.fighters.team}</RafText><RafText tone="primary" kind="bodyMedium">{athlete.club}</RafText></View> : null}
+                  {athlete.hometown ? <View style={detail.metaRow}>
+                    <AppIcon name="location" color={colors.textMuted} size={16} /><RafText>{athlete.hometown}</RafText>
+                  </View> : null}
+                </RafPanel> : null}
+              </View> : null}
+              {athlete.titles?.length ? <View style={detail.section}>
                 <SectionHeading title={fmt.labels.titles} />
-                {athlete.titles.map((title) => title.name ? <RafText tone="gold" key={title.id}>{fmt.weight(title.id, title.name)}</RafText> : null)}
-              </RafPanel> : null}
+                <RafPanel>
+                  {athlete.titles.map((title) => title.name ? <View key={title.id} style={detail.metaRow}>
+                    <TitleMark color={colors.gold} />
+                    <RafText kind="bodyMedium" tone="primary">{fmt.weight(title.id, title.name)}</RafText>
+                  </View> : null)}
+                </RafPanel>
+              </View> : null}
             </>
           ) : (
             <>
               <RafState state={history} empty={history.data?.bouts.length === 0 ? fmt.t.fighters.noHistory : undefined} />
-              {history.data?.bouts.map((bout) => <View key={bout.id} style={detail.stat}>
-                {bout.event.date ? <RafText kind="caption">{formatHistoryDate(bout.event.date, fmt.formatLocale)}</RafText> : null}
-                <RafBoutRow bout={bout} />
+              {history.data?.bouts.map((bout) => <View key={bout.id} style={detail.section}>
+                <SectionHeading title={bout.event.name ?? fmt.t.events.title} action={
+                  bout.event.date ? <RafText kind="caption">{formatHistoryDate(bout.event.date, fmt.formatLocale)}</RafText> : undefined} />
+                <GroupedSection><RafBoutRow bout={bout} first /></GroupedSection>
               </View>)}
               {history.data && (page > 1 || history.data.nextPage) ? (
                 <View style={styles.heading}>
@@ -239,13 +266,16 @@ function RafAthleteContent({ id }: { id: string }) {
 }
 
 const detail = StyleSheet.create({
-  pair: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  corner: { flex: 1, gap: 7 },
-  center: { textAlign: 'center' },
+  section: { gap: 8 },
+  eventHero: { gap: 8, borderWidth: StyleSheet.hairlineWidth, borderRadius: radii.card, borderCurve: 'continuous', padding: 14 },
+  eventTitle: { fontSize: 28, lineHeight: 34 },
+  eventMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  status: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: radii.pill, overflow: 'hidden' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pair: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cell: { flex: 1, textAlign: 'center' },
   statLabel: { flex: 2, textAlign: 'center' },
-  stat: { gap: 5 },
-  bar: { flexDirection: 'row', height: 5, borderRadius: radii.pill, overflow: 'hidden' },
   control: { minHeight: 44, justifyContent: 'center' },
-  profilePhoto: { flex: 0.92 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  metric: { flexGrow: 1, minWidth: '43%', alignItems: 'center', borderRadius: radii.inner, gap: 4, padding: 12 },
 });

@@ -11,11 +11,13 @@ import { editorial, fontFamilies, radii, typography } from '@/theme/tokens';
 import type { Fighter, RankingEntry } from '@/types/mma';
 import { formatDigits, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
-export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisionLabel, titleDefenses, entry, onPress }: {
+export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisionLabel, titleDefenses, entry, onPress, compact, credit }: {
   fighter: Fighter;
   divisionLabel: string;
   titleDefenses?: number;
   entry?: RankingEntry;
+  compact?: boolean;
+  credit?: React.ReactNode;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -27,9 +29,9 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
   const country = fighterCountry(fighter, locale);
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [
-      styles.feature, stacked && styles.stack, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },
+      styles.feature, compact && styles.compact, stacked && styles.stack, { backgroundColor: pressed ? colors.surfacePressed : colors.surface, borderColor: colors.border },
     ]}>
-      <View style={[styles.photo, stacked && styles.stackedPhoto]}>
+      <View style={[styles.photo, compact && styles.compactPhoto, stacked && styles.stackedPhoto]}>
         <FighterPhoto emphasizeHeadshot fighter={fighter} style={StyleSheet.absoluteFill} priority="high" />
         <View style={[styles.rank, { backgroundColor: colors.accentSurface }]}>
           <Text style={[entry ? styles.rankNumber : editorial.label, { color: colors.accent }]}>{rank}</Text>
@@ -42,11 +44,11 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
         </Text>
         {country ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{country}</Text> : null}
         <View style={styles.metrics}>
-          <View>
+          {(!compact || fighter.record.wins != null || fighter.record.losses != null) ? <View>
             <Text style={[editorial.label, { color: colors.textMuted }]}>{t.rankings.recordLabel}</Text>
             <Text style={[editorial.number, { color: colors.textPrimary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
-          </View>
-          {!entry ? (
+          </View> : null}
+          {!entry && !compact ? (
             <View>
               <Text style={[editorial.label, { color: colors.textMuted }]}>{t.rankings.defensesLabel}</Text>
               <Text style={[editorial.number, { color: colors.textPrimary }]}>{titleDefenses ?? '—'}</Text>
@@ -56,6 +58,7 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
           ) : null}
           <View style={styles.arrow}><AppIcon name="arrowUpRight" color={colors.textMuted} size={18} /></View>
         </View>
+        {credit}
       </View>
     </Pressable>
   );
@@ -63,6 +66,8 @@ export const ChampionHeroCard = memo(function ChampionHeroCard({ fighter, divisi
 
 const styles = StyleSheet.create({
   feature: { flexDirection: 'row', minHeight: 148, borderRadius: radii.lg, borderCurve: 'continuous', padding: 7, borderWidth: StyleSheet.hairlineWidth },
+  compact: { minHeight: 105 },
+  compactPhoto: { width: '32%', minHeight: 96 },
   stack: { flexDirection: 'column' },
   photo: { width: '39%', minHeight: 136 },
   stackedPhoto: { width: '100%', minHeight: 150 },

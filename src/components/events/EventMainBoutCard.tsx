@@ -12,17 +12,21 @@ import { editorial, radii, typography } from '@/theme/tokens';
 import type { Fight, Fighter } from '@/types/mma';
 import { formatClock, formatDigits, formatFighterFullName, formatRecord } from '@/utils/formatters';
 
-export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
+export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress, divisionLabel, resultLabel, cornerValues, credits }: {
   fight: Fight;
   redFighter: Fighter;
   blueFighter: Fighter;
+  divisionLabel?: string | null;
+  resultLabel?: string;
+  cornerValues?: readonly [string | null, string | null];
+  credits?: React.ReactNode;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
-  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
+  const division = divisionLabel ?? (fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t));
   const result = fight.result;
   const method = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const outcome = result?.winnerCorner === 'red' ? redFighter : result?.winnerCorner === 'blue' ? blueFighter : null;
@@ -42,7 +46,7 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
             <View style={[styles.cornerMark, { backgroundColor: color }]} />
             <View style={styles.copy}>
               <Text style={[editorial.section, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
-              <Text style={[typography.caption, { color: colors.textSecondary }]}>{formatRecord(fighter.record, formatLocale)}</Text>
+              {(!cornerValues || cornerValues[index] !== null) ? <Text style={[typography.caption, { color: colors.textSecondary }]}>{cornerValues ? cornerValues[index] : formatRecord(fighter.record, formatLocale)}</Text> : null}
             </View>
           </View>
         ))}
@@ -52,10 +56,11 @@ export function EventMainBoutCard({ fight, redFighter, blueFighter, onPress }: {
           {division || fight.isTitleFight ? (
             <Text style={[editorial.label, { color: colors.textMuted }]}>{[division, fight.isTitleFight && t.common.titleFight].filter(Boolean).join(' / ')}</Text>
           ) : null}
-          {meta.some(Boolean) ? <Text style={[typography.caption, { color: live ? colors.redCorner : colors.textSecondary }]}>{meta.filter(Boolean).join(' · ')}</Text> : null}
+          {(resultLabel || meta.some(Boolean)) ? <Text style={[typography.caption, { color: live ? colors.redCorner : colors.textSecondary }]}>{resultLabel ?? meta.filter(Boolean).join(' · ')}</Text> : null}
         </View>
         <AppIcon name="arrowUpRight" color={colors.accent} size={18} />
       </View>
+      {credits}
     </Pressable>
   );
 }

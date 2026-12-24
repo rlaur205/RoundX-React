@@ -6,7 +6,8 @@ import { HttpRafProvider } from './httpRafProvider';
 import { HttpMmaProvider } from './httpMmaProvider';
 import type { MmaDataProvider } from './mmaProvider';
 
-const cache = new HttpCache(API_CONFIG.workerBaseUrl.replace(/\/+$/, ''), AsyncStorage);
+const allowLocalHttp = __DEV__ && process.env.EXPO_PUBLIC_ROUNDX_LOCAL_API === '1';
+const cache = new HttpCache(API_CONFIG.workerBaseUrl.replace(/\/+$/, ''), AsyncStorage, undefined, undefined, allowLocalHttp);
 const http = new HttpMmaProvider(cache);
 const raf = new HttpRafProvider(cache);
 let demoRaf: Promise<HttpRafProvider> | undefined;

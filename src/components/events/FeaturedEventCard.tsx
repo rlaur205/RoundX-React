@@ -3,17 +3,18 @@ import { Text } from '@/components/ui/LocalizedText';
 
 import { FightPortraits } from '@/components/fights/FightPortraits';
 import { AppIcon } from '@/components/ui/AppIcon';
-import { eventHeadline, eventSeriesTitle } from './event-title';
+import { eventHeadline, eventSeriesTitle, type EventCardData } from './event-title';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { editorial, radii, typography } from '@/theme/tokens';
-import type { Fighter, MmaEvent } from '@/types/mma';
+import type { Fighter } from '@/types/mma';
 import { formatEventDate } from '@/utils/formatters';
 
-export function FeaturedEventCard({ event, redFighter, blueFighter, onPress }: {
-  event: MmaEvent;
+export function FeaturedEventCard({ event, redFighter, blueFighter, onPress, credits }: {
+  event: EventCardData;
   redFighter?: Fighter;
   blueFighter?: Fighter;
+  credits?: React.ReactNode;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -39,6 +40,7 @@ export function FeaturedEventCard({ event, redFighter, blueFighter, onPress }: {
         </View>
         <AppIcon name="arrowUpRight" color={colors.accent} size={23} />
       </View>
+      {credits}
     </Pressable>
   );
 }

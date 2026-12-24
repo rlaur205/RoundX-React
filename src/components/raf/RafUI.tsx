@@ -1,22 +1,28 @@
-import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EventCard } from '@/components/events/EventCard';
+import { EventMainBoutCard } from '@/components/events/EventMainBoutCard';
+import { FeaturedEventCard } from '@/components/events/FeaturedEventCard';
+import { FighterRow } from '@/components/fighters/FighterRow';
+import { FightCardRow } from '@/components/fights/FightCardRow';
 import { OrganizationSelector } from '@/components/navigation/OrganizationSelector';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
-import { AppIcon, type AppIconName } from '@/components/ui/AppIcon';
-import { editorialStyles, PageHeading } from '@/components/ui/Editorial';
+import { type AppIconName } from '@/components/ui/AppIcon';
+import { EditorialAction, editorialStyles, PageHeading } from '@/components/ui/Editorial';
 import { Text } from '@/components/ui/LocalizedText';
 import { DataNotice, ErrorStateView, LoadingSkeletonList, StateNotice } from '@/components/ui/StateView';
 import { useI18n } from '@/i18n/I18nContext';
 import { rafLabels } from '@/i18n/raf';
 import type { DataIssue, DataStatus } from '@/services/mmaProvider';
 import { useTheme } from '@/theme/ThemeContext';
-import { editorial, radii, typography } from '@/theme/tokens';
-import type { RafAthleteRef, RafBout, RafEvent, RafHeadshot } from '@/types/raf';
+import { radii, typography } from '@/theme/tokens';
+import type { RafAthlete, RafAthleteRef, RafBout, RafEvent, RafHeadshot } from '@/types/raf';
 import { formatDigits, formatEventDate, formatHistoryDate, formatNumber } from '@/utils/formatters';
+
+import { athletePortrait, boutPresentation, eventPresentation, featuredBout, openRafAthlete, openRafBout, openRafEvent } from './raf-presentation';
 
 export function RafPage({ children, tab, refresh }: {
   children: ReactNode; tab?: boolean; refresh?: () => Promise<void>;
@@ -39,8 +45,8 @@ export function RafPage({ children, tab, refresh }: {
   );
 }
 
-export function RafHeading({ title, meta }: { title: string; meta?: string }) {
-  return <View style={styles.heading}><View style={styles.grow}><PageHeading title={title} meta={meta} /></View><OrganizationSelector /></View>;
+export function RafHeading({ title, meta, scope }: { title: string; meta?: string; scope: 'events' | 'rankings' | 'fighters' }) {
+  return <View style={styles.heading}><View style={styles.grow}><PageHeading title={title} meta={meta} /></View><OrganizationSelector scope={scope} /></View>;
 }
 
 export function RafText({ children, tone = 'secondary', kind = 'body' }: {
@@ -50,10 +56,9 @@ export function RafText({ children, tone = 'secondary', kind = 'body' }: {
   return <Text style={[typography[kind], { color: tone === 'primary' ? colors.textPrimary : tone === 'secondary' ? colors.textSecondary : colors[tone] }]}>{children}</Text>;
 }
 
-export function RafPanel({ children, accent }: { children: ReactNode; accent?: boolean }) {
+export function RafPanel({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   return <View style={[styles.panel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-    {accent ? <View style={[styles.accent, { backgroundColor: colors.accent }]} /> : null}
     {children}
   </View>;
 }
@@ -100,104 +105,88 @@ export function useRafFormatter() {
   };
 }
 
-export function RafPhoto({ athlete, photo, large }: { athlete: RafAthleteRef; photo?: RafHeadshot | null; large?: boolean }) {
-  const { colors } = useTheme();
-  const [failed, setFailed] = useState<string>();
-  const url = photo?.url;
-  const show = !!url && failed !== url;
-  const initials = athlete.name.trim().split(/\s+/).map((part) => [...part][0]).filter(Boolean);
-  return (
-    <View style={[styles.photoColumn, !large && styles.smallPhoto]}>
-      <View style={[styles.photo, large ? styles.largeFrame : styles.smallFrame, { backgroundColor: colors.photoPlate }]}>
-        {show ? <Image source={{ uri: url }} cachePolicy="memory-disk" recyclingKey={url}
-          contentFit="contain" contentPosition="bottom center" accessible={false} style={styles.image}
-          onError={() => setFailed(url)} />
-          : <Text accessible={false} style={[large ? editorial.display : editorial.section, { color: colors.textMuted }]}>
-            {initials.length > 1 ? initials[0] + initials.at(-1) : initials[0]}
-          </Text>}
-      </View>
-      {show && photo.credit ? <Text style={[typography.micro, { color: colors.textMuted, textAlign: 'center' }]}>{photo.credit}</Text> : null}
-    </View>
-  );
+function isPhotoLink(value: string | null): value is `http://${string}` | `https://${string}` {
+  return !!value && /^https?:\/\//.test(value);
 }
 
-export function RafEventRow({ event, hero, children }: { event: RafEvent; hero?: boolean; children?: ReactNode }) {
+export function RafCredits({ photos, details }: { photos: (RafHeadshot | null | undefined)[]; details?: boolean }) {
   const { colors } = useTheme();
+  const credits = new Map(photos.flatMap((photo) => photo
+    ? [[JSON.stringify([photo.credit, photo.license, photo.attributionUrl, photo.licenseUrl]), photo] as const] : []));
+  return [...credits].map(([key, photo]) => {
+    const attribution = details && isPhotoLink(photo.attributionUrl) ? photo.attributionUrl : null;
+    const license = details && isPhotoLink(photo.licenseUrl) ? photo.licenseUrl : null;
+    const author = photo.credit ?? attribution;
+    const terms = details || !photo.credit ? photo.license ?? license : null;
+    if (!author && !terms) return null;
+    return <Text key={key} style={[typography.micro, styles.credit, { color: colors.textSecondary }]}>
+      {attribution && author ? <Link href={attribution} style={{ color: colors.accent }}>{author}</Link> : author}
+      {author && terms ? ' · ' : null}
+      {license && terms ? <Link href={license} style={{ color: colors.accent }}>{terms}</Link> : terms}
+    </Text>;
+  });
+}
+
+export function RafEventRow({ event, bout, feature, first, schedule }: {
+  event: RafEvent; bout?: RafBout; feature?: boolean; first?: boolean; schedule?: boolean;
+}) {
   const fmt = useRafFormatter();
-  const place = [event.venue, event.city].filter(Boolean).join(' · ');
-  return (
-    <RafPanel accent={hero}>
-      <Link href={{ pathname: '/raf/event/[id]', params: { id: event.id } }} asChild>
-        <Pressable style={styles.link} accessibilityRole="link" testID={'raf-event-' + event.id}>
-          <View style={styles.grow}>
-            <RafText kind="micro" tone="accent">{[fmt.status(event.status), fmt.date(event)].filter(Boolean).join(' · ')}</RafText>
-            <Text style={[hero ? editorial.display : editorial.section, { color: colors.textPrimary }]}>{event.name}</Text>
-            {event.headline ? <RafText tone="primary" kind={hero ? 'bodyMedium' : 'caption'}>{event.headline}</RafText> : null}
-            {place ? <RafText kind="caption">{place}</RafText> : null}
-          </View>
-          <AppIcon name="chevronRight" color={colors.accent} />
-        </Pressable>
-      </Link>
-      {children}
-    </RafPanel>
-  );
+  const [red, blue] = bout?.athletes ?? [];
+  const presentation = eventPresentation(event, bout);
+  return feature ? (
+    <FeaturedEventCard event={presentation} redFighter={red && athletePortrait(red)} blueFighter={blue && athletePortrait(blue)}
+      credits={<RafCredits photos={[red?.headshot, blue?.headshot]} />} onPress={() => openRafEvent(event.id)} />
+  ) : <EventCard event={presentation} first={first} schedule={schedule} resultLabel={fmt.method(bout?.result?.method ?? null)}
+    onPress={() => openRafEvent(event.id)} />;
 }
 
-export function RafBoutRow({ bout }: { bout: RafBout }) {
-  const { colors } = useTheme();
+export function useRafBoutLabels(bout: RafBout) {
   const fmt = useRafFormatter();
-  const description = [fmt.weight(bout.weightClass?.id ?? null, bout.weightClass?.label ?? null), fmt.method(bout.result?.method ?? null) ?? fmt.status(bout.status)].filter(Boolean).join(' · ');
-  return (
-    <Link href={{ pathname: '/raf/bout/[id]', params: { id: bout.id, event: bout.event.id } }} asChild>
-      <Pressable testID={'raf-bout-' + bout.id} accessibilityRole="link"
-        android_ripple={{ color: colors.surfacePressed }}
-        style={{ ...styles.bout, backgroundColor: colors.surface, borderColor: colors.border }}>
-        {description ? <RafText kind="micro">{description}</RafText> : null}
-        {bout.athletes.map((athlete) => (
-          <View key={athlete.id} style={styles.link}>
-            <View style={styles.grow}><RafText tone={athlete.id === bout.winner?.id ? 'accent' : 'primary'} kind="bodyMedium">{athlete.name}</RafText></View>
-            {athlete.score !== null ? <RafText kind="bodyMedium" tone="primary">{formatDigits(String(athlete.score), fmt.formatLocale)}</RafText> : null}
-          </View>
-        ))}
-      </Pressable>
-    </Link>
-  );
+  const [red, blue] = bout.athletes;
+  const scores = [red?.score, blue?.score] as const;
+  const values = [scores[0] == null ? null : fmt.n(scores[0]), scores[1] == null ? null : fmt.n(scores[1])] as const;
+  return {
+    division: fmt.weight(bout.weightClass?.id ?? null, bout.weightClass?.label ?? null),
+    method: fmt.method(bout.result?.method ?? null),
+    score: values[0] !== null && values[1] !== null ? values.join('–') : null,
+    values,
+    points: fmt.labels.points,
+    period: bout.result?.endPeriod != null ? fmt.labels.period + ' ' + fmt.n(bout.result.endPeriod) : null,
+    clock: bout.result?.endClock ? formatDigits(bout.result.endClock, fmt.formatLocale) : null,
+  };
 }
 
-export function RafAthleteRow({ athlete, photo, subtitle }: { athlete: RafAthleteRef; photo?: RafHeadshot | null; subtitle?: string }) {
-  const { colors } = useTheme();
-  return (
-    <Link href={{ pathname: '/raf/athlete/[id]', params: { id: athlete.id } }} asChild>
-      <Pressable testID={'raf-athlete-' + athlete.id} accessibilityRole="link"
-        android_ripple={{ color: colors.surfacePressed }}
-        style={{ ...styles.athleteRow, backgroundColor: colors.surface, borderColor: colors.border }}>
-        <RafPhoto athlete={athlete} photo={photo} />
-        <View style={styles.grow}>
-          <RafText tone="primary" kind="bodyMedium">{athlete.name}</RafText>
-          {subtitle ? <RafText kind="caption">{subtitle}</RafText> : null}
-        </View>
-        <AppIcon name="chevronRight" color={colors.accent} />
-      </Pressable>
-    </Link>
-  );
+export function RafBoutRow({ bout, first, feature }: { bout: RafBout; first?: boolean; feature?: boolean }) {
+  const fmt = useRafFormatter();
+  const labels = useRafBoutLabels(bout);
+  const fight = boutPresentation(bout, feature || featuredBout([bout]) === bout);
+  const [red, blue] = bout.athletes;
+  const credits = <RafCredits photos={[red?.headshot, blue?.headshot]} />;
+  if (!red || !blue) {
+    return <RafPanel>
+      <RafText tone="primary" kind="bodyMedium">{[...bout.athletes.map(({ name }) => name), labels.division].filter(Boolean).join(' · ') || fmt.t.common.unavailable}</RafText>
+      <EditorialAction label={fmt.t.home.viewFight} onPress={() => openRafBout(bout)} />
+    </RafPanel>;
+  }
+  const props = { fight, redFighter: athletePortrait(red), blueFighter: athletePortrait(blue), onPress: () => openRafBout(bout), credits };
+  if (feature) {
+    const summary = [labels.method ?? fmt.status(bout.status), labels.score, labels.period, labels.clock].filter(Boolean).join(' · ');
+    return <EventMainBoutCard {...props} divisionLabel={labels.division} resultLabel={summary} cornerValues={labels.values} />;
+  }
+  return <FightCardRow {...props} first={first} wrestling={labels} />;
+}
+
+export function RafAthleteRow({ athlete, first, last, subtitle }: {
+  athlete: RafAthleteRef & Partial<RafAthlete>; first: boolean; last: boolean; subtitle?: string;
+}) {
+  return <FighterRow fighter={athletePortrait(athlete)} first={first} last={last} subtitle={subtitle}
+    showRecord={!!athlete.record} credit={<RafCredits photos={[athlete.headshot]} />} onPress={() => openRafAthlete(athlete.id)} />;
 }
 
 export const styles = StyleSheet.create({
-  page: { paddingTop: 10, gap: 14 },
+  page: { paddingTop: 16, gap: 14 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  grow: { flex: 1, gap: 4 },
-  panel: { gap: 10, borderRadius: radii.section, padding: 14, borderWidth: StyleSheet.hairlineWidth },
-  accent: { width: 28, height: 3, borderRadius: 2 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
-  bout: { padding: 13, gap: 5, borderRadius: radii.inner, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  athleteRow: {
-    flexDirection: 'row', alignItems: 'center', padding: 10, gap: 12, borderRadius: radii.inner,
-    borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden',
-  },
-  photoColumn: { alignItems: 'stretch', gap: 4, minWidth: 0 },
-  smallPhoto: { width: 58 },
-  photo: { borderRadius: radii.inner, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '100%', height: '100%' },
-  largeFrame: { height: 158 },
-  smallFrame: { height: 48 },
+  grow: { flex: 1, minWidth: 0, gap: 4 },
+  panel: { gap: 12, borderRadius: radii.section, borderCurve: 'continuous', padding: 14, borderWidth: StyleSheet.hairlineWidth },
+  credit: { lineHeight: 14 },
 });

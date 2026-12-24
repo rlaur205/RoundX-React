@@ -13,17 +13,19 @@ import { FightPortraits } from './FightPortraits';
 import { RoundProgress } from './RoundProgress';
 import { ScoreValue } from './ScoreValue';
 
-export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
+export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter, wrestling, credits }: {
   fight: Fight;
   red: Fighter;
   blue: Fighter;
   reduced: boolean;
+  wrestling?: { division: string | null; values: readonly [string | null, string | null]; summary: string; points: string };
+  credits?: React.ReactNode;
   onOpenFighter: (id: string) => void;
 }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const live = fight.status === 'live';
-  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
+  const division = wrestling ? wrestling.division : fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const status = { live: null, upcoming: t.common.upcoming, completed: t.common.final, cancelled: t.common.cancelled, unknown: null }[fight.status];
   const corners = [{ fighter: red, id: 'red', label: t.fight.redCorner, color: colors.redCorner },
     { fighter: blue, id: 'blue', label: t.fight.blueCorner, color: colors.blueCorner }] as const;
@@ -37,13 +39,15 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
         {live ? <LiveMark ink={colors.redCorner} accent={colors.redCorner} style={styles.status} /> : null}
       </View>
       <FightPortraits red={red} blue={blue} size="detail" onOpenFighter={onOpenFighter} />
+      {credits}
       <View style={styles.matchup}>
-        {corners.map(({ fighter, id, label, color }) => {
+        {corners.map(({ fighter, id, label, color }, index) => {
           const winner = fight.result?.winnerCorner === id;
-          const record = formatRecord(fighter.record, formatLocale);
+          const record = wrestling ? wrestling.values[index] : formatRecord(fighter.record, formatLocale);
+          const metric = wrestling ? wrestling.points : t.fight.record;
           return (
             <Pressable key={id} accessible disabled={!fighter.id} accessibilityRole={fighter.id ? 'button' : undefined}
-              accessibilityLabel={`${formatFighterFullName(fighter)}, ${label}, ${t.fight.record} ${record}${winner ? `, ${t.fight.winner}` : ''}`}
+              accessibilityLabel={`${formatFighterFullName(fighter)}, ${label}${record ? `, ${metric} ${record}` : ''}${winner ? `, ${t.fight.winner}` : ''}`}
               onPress={() => onOpenFighter(fighter.id)}
               style={({ pressed }) => [styles.corner, {
                 backgroundColor: pressed ? colors.surfacePressed : colors.surface,
@@ -55,13 +59,18 @@ export function BroadcastMatchup({ fight, red, blue, reduced, onOpenFighter }: {
               <Text style={[editorial.headline, styles.name, { color: colors.textPrimary }]}>{formatFighterFullName(fighter)}</Text>
               <View style={styles.record}>
                 {winner ? <WinnerMark color={color} ink={colors.winnerInk} /> : null}
-                <Text style={[typography.caption, { color: colors.textSecondary }]}>{record}</Text>
+                {record !== null ? (wrestling
+                  ? <ScoreValue value={record} reduced={reduced} style={[typography.displayClock, { color }]} />
+                  : <Text style={[typography.caption, { color: colors.textSecondary }]}>{record}</Text>) : null}
               </View>
             </Pressable>
           );
         })}
       </View>
-      {live || (fight.status === 'upcoming' && fight.scheduledRounds != null) ? (
+      {wrestling?.summary ? <View style={[styles.score, { backgroundColor: colors.surface }]}>
+        <Text style={[typography.bodyMedium, { color: colors.textPrimary }]}>{wrestling.summary}</Text>
+      </View> : null}
+      {!wrestling && (live || (fight.status === 'upcoming' && fight.scheduledRounds != null)) ? (
         <View style={[styles.score, { backgroundColor: colors.surface }]}>
           <Text style={[editorial.label, styles.scoreLabel, { color: colors.textSecondary }]}>
             {live && fight.currentRound != null

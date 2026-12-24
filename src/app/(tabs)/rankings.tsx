@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
+import { OrganizationContent, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
 import { RafRankingsScreen } from '@/components/raf/RafTabs';
-import { useSettings } from '@/hooks/useSettings';
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { ChampionHeroCard } from '@/components/rankings/ChampionHeroCard';
 import { RankingRow } from '@/components/rankings/RankingRow';
@@ -39,8 +39,7 @@ const WOMEN_WEIGHT_DIVISIONS: DivisionId[] = [
 ];
 
 export default function RankingsScreen() {
-  const { settings } = useSettings();
-  return settings.organization === 'raf' ? <RafRankingsScreen /> : <UfcRankingsScreen />;
+  return <OrganizationContent scope="rankings" ufc={<UfcRankingsScreen />} raf={<RafRankingsScreen />} />;
 }
 
 function UfcRankingsScreen() {
@@ -62,6 +61,7 @@ function UfcRankingsScreen() {
 
   const { data, fighters, loading, error, status, refresh } =
     useRankingsData(activeDivision);
+  useOrganizationReady(!loading);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

@@ -14,11 +14,13 @@ import { formatClock, formatDigits, formatNumber, formatFighterFullName, formatR
 
 import { WinnerBadge } from './FightMarks';
 
-export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blueFighter, first, onPress }: {
+export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blueFighter, first, onPress, wrestling, credits }: {
   fight: Fight;
   redFighter: Fighter;
   blueFighter: Fighter;
   first?: boolean;
+  wrestling?: { division: string | null; method: string | null; score: string | null; period: string | null; clock: string | null };
+  credits?: React.ReactNode;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -28,23 +30,23 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
   const recordWidth = Math.max(44, Math.ceil(28 * fontScale + 8));
   const live = fight.status === 'live';
   const clock = useLiveClock(fight.clockSecondsRemaining, live);
-  const division = fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
+  const division = wrestling ? wrestling.division : fight.division ? t.divisions[fight.division] : translateApiLabel(fight.weightClass, t);
   const role = fight.isMainEvent ? t.common.mainEvent : fight.isCoMainEvent ? t.common.coMainEvent : null;
   const result = fight.result;
   const completed = fight.status === 'completed';
   const method = result?.method ? t.methods[result.method] : translateApiLabel(result?.methodLabel, t);
   const round = live ? fight.currentRound : completed ? result?.round : null;
-  const digits = live ? formatClock(clock, formatLocale)
+  const digits = wrestling ? wrestling.score : live ? formatClock(clock, formatLocale)
     : round != null ? formatDigits(`R${round}`, formatLocale)
     : fight.status === 'upcoming' && fight.scheduledRounds != null ? formatDigits(`${fight.scheduledRounds}R`, formatLocale) : null;
   const status = {
     live: t.common.liveDelayed,
-    completed: method || t.common.final,
+    completed: wrestling?.method || method || t.common.final,
     cancelled: t.common.cancelled,
     upcoming: t.common.upcoming,
     unknown: null,
   }[fight.status];
-  const detail = live && round != null ? formatDigits(`R${round}`, formatLocale) : completed && result?.time ? formatDigits(result.time, formatLocale) : null;
+  const detail = wrestling ? [wrestling.period, wrestling.clock].filter(Boolean).join(' · ') : live && round != null ? formatDigits(`R${round}`, formatLocale) : completed && result?.time ? formatDigits(result.time, formatLocale) : null;
   const hasOutcome = Boolean(status || digits || detail);
   const corners = [
     { fighter: redFighter, corner: 'red', color: colors.redCorner },
@@ -92,7 +94,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
                 <View style={[styles.recordColumn, { width: recordWidth }]}>
                   {won ? <WinnerBadge /> : (
                     <Text style={[typography.micro, typography.tabular, styles.record, { color: colors.textMuted }]}>
-                      {formatRecord(fighter.record, formatLocale)}
+                      {wrestling ? null : formatRecord(fighter.record, formatLocale)}
                     </Text>
                   )}
                 </View>
@@ -113,6 +115,7 @@ export const FightCardRow = memo(function FightCardRow({ fight, redFighter, blue
           </View>
         ) : null}
       </View>
+      {credits}
     </Pressable>
   );
 });

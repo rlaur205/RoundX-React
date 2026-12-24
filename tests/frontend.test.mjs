@@ -4,7 +4,7 @@ import { HttpCache, RequestError } from '../src/services/httpCache.ts';
 import { HttpMmaProvider } from '../src/services/httpMmaProvider.ts';
 import { applyLiveEvent, isEventWindow, selectLive } from '../src/services/liveMma.ts';
 import { formatClock, formatEventDate, formatEventTime, formatPct, formatValue, getMonthKey, sumRoundStats } from '../src/utils/formatters.ts';
-import { fightComparisonRows } from '../src/utils/fighter-comparison.ts';
+import { fightComparisonRows, formatDivisionLimit } from '../src/utils/fighter-comparison.ts';
 import { bustAspectRatio, pairedPortraitHeight, preferredStandingPortrait, ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
 import { fixtures, sampleTime } from './mma-fixtures.mjs';
 
@@ -123,6 +123,13 @@ test('fight comparison keeps a zero and a one-sided value, omitting rows that ar
     const imperial = fightComparisonRows(measured, unknown, 'en-US', translations.en, system);
     assert.deepEqual(imperial.map(({ red }) => red), ["6'0\"", '70"']);
   }
+});
+
+test('RAF weight limits use the device measurement system and preserve missing limits', () => {
+  assert.equal(formatDivisionLimit(285, 'en-US', 'metric'), '129.3 kg');
+  assert.equal(formatDivisionLimit(285, 'es-ES', 'metric'), '129,3 kg');
+  assert.equal(formatDivisionLimit(285, 'es-PE', 'us'), '285 lb');
+  assert.equal(formatDivisionLimit(null, 'en-US', 'metric'), null);
 });
 
 test('paired portraits keep standing photos large and fit the widest bust in a shared compact frame', () => {
@@ -252,6 +259,19 @@ test('disk cache provides stale offline data and reports initial connection fail
   assert.equal((await offline.getEvents('past', { onStatus: (state) => statuses.push(state) }))[0].id, 'ufc-899');
   assert.deepEqual(statuses, [{ stale: true, issue: 'network' }]);
   await assert.rejects(offline.getRankings(), { issue: 'network' });
+});
+
+test('cleartext API addresses are restricted to explicitly enabled local replay', async () => {
+  const { storage } = harness();
+  const calls = [];
+  const fetcher = async (url) => { calls.push(url); return Response.json({ data: [], meta: {} }); };
+  const read = (url, local) => new HttpCache(url, storage, fetcher, Date.now, local).read('/events', 1000, false);
+  const configuration = (error) => error instanceof RequestError && error.issue === 'configuration';
+  await assert.rejects(read('http://192.168.1.92:8796', false), configuration);
+  await assert.rejects(read('http://example.com', true), configuration);
+  await assert.rejects(read('http://192.168.1.92@www.example.com', true), configuration);
+  await read('http://192.168.1.92:8796/slow', true);
+  assert.deepEqual(calls, ['http://192.168.1.92:8796/slow/v1/events']);
 });
 
 test('cancellation is per subscriber and aborts the transport after the last subscriber leaves', async () => {
