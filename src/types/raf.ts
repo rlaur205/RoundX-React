@@ -1,4 +1,4 @@
-import type { RafResources } from '../../backend/src/providers/cito-raf';
+import type { RafChampion, RafResources } from '../../backend/src/providers/cito-raf';
 
 export type RafEvent = RafResources['upcoming'][number];
 export type RafCard = RafResources['event'];
@@ -8,7 +8,7 @@ export type RafAthleteRef = Pick<RafAthlete, 'id' | 'name'>;
 export type RafHeadshot = NonNullable<RafAthlete['headshot']>;
 export type RafDivisionDetail = RafResources['division'];
 export type RafDivision = RafResources['divisions'][number];
-export type RafTitle = RafResources['champions'][number];
+export type RafTitle = RafChampion;
 export type RafSearch = RafResources['search'][number];
 export type RafLiveEvent = RafResources['live'];
 

@@ -618,12 +618,33 @@ describe("RAF backend", () => {
 		const division = { key: "men-heavyweight", name: "Heavyweight", limitLb: 285, champion: rafTitle.champion };
 		outbound.set(cito + "/divisions", () => upstream([division]));
 		outbound.set(cito + "/divisions/men-heavyweight", () => upstream({ ...division, title: rafTitle, recentBouts: [] }));
-		outbound.set(cito + "/champions", () => upstream([rafTitle]));
 		outbound.set(cito + "/titles/men-heavyweight", () => upstream({ ...rafTitle, changes: [], titleBouts: [] }));
 		expect(await payload("/divisions")).toMatchObject({ data: [{ ...identity, id: "men-heavyweight", limitLb: 285 }] });
 		expect(await payload("/divisions/men-heavyweight")).toMatchObject({ data: { title: { id: "men-heavyweight" } } });
 		expect(await payload("/champions")).toMatchObject({ data: [{ ...identity, champion: { id: "wyatt-hendrickson" } }] });
 		expect(await payload("/titles/men-heavyweight")).toMatchObject({ data: { ...identity, changes: [], bouts: [] } });
+	});
+
+	it("derives RAF champions from the cached division catalog without another upstream request", async () => {
+		const champion = rafTitle.champion;
+		outbound.set(cito + "/divisions", () => upstream([
+			{ key: "men-heavyweight", name: "Heavyweight", vacant: false, champion },
+			{ key: "men-vacant", name: "Vacant", vacant: true, champion: null },
+			{ key: "men-unknown", name: "Unknown", champion: null },
+			{ key: "men-contradictory", name: "Contradictory", vacant: true, champion },
+		]));
+		const divisions = await payload("/divisions");
+		await evictDurableObject(store());
+		const titles = await payload("/champions");
+		expect(titles.meta).toEqual(divisions.meta);
+		expect(titles.data).toEqual([
+			{ ...identity, id: "men-heavyweight", name: "Heavyweight", division: "Heavyweight", gender: null,
+				vacant: false, champion: { ...identity, id: "wyatt-hendrickson", name: champion.name },
+				type: null, previousChampion: null, lastUpdatedAt: null },
+			{ ...identity, id: "men-vacant", name: "Vacant", division: "Vacant", gender: null, vacant: true,
+				champion: null, type: null, previousChampion: null, lastUpdatedAt: null },
+		]);
+		expect(calls).toEqual([cito + "/divisions"]);
 	});
 
 	it("only polls near an event and shares the fight-night card with the event route", async () => {

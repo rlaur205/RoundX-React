@@ -171,7 +171,6 @@ export function createRafProvider(get: CitoClient) {
 				recentBouts: row.recentBouts == null ? null : list(row.recentBouts).map(bout),
 			};
 		},
-		champions: async () => list((await get("/champions")).data).map(title),
 		title: async (id: string) => {
 			const row = object((await get(`/titles/${encodeURIComponent(id)}`)).data);
 			return {
@@ -189,6 +188,7 @@ export function createRafProvider(get: CitoClient) {
 	};
 }
 
+export type RafChampion = ReturnType<typeof title>;
 export type RafProvider = ReturnType<typeof createRafProvider>;
 export type RafResource = keyof RafProvider;
 export type RafResources = { [K in RafResource]: Awaited<ReturnType<RafProvider[K]>> };

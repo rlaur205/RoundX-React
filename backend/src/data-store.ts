@@ -4,7 +4,7 @@ import { ApiError, type Failure } from "./errors";
 import type { EventSummary, FighterComparisonProfile, FighterProfile, FighterSummary, LiveBoard, MmaEvent, Resource, Resources } from "./mma";
 import { RAF, UFC, type Organization } from "./organizations";
 import { createCitoClient, createCitoProvider, type CitoClient } from "./providers/cito";
-import { createRafProvider, type RafResource, type RafResources } from "./providers/cito-raf";
+import { createRafProvider, type RafChampion, type RafResource, type RafResources } from "./providers/cito-raf";
 import { applyCard, applyFight, applySchedule, loadOfficialCard, officialSlug, type OfficialCard } from "./providers/ufc-card";
 import { DAY, HOUR, MINUTE, Quota } from "./quota";
 
@@ -135,7 +135,22 @@ export class MmaDataStore extends DurableObject<Env> {
 	readRafHeadToHead(pair: string) { return this.readRaf("headToHead", pair); }
 	readRafDivisions() { return this.readRaf("divisions"); }
 	readRafDivision(id: string) { return this.readRaf("division", id); }
-	readRafChampions() { return this.readRaf("champions"); }
+	async readRafChampions(): Promise<ReadResult<RafChampion[]>> {
+		const divisions = await this.readRafDivisions();
+		if (!divisions.ok) return divisions;
+
+		// The division catalog supplies the current champion and explicit vacancies for each weight class.
+		const data = divisions.data
+			.filter(({ champion, vacant }) => champion ? vacant !== true : vacant === true)
+			.map(({ id, name, gender, vacant, champion }) => ({
+				...RAF, id, name, gender, vacant, champion,
+				type: null,
+				division: name,
+				previousChampion: null,
+				lastUpdatedAt: null,
+			}));
+		return { ...divisions, data };
+	}
 	readRafTitle(id: string) { return this.readRaf("title", id); }
 
 	private cachedRafEvent(id: string): CachedData<RafResources["event"]> | undefined {
