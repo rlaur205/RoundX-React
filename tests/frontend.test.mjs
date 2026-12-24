@@ -90,6 +90,13 @@ test('fight comparison keeps a zero and a one-sided value, omitting rows that ar
   assert.deepEqual(rows.map(({ label, blue }) => [label, blue]), [[t.fight.record, '—'], [t.fight.height, '—']]);
   assert.match(rows[0].red, /^0-/);
   assert.equal(rows[1].redAdv, false);
+  const measured = { ...unknown, heightCm: 182.88, reachCm: 177.8 };
+  const metric = fightComparisonRows(measured, unknown, 'en-US', translations.en, 'metric');
+  assert.deepEqual(metric.map(({ red }) => red), ['182.88 cm', '177.8 cm']);
+  for (const system of ['us', 'uk']) {
+    const imperial = fightComparisonRows(measured, unknown, 'en-US', translations.en, system);
+    assert.deepEqual(imperial.map(({ red }) => red), ["6'0\"", '70"']);
+  }
 });
 
 test('paired portraits keep standing photos large and fit the widest bust in a shared compact frame', () => {

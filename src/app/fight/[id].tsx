@@ -1,3 +1,4 @@
+import { useLocales } from 'expo-localization';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -54,6 +55,7 @@ export default function FightDetailScreen() {
   const { scheme, colors } = useTheme();
   const ink = homeColors[scheme];
   const { locale, formatLocale, t } = useI18n();
+  const [{ measurementSystem }] = useLocales();
   const { data, fighters, loading, error, status, refresh } = useFightDetail(id ?? '', eventId);
   const [selectedRound, setSelectedRound] = useState<number | 'all'>('all');
 
@@ -105,8 +107,8 @@ export default function FightDetailScreen() {
 
   const redComparison = fight ? data?.comparison?.[fight.redFighterId] ?? redFighter : undefined;
   const blueComparison = fight ? data?.comparison?.[fight.blueFighterId] ?? blueFighter : undefined;
-  const tapeRows = useMemo(() => fightComparisonRows(redComparison, blueComparison, formatLocale, t),
-    [redComparison, blueComparison, formatLocale, t]);
+  const tapeRows = useMemo(() => fightComparisonRows(redComparison, blueComparison, formatLocale, t, measurementSystem),
+    [redComparison, blueComparison, formatLocale, t, measurementSystem]);
 
   const openFighter = (fighterId: string) => {
     haptics.light();
