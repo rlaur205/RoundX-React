@@ -24,6 +24,6 @@ export function localizeRegion(code: string | null | undefined, name: string | n
   return names ? names[regionLocales.indexOf(locale)] : name ?? code;
 }
 
-export function fighterCountry(fighter: Fighter, locale: SupportedLocale) {
+export function fighterCountry(fighter: Pick<Fighter, 'countryCode' | 'countryName'>, locale: SupportedLocale) {
   return localizeRegion(fighter.countryCode, fighter.countryName[locale === 'es' ? 'es' : 'en'], locale);
 }

@@ -45,8 +45,8 @@ export function RafPage({ children, tab, refresh }: {
   );
 }
 
-export function RafHeading({ title, meta, scope }: { title: string; meta?: string; scope: 'events' | 'rankings' | 'fighters' }) {
-  return <View style={styles.heading}><View style={styles.grow}><PageHeading title={title} meta={meta} /></View><OrganizationSelector scope={scope} /></View>;
+export function RafHeading({ title, meta, scope, action }: { title: string; meta?: string; scope: 'events' | 'rankings' | 'fighters'; action?: ReactNode }) {
+  return <View style={styles.heading}><View style={styles.grow}><PageHeading title={title} meta={meta} action={action} /></View><OrganizationSelector scope={scope} /></View>;
 }
 
 export function RafText({ children, tone = 'secondary', kind = 'body' }: {

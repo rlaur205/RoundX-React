@@ -2,10 +2,11 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { OpenFavoritesButton } from '@/components/favorites/FavoriteHeart';
 import { HomeFeature } from '@/components/home/HomeFeature';
 import { GroupedSection } from '@/components/ui/GroupedSection';
 import { OrganizationSelector, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
-import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
+import { tabContentInsetAdjustment, tabContentTopSpacing, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { EditorialAction, EditorialSearch, EditorialTabs, SectionHeading, Wordmark, editorialStyles } from '@/components/ui/Editorial';
 import { DemoFooter, LoadingSkeletonList } from '@/components/ui/StateView';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
@@ -171,7 +172,7 @@ export function RafDirectoryScreen() {
     ? fmt.t.common.unavailable : fmt.t.common.emptyTitle : undefined;
   return (
     <FlatList style={{ backgroundColor: colors.background }} data={rows} keyExtractor={({ id }) => id}
-      contentInsetAdjustmentBehavior={tabContentInsetAdjustment} contentContainerStyle={[editorialStyles.page, { paddingTop: 16, paddingBottom: bottom }]}
+      contentInsetAdjustmentBehavior={tabContentInsetAdjustment} contentContainerStyle={[editorialStyles.page, { paddingTop: tabContentTopSpacing, paddingBottom: bottom }]}
       keyboardShouldPersistTaps="handled" initialNumToRender={8} windowSize={5}
       refreshControl={<RefreshControl refreshing={refreshing} colors={[colors.accent]} tintColor={colors.accent} onRefresh={() => {
         setRefreshing(true);
@@ -181,7 +182,7 @@ export function RafDirectoryScreen() {
         subtitle={[localizeRegion(item.country, item.countryName, fmt.locale), item.division].filter(Boolean).join(' · ')} />}
       ListHeaderComponent={(
         <View style={local.directoryHeader}>
-          <RafHeading scope="fighters" title={fmt.labels.athletes} meta={state.data ? fmt.n(rows.length) : undefined} />
+          <RafHeading scope="fighters" title={fmt.labels.athletes} meta={state.data ? fmt.n(rows.length) : undefined} action={<OpenFavoritesButton />} />
           <EditorialSearch value={raw} onChangeText={setRaw} placeholder={fmt.labels.search} clearLabel={fmt.t.events.clearSearch} autoCorrect={false} maxLength={60} />
           {!query ? <>
             <EditorialTabs options={[

@@ -1,7 +1,7 @@
 import type { RafAthlete } from '../types/raf';
 import type { RafRankedAthlete, RafRankingBoard } from '../types/raf-rankings';
 
-function normalizedName(name: string) {
+export function normalizeRafAthleteName(name: string) {
   return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
@@ -10,12 +10,12 @@ export function matchRafProfile(
 ): RafAthlete | undefined {
   if (entry.profileId) return directory.find(({ id }) => id === entry.profileId);
 
-  const name = normalizedName(entry.name);
+  const name = normalizeRafAthleteName(entry.name);
   if (!name) return undefined;
   const slugMatch = directory.find(({ id }) => id === entry.officialSlug);
-  if (slugMatch) return normalizedName(slugMatch.name) === name ? slugMatch : undefined;
+  if (slugMatch) return normalizeRafAthleteName(slugMatch.name) === name ? slugMatch : undefined;
 
-  const names = complete ? directory.filter((athlete) => normalizedName(athlete.name) === name) : [];
+  const names = complete ? directory.filter((athlete) => normalizeRafAthleteName(athlete.name) === name) : [];
   return names.length === 1 ? names[0] : undefined;
 }
 

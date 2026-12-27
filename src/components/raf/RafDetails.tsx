@@ -3,6 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ToggleFavoriteButton } from '@/components/favorites/FavoriteHeart';
 import { eventHeadline } from '@/components/events/event-title';
 import { FighterProfileHero } from '@/components/fighters/FighterProfileHero';
 import { BroadcastMatchup } from '@/components/fights/BroadcastMatchup';
@@ -186,18 +187,18 @@ function record(athlete: RafAthlete | undefined, locale: string) {
 }
 
 export function RafAthleteScreen() {
-  const { id, basic, rankingBoard, rankingAthlete } = useLocalSearchParams<{
-    id: string; basic?: string; rankingBoard?: string; rankingAthlete?: string;
+  const { id, basic, rankingBoard, rankingAthlete, rankingProfileId } = useLocalSearchParams<{
+    id: string; basic?: string; rankingBoard?: string; rankingAthlete?: string; rankingProfileId?: string;
   }>();
   if (basic === '1' && rankingBoard && rankingAthlete) {
-    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} />;
+    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} profileId={rankingProfileId} />;
   }
   return <RafAthleteContent id={id} key={id} rankingBoard={rankingBoard} rankingAthlete={rankingAthlete} />;
 }
 
 const loadRafRankings = (provider: HttpRafProvider, options: QueryOptions) => provider.rankings(options);
 
-function RafBasicAthlete({ boardId, athleteKey }: { boardId: string; athleteKey: string }) {
+function RafBasicAthlete({ boardId, athleteKey, profileId }: { boardId: string; athleteKey: string; profileId?: string }) {
   const fmt = useRafFormatter();
   const query = useRafQuery(loadRafRankings);
   const boards = query.data?.boards ?? [];
@@ -206,21 +207,26 @@ function RafBasicAthlete({ boardId, athleteKey }: { boardId: string; athleteKey:
   const label = board && (fmt.weight(board.id, board.name) ?? board.name);
   const divisions = boards.filter((entry) => entry.id !== boardId && entry.kind === 'division'
     && rankedAthleteOnBoard(entry, athleteKey));
+  const fighter = selected && {
+    ...athletePortrait({ id: athleteKey, name: selected.athlete.name }),
+    isChampion: selected.champion,
+    record: { wins: selected.athlete.wins, losses: selected.athlete.losses, draws: null,
+      koWins: null, subWins: null, decWins: null },
+  };
 
   return (
     <RafPage refresh={query.refresh}>
       <Stack.Screen options={{ title: selected?.athlete.name ?? fmt.labels.athletes }} />
       <RafState state={query} empty={query.data && !selected ? fmt.t.common.emptyTitle : undefined} />
-      {selected && board ? (
+      {selected && board && fighter ? (
         <>
-          <FighterProfileHero fighter={{
-            ...athletePortrait({ id: athleteKey, name: selected.athlete.name }),
-            isChampion: selected.champion,
-            record: { wins: selected.athlete.wins, losses: selected.athlete.losses, draws: null,
-              koWins: null, subWins: null, decWins: null },
-          }} divisionLabel={label}
+          <FighterProfileHero fighter={fighter} divisionLabel={label}
             recordText={selected.athlete.wins === null || selected.athlete.losses === null ? '—'
-              : formatDigits(`${selected.athlete.wins}-${selected.athlete.losses}`, fmt.formatLocale)} />
+              : formatDigits(`${selected.athlete.wins}-${selected.athlete.losses}`, fmt.formatLocale)}
+            action={<ToggleFavoriteButton athlete={{ organization: 'raf', fighter, division: board.name, divisionId: board.id,
+              profileId: profileId ?? selected.athlete.profileId ?? undefined,
+              ranking: { boardId, athleteKey, officialSlug: selected.athlete.officialSlug, basic: true },
+            }} />} />
           <SectionHeading title={fmt.t.rankings.title.replace('UFC', 'RAF')} />
           <RafPanel>
             {[board, ...divisions].map((entry) => {
@@ -251,8 +257,9 @@ function RafAthleteContent({ id, rankingBoard, rankingAthlete }: { id: string; r
   const profile = useRafQuery(profileLoader, !!id);
   const history = useRafQuery(historyLoader, !!id && section === 'history');
   const athlete = profile.data;
+  const fighter = athlete && athletePortrait(athlete);
   if (!athlete && profile.error === 'not_found' && rankingBoard && rankingAthlete) {
-    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} />;
+    return <RafBasicAthlete boardId={rankingBoard} athleteKey={rankingAthlete} profileId={id} />;
   }
   const attributes = athlete ? [
     { label: fmt.t.fighters.age, value: athlete.age === null ? null : fmt.n(athlete.age) },
@@ -262,10 +269,14 @@ function RafAthleteContent({ id, rankingBoard, rankingAthlete }: { id: string; r
     <RafPage refresh={section === 'history' ? history.refresh : profile.refresh}>
       <Stack.Screen options={{ title: fmt.labels.athletes }} />
       <RafState state={profile} />
-      {athlete ? (
+      {athlete && fighter ? (
         <>
-          <FighterProfileHero fighter={athletePortrait(athlete)} divisionLabel={athlete.division}
-            credit={<RafCredits photos={[athlete.headshot]} details />} />
+          <FighterProfileHero fighter={fighter} divisionLabel={athlete.division}
+            credit={<RafCredits photos={[athlete.headshot]} details />}
+            action={<ToggleFavoriteButton athlete={{ organization: 'raf', fighter, profileId: athlete.id,
+              division: athlete.division, headshot: athlete.headshot, showRecord: !!athlete.record,
+              ranking: rankingBoard && rankingAthlete ? { boardId: rankingBoard, athleteKey: rankingAthlete } : undefined,
+            }} />} />
           <EditorialTabs options={[{ id: 'bio', label: fmt.t.fighters.physicalAttributes }, { id: 'history', label: fmt.t.fighters.fightHistory }]}
             selected={section} onSelect={setSection} />
           {section === 'bio' ? (

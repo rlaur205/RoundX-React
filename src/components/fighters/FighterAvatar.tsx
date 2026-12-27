@@ -1,9 +1,8 @@
-import { FighterPhoto } from './FighterPhoto';
+import { FighterPhoto, type PortraitFighter } from './FighterPhoto';
 import { useTheme } from '@/theme/ThemeContext';
-import type { Fighter } from '@/types/mma';
 
 export function FighterAvatar({ fighter, size = 48, corner = 'neutral', variant }: {
-  fighter: Fighter;
+  fighter: PortraitFighter;
   size?: number;
   corner?: 'red' | 'blue' | 'gold' | 'neutral';
   variant?: 'circle' | 'portrait';

@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OrganizationSelectorProvider } from '@/components/navigation/OrganizationSelector';
+import { favoritesStore } from '@/hooks/useFavorites';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { SettingsProvider, useSettings } from '@/hooks/useSettings';
 import { I18nProvider, useI18n } from '@/i18n/I18nContext';
@@ -85,6 +86,10 @@ function ReadyNavigator() {
   const [fontsLoaded, fontError] = useFonts(fonts);
   const { isLoaded: settingsReady } = useSettings();
   const ready = (fontsLoaded || Boolean(fontError)) && settingsReady;
+
+  useEffect(() => {
+    void favoritesStore.load();
+  }, []);
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});

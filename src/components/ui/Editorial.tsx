@@ -21,14 +21,15 @@ export function Wordmark() {
   );
 }
 
-export function PageHeading({ title, meta }: { title: string; meta?: string }) {
+export function PageHeading({ title, meta, action }: { title: string; meta?: string; action?: ReactNode }) {
   const { colors } = useTheme();
-  return (
-    <View style={styles.heading}>
+  const heading = (
+    <View style={[styles.heading, action ? styles.headingText : undefined]}>
       <Text accessibilityRole="header" style={[editorial.display, { color: colors.textPrimary }]}>{title}</Text>
       {meta ? <Text style={[editorial.label, { color: colors.textSecondary }]}>{meta}</Text> : null}
     </View>
   );
+  return action ? <View style={styles.headingWithAction}>{heading}{action}</View> : heading;
 }
 
 export function SectionHeading({ title, action }: { title: string; action?: ReactNode }) {
@@ -133,6 +134,8 @@ export function EditorialSearch({ clearLabel, ...props }: TextInputProps & { cle
 }
 
 const styles = StyleSheet.create({
+  headingWithAction: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  headingText: { flex: 1, minWidth: 0 },
   wordmark: { fontFamily: fontFamilies.displayItalic, fontSize: 33, lineHeight: 36, letterSpacing: -0.4 },
   heading: { paddingBottom: 4, gap: 2 },
   section: {

@@ -574,3 +574,108 @@ test('RAF rankings reuse paged directory profiles and only accept reliable match
   assert.deepEqual(h.calls, ['/v1/raf/athletes?page=1', '/v1/raf/athletes?page=2']);
   assert.equal(rankedAthleteOnBoard({ champion: null, entries: [{ rank: 3, athlete: ranked }] }, 'lucia-nunez').rank, 3);
 });
+
+test('favorites save local list snapshots, isolate shared IDs and restore without provider requests', async () => {
+  const { createFavoritesStore, favoriteKey } = await import('../src/services/favoritesStore.ts');
+  const h = harness();
+  const provider = h.provider();
+  const fighter = await provider.getFighterById('luna-reyes');
+  const ufc = { organization: 'ufc', fighter };
+  const raf = {
+    organization: 'raf', fighter: { ...fighter, name: 'RAF fixture' }, profileId: fighter.id,
+    headshot: { url: base + '/raf.jpg', credit: 'RAF fixture' },
+  };
+
+  const store = createFavoritesStore(h.storage);
+  await store.load();
+  store.toggle(ufc);
+  store.toggle(raf);
+  assert.notEqual(favoriteKey(ufc), favoriteKey(raf));
+  assert.equal(store.getSnapshot().entries.length, 2);
+  await store.save();
+
+  h.calls.length = 0;
+  h.setOffline();
+  const restarted = createFavoritesStore(h.storage);
+  await restarted.load();
+  const [savedRaf, savedUfc] = restarted.getSnapshot().entries;
+  assert.equal(savedRaf.fighter.name, 'RAF fixture');
+  assert.deepEqual(savedRaf.headshot, raf.headshot);
+  assert.deepEqual(savedUfc.fighter.record, fighter.record);
+  assert.equal('history' in savedUfc.fighter, false);
+
+  restarted.toggle(ufc);
+  assert.deepEqual(restarted.getSnapshot().entries.map(({ organization }) => organization), ['raf']);
+  await restarted.save();
+
+  const reopened = createFavoritesStore(h.storage);
+  await reopened.load();
+  assert.deepEqual(reopened.getSnapshot().entries.map(({ organization }) => organization), ['raf']);
+  assert.deepEqual(h.calls, []);
+});
+
+test('RAF ranking favorites share verified profile identities and ignore unlinked lookalikes', async () => {
+  const { createFavoritesStore, isSameFavorite } = await import('../src/services/favoritesStore.ts');
+  const h = harness();
+  const fighter = await h.provider().getFighterById('luna-reyes');
+  const ranking = {
+    organization: 'raf', fighter,
+    ranking: { boardId: 'champions', athleteKey: 'luna-reyes', officialSlug: 'luna-reyes', basic: true },
+  };
+  const profile = { organization: 'raf', fighter: { ...fighter, name: 'LÚNA REYES' }, profileId: fighter.id };
+  assert.equal(isSameFavorite(ranking, profile), true);
+  assert.equal(isSameFavorite(ranking, { ...profile, fighter: { ...fighter, name: 'Someone else' } }), false);
+  assert.equal(isSameFavorite(ranking, { ...profile, profileId: 'another-profile' }), false);
+
+  const store = createFavoritesStore(h.storage);
+  await store.load();
+  store.toggle(ranking);
+  const otherBoard = { ...ranking, ranking: { ...ranking.ranking, boardId: 'contenders' } };
+  assert.equal(isSameFavorite(store.getSnapshot().entries[0], otherBoard), true);
+  store.toggle(profile);
+  assert.deepEqual(store.getSnapshot().entries, []);
+});
+
+test('rapid favorite toggles persist in order and failed storage writes can be retried', async () => {
+  const { createFavoritesStore } = await import('../src/services/favoritesStore.ts');
+  const h = harness();
+  const ufc = { organization: 'ufc', fighter: await h.provider().getFighterById('luna-reyes') };
+  const entries = [];
+  let fail = true;
+  const store = createFavoritesStore({
+    getItem: h.storage.getItem,
+    async setItem(key, value) {
+      if (fail) throw new Error('Storage unavailable');
+      await new Promise((resolve) => setImmediate(resolve));
+      entries.push(JSON.parse(value).length);
+      await h.storage.setItem(key, value);
+    },
+  });
+
+  await store.load();
+  store.toggle(ufc);
+  await store.save();
+  assert.equal(store.getSnapshot().writeFailed, true);
+  assert.equal(store.getSnapshot().entries.length, 1);
+
+  fail = false;
+  await store.save();
+  assert.equal(store.getSnapshot().writeFailed, false);
+  store.toggle(ufc);
+  store.toggle(ufc);
+  store.toggle(ufc);
+  assert.deepEqual(store.getSnapshot().entries, []);
+  await store.save();
+  assert.deepEqual(entries, [1, 0, 1, 0, 0]);
+
+  const restarted = createFavoritesStore(h.storage);
+  await restarted.load();
+  assert.deepEqual(restarted.getSnapshot().entries, []);
+});
+
+test('favorites have messages for all supported locales', async () => {
+  const { favoriteLabels } = await import('../src/i18n/favorites.ts');
+  const { supportedLocales } = await import('../src/i18n/languages.ts');
+  assert.deepEqual(Object.keys(favoriteLabels).sort(), [...supportedLocales].sort());
+  assert.ok(Object.values(favoriteLabels).every((labels) => Object.values(labels).every(Boolean)));
+});

@@ -10,7 +10,7 @@ import type { Fighter } from '@/types/mma';
 import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterPhoto } from './FighterPhoto';
 
-export const FighterProfileHero = memo(function FighterProfileHero({ fighter, divisionLabel, credit, recordText }: { fighter: Fighter; divisionLabel?: string | null; credit?: React.ReactNode; recordText?: string }) {
+export const FighterProfileHero = memo(function FighterProfileHero({ fighter, divisionLabel, credit, recordText, action }: { fighter: Fighter; divisionLabel?: string | null; credit?: React.ReactNode; recordText?: string; action?: React.ReactNode }) {
   const { colors } = useTheme();
   const { locale, formatLocale, t } = useI18n();
   const { width, fontScale } = useWindowDimensions();
@@ -30,11 +30,16 @@ export const FighterProfileHero = memo(function FighterProfileHero({ fighter, di
       <View style={[styles.hero, stacked && styles.stack]}>
         <FighterPhoto emphasizeHeadshot fighter={fighter} priority="high" style={[styles.photo, stacked && styles.widePhoto]} />
         <View style={styles.bio}>
-          {designation ? (
-            <Text style={[typography.micro, styles.designation, {
-              color: fighter.isChampion ? colors.gold : colors.accent,
-              backgroundColor: fighter.isChampion ? colors.goldSurface : colors.accentSubtle,
-            }]}>{designation}</Text>
+          {action || designation ? (
+            <View style={action ? styles.controls : undefined}>
+              {designation ? (
+                <Text style={[typography.micro, styles.designation, {
+                  color: fighter.isChampion ? colors.gold : colors.accent,
+                  backgroundColor: fighter.isChampion ? colors.goldSurface : colors.accentSubtle,
+                }]}>{designation}</Text>
+              ) : null}
+              {action ? <View style={styles.action}>{action}</View> : null}
+            </View>
           ) : null}
           <View accessible accessibilityRole="header" accessibilityLabel={formatFighterFullName(fighter)}>
             {fighter.firstName ? <Text style={[typography.bodyMedium, { color: colors.textSecondary }]}>{fighter.firstName}</Text> : null}
@@ -70,7 +75,9 @@ const styles = StyleSheet.create({
   photo: { width: '44%', minHeight: 145 },
   widePhoto: { width: '100%', height: 154 },
   bio: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 6, paddingVertical: 6 },
-  designation: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3, borderRadius: radii.sm, overflow: 'hidden' },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  action: { marginStart: 'auto' },
+  designation: { alignSelf: 'flex-start', flexShrink: 1, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radii.sm, overflow: 'hidden' },
   lastName: { fontSize: 28, lineHeight: 32, letterSpacing: -0.65 },
   score: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 11, borderRadius: radii.inner },
   stackedScore: { flexDirection: 'column', alignItems: 'stretch' },

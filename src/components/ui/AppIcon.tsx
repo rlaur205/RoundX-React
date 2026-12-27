@@ -10,6 +10,8 @@ export type AppIconName =
   | 'events'
   | 'rankings'
   | 'fighters'
+  | 'heart'
+  | 'heartFilled'
   | 'settings'
   | 'search'
   | 'close'
@@ -48,6 +50,8 @@ const ICON_MAP: Record<
   events: { ios: 'calendar', android: 'calendar_month' },
   rankings: { ios: 'trophy.fill', android: 'emoji_events' },
   fighters: { ios: 'person.2.fill', android: 'group' },
+  heart: { ios: 'heart', android: 'favorite_border' },
+  heartFilled: { ios: 'heart.fill', android: 'favorite' },
   settings: { ios: 'gearshape.fill', android: 'settings' },
   search: { ios: 'magnifyingglass', android: 'search' },
   close: { ios: 'xmark.circle.fill', android: 'close' },

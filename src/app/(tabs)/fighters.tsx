@@ -3,9 +3,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { OrganizationContent, useOrganizationReady } from '@/components/navigation/OrganizationSelector';
+import { OpenFavoritesButton } from '@/components/favorites/FavoriteHeart';
 import { RafDirectoryScreen } from '@/components/raf/RafTabs';
 import { FighterRow } from '@/components/fighters/FighterRow';
-import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
+import { tabContentInsetAdjustment, tabContentTopSpacing, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { EditorialAction, EditorialSearch, EditorialTabs, PageHeading, editorialStyles } from '@/components/ui/Editorial';
 import { DataNotice, DemoFooter, ErrorStateView, LoadingSkeletonList, StateNotice } from '@/components/ui/StateView';
 import { useFighterSearch } from '@/hooks/useMmaData';
@@ -106,7 +107,7 @@ function UfcFightersScreen() {
 
   const header = (
     <View style={styles.header}>
-      <PageHeading title={t.fighters.title} meta={data ? countLabel : undefined} />
+      <PageHeading title={t.fighters.title} meta={data ? countLabel : undefined} action={<OpenFavoritesButton />} />
       <EditorialSearch placeholder={t.fighters.searchPlaceholder} clearLabel={t.events.clearSearch}
         value={query} onChangeText={setQuery} autoCorrect={false} autoCapitalize="words" maxLength={60} />
       <View>
@@ -122,7 +123,7 @@ function UfcFightersScreen() {
   return (
     <FlatList style={{ backgroundColor: colors.background }}
       contentInsetAdjustmentBehavior={tabContentInsetAdjustment} keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[editorialStyles.page, { paddingTop: 16, paddingBottom: bottomSpacing }]}
+      contentContainerStyle={[editorialStyles.page, { paddingTop: tabContentTopSpacing, paddingBottom: bottomSpacing }]}
       data={error ? [] : filteredFighters}
       keyExtractor={(fighter) => fighter.id}
       initialNumToRender={8}

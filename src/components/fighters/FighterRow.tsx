@@ -7,12 +7,12 @@ import { fighterCountry } from '@/i18n/regions';
 import { useI18n } from '@/i18n/I18nContext';
 import { useTheme } from '@/theme/ThemeContext';
 import { fontFamilies, radii, typography } from '@/theme/tokens';
-import type { Fighter } from '@/types/mma';
+import type { FighterListData } from '@/types/favorites';
 import { formatFighterFullName, formatNumber, formatRecord } from '@/utils/formatters';
 import { FighterAvatar } from './FighterAvatar';
 
 export const FighterRow = memo(function FighterRow({ fighter, first, last, onPress, subtitle, showRecord = true, credit, title }: {
-  fighter: Fighter;
+  fighter: FighterListData;
   first: boolean;
   last: boolean;
   title?: string;

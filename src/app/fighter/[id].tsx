@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import { Text } from '@/components/ui/LocalizedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ToggleFavoriteButton } from '@/components/favorites/FavoriteHeart';
 import { CareerStatsCard } from '@/components/fighters/CareerStatsCard';
 import { FighterProfileHero } from '@/components/fighters/FighterProfileHero';
 import { WinDistributionCard } from '@/components/fighters/WinDistributionCard';
@@ -57,7 +58,8 @@ export default function FighterProfileScreen() {
         ) : (
           <>
             <View style={styles.intro}>
-              <FighterProfileHero fighter={fighter} />
+              <FighterProfileHero fighter={fighter}
+                action={<ToggleFavoriteButton athlete={{ organization: 'ufc', fighter }} />} />
               <View style={styles.section}>
                 <SectionHeading title={t.fighters.winDistribution} />
                 <WinDistributionCard record={fighter.record} />
