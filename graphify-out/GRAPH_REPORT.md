@@ -1,7 +1,7 @@
 # Graph Report - RoundX-React  (2026-12-27)
 
 ## Corpus Check
-- 165 files · ~204,997 words
+- 165 files · ~205,028 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 6, .jsonc 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1b61f7e2`
+- Built from commit: `0161b29b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -260,9 +260,9 @@
   backend/src/mma.ts → src/types/mma.ts
 - `OfficialBout` --references--> `CardSegment`  [EXTRACTED]
   backend/src/providers/ufc-card.ts → src/types/mma.ts
-- `EventSummary` --references--> `FightStatus`  [EXTRACTED]
-  backend/src/mma.ts → src/types/mma.ts
 - `Fight` --references--> `CardSegment`  [EXTRACTED]
+  backend/src/mma.ts → src/types/mma.ts
+- `FighterProfile` --references--> `FighterCareerStats`  [EXTRACTED]
   backend/src/mma.ts → src/types/mma.ts
 
 ## Import Cycles
@@ -514,13 +514,13 @@ Nodes (5): API_CONFIG, useMockMmaData, cache, http, raf
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `WorkerEntrypoint` connect `WorkerEntrypoint` to `worker-configuration.d.ts`?**
+- **Why does `ServiceWorkerGlobalScope` connect `ServiceWorkerGlobalScope` to `worker-configuration.d.ts`?**
   _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **What connects `RFC-2253`, `RFC-3339`, `RFC-5246` to the rest of the system?**
   _11 weakly-connected nodes found - possible missing edges._
 - **Should `worker-configuration.d.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.0019665683382497543 - nodes in this community are weakly interconnected._
-- **Why does `ServiceWorkerGlobalScope` connect `ServiceWorkerGlobalScope` to `worker-configuration.d.ts`?**
+- **Why does `Vectorize` connect `Vectorize` to `worker-configuration.d.ts`?**
   _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **Should `useTheme` be split into smaller, more focused modules?**
   _Cohesion score 0.12816326530612246 - nodes in this community are weakly interconnected._

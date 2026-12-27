@@ -747,7 +747,8 @@ describe("RAF backend", () => {
 
 
 it("serves the published RAF ranks, champions and vacancies from one persistent snapshot", async () => {
-	const now = Date.parse("2026-12-24T12:00:00Z");
+	// Workerd schedules alarms using real time, independently of the JavaScript clock mock.
+	const now = Date.now();
 	const clock = vi.spyOn(Date, "now").mockReturnValue(now);
 	const athlete = { name: "Sample Athlete", profileId: null, wins: 3, losses: 1 };
 	const data = {
@@ -774,9 +775,13 @@ it("serves the published RAF ranks, champions and vacancies from one persistent 
 		expect(await state.storage.getAlarm()).toBe(now + 12 * HOUR);
 	});
 	expect(rankingsFeedCalls).toBe(1);
-	clock.mockReturnValue(now + 13 * HOUR);
+	const refreshAt = now + 13 * HOUR;
+	clock.mockReturnValue(refreshAt);
 	rankingsFeed = () => Response.json({ ...data, boards: [] });
 	expect(await runDurableObjectAlarm(store())).toBe(true);
+	await runInDurableObject(store(), async (_object, state) => {
+		expect(await state.storage.getAlarm()).toBe(refreshAt + 12 * HOUR);
+	});
 	expect(await read()).toMatchObject({ data, meta: { stale: true, fetchedAt: first[0].meta.fetchedAt } });
 	expect(rankingsFeedCalls).toBe(2);
 	expect(calls).toEqual([]);
