@@ -27,9 +27,21 @@ struct FightActivityAttributes: ActivityAttributes {
     }
 
     struct Result: Codable, Hashable {
-        let name: String
+        enum Outcome: String, Codable, Hashable { case draw, noContest }
+
+        let name: String?
+        var winner: CompletedBout.Winner? = nil
+        var outcome: Outcome? = nil
         let method: String?
         let round: Int?
+
+        func winningCorner(leftName: String, rightName: String) -> CompletedBout.Winner? {
+            guard outcome == nil else { return nil }
+            if let winner { return winner }
+            if name == leftName { return .left }
+            if name == rightName { return .right }
+            return nil
+        }
     }
 
     struct Matchup: Codable, Hashable {
@@ -45,12 +57,13 @@ struct FightActivityAttributes: ActivityAttributes {
         let winner: Winner?
         let method: String?
         let round: Int?
+        var outcome: Result.Outcome? = nil
     }
 
     enum Phase: String, Codable, Hashable {
-        case upcoming, live, intermission, finished
+        case upcoming, live, intermission, paused, finished
 
-        var hasClock: Bool { self == .live || self == .intermission }
+        var hasClock: Bool { self == .live || self == .intermission || self == .paused }
     }
 
     struct Clock: Codable, Hashable {
@@ -58,25 +71,42 @@ struct FightActivityAttributes: ActivityAttributes {
         let running: Bool
     }
 
+    struct EventBout: Codable, Hashable {
+        let id: String
+        // Confirmed order of appearance in the event, independent of changes to the printed card.
+        let order: Int
+        let totalRounds: Int
+        let roundDurationSeconds: Int
+        let left: Fighter
+        let right: Fighter
+    }
+
+    enum Appearance: String, Codable, Hashable { case light, dark }
+
     struct ContentState: Codable, Hashable {
         let phase: Phase
         let round: Int?
-        let clock: Clock?
+        var clock: Clock?
         let sampledAtMs: Int64
         let staleAtMs: Int64?
-        let left: FightStats?
-        let right: FightStats?
-        let lastBout: CompletedBout?
-        let nextBout: Matchup?
-        let result: Result?
+        var left: FightStats?
+        var right: FightStats?
+        var lastBout: CompletedBout?
+        var nextBout: Matchup?
+        var result: Result?
+        var appearance: Appearance? = nil
+        var bout: EventBout? = nil
+        var awaitingDecision: Bool? = nil
 
         var sampleDate: Date { Date(timeIntervalSince1970: Double(sampledAtMs) / 1_000) }
         var staleDate: Date? {
-            staleAtMs.map { Date(timeIntervalSince1970: Double($0) / 1_000) }
+            guard bout == nil || phase == .live else { return nil }
+            return staleAtMs.map { Date(timeIntervalSince1970: Double($0) / 1_000) }
         }
 
         var countdown: ClosedRange<Date>? {
-            guard phase.hasClock, let clock, clock.running, clock.remainingSeconds > 0 else { return nil }
+            guard (phase == .live || (bout == nil && phase == .intermission)),
+                  let clock, clock.running, clock.remainingSeconds > 0 else { return nil }
             return sampleDate...sampleDate.addingTimeInterval(Double(clock.remainingSeconds))
         }
 
@@ -87,21 +117,48 @@ struct FightActivityAttributes: ActivityAttributes {
 
     let fightId: String
     let event: String
+    var eventId: String? = nil
     let totalRounds: Int?
     let left: Fighter
     let right: Fighter
     let isDemo: Bool
 
-    var usesFullPortraits: Bool {
-        left.fullPortrait && right.fullPortrait
-            && left.portrait?.isStanding == true && right.portrait?.isStanding == true
+    var allowsParallelLabActivity: Bool {
+        #if DEBUG
+        return isDemo
+        #else
+        return false
+        #endif
     }
 
-    var url: URL? {
+    func matchesEvent(_ other: Self) -> Bool {
+        let id = eventId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let otherId = other.eventId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id, let otherId, !id.isEmpty, !otherId.isEmpty {
+            return id == otherId
+        }
+        // Older activities only carry the displayed event name.
+        let name = event.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let otherName = other.event.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return !name.isEmpty && name.compare(otherName, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+    }
+
+    var activityKey: String {
+        let id = eventId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return id.isEmpty ? fightId : id
+    }
+
+    func url(for state: ContentState) -> URL? {
         var components = URLComponents()
         components.scheme = "mmalive"
         components.host = ""
-        components.path = isDemo ? "/live-activity-lab" : "/fight/\(fightId)"
+        if isDemo {
+            components.path = "/live-activity-lab"
+        } else if state.bout != nil {
+            components.path = "/event/\(activityKey)"
+        } else {
+            components.path = "/fight/\(fightId)"
+        }
         return components.url
     }
 }

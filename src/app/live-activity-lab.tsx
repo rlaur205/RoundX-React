@@ -1,9 +1,9 @@
 import { Redirect, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { liveFightActivity } from '@/features/live-activities/activity';
-import { demoFight, sampleDemo } from '@/features/live-activities/demo';
+import { liveFightActivity, type FightSnapshot } from '@/features/live-activities/activity';
+import { canFinishDemoEvent, demoEvent, demoEventEndTime, demoUpcoming, demoUpdate, type DemoAction } from '@/features/live-activities/demo';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function LiveActivityLabRoute() {
@@ -13,32 +13,39 @@ export default function LiveActivityLabRoute() {
 
 function LiveActivityLab() {
   const { colors } = useTheme();
-  const [active, setActive] = useState<string[]>([]);
+  const activity = liveFightActivity;
+  const eventId = demoEvent.eventId!;
+  const [snapshot, setSnapshot] = useState<FightSnapshot | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [compact, setCompact] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
   const inFlight = useRef(false);
 
   useEffect(() => {
-    const activity = liveFightActivity;
     if (!activity) return;
-    const refresh = () => {
+    let mounted = true;
+    const refresh = async () => {
+      if (inFlight.current) return;
       setEnabled(activity.isEnabled());
-      setActive(activity.activeFightIds());
+      try {
+        const current = await activity.snapshot(eventId);
+        if (mounted && !inFlight.current) setSnapshot(current);
+      } catch (error) {
+        if (mounted) setMessage(error instanceof Error ? error.message : String(error));
+      }
     };
-    refresh();
+    void refresh();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
+      if (state === 'active') void refresh();
     });
-    return () => subscription.remove();
-  }, []);
-
-  const fixture = demoFight(compact);
-  const isRunning = active.includes(fixture.fightId);
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, [activity, eventId]);
 
   async function run(label: string, action: () => Promise<void>) {
-    if (inFlight.current) return;
+    if (inFlight.current || !activity) return;
     inFlight.current = true;
     setPending(true);
     try {
@@ -47,73 +54,91 @@ function LiveActivityLab() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
-      setActive(liveFightActivity?.activeFightIds() ?? []);
-      setPending(false);
-      inFlight.current = false;
+      try {
+        setSnapshot(await activity.snapshot(eventId));
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : String(error));
+      } finally {
+        inFlight.current = false;
+        setPending(false);
+      }
     }
   }
 
-  const activity = liveFightActivity;
-  const actions = activity ? [
-    {
-      title: 'Iniciar · Próximo', disabled: !enabled || isRunning,
-      action: () => activity.start(fixture, sampleDemo('upcoming', fixture)),
-    },
-    {
-      title: 'Actualizar · En directo', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('live', fixture)),
-    },
-    {
-      title: 'Resincronizar · 1:54', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('resync', fixture)),
-    },
-    {
-      title: 'Actualizar · Descanso', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('intermission', fixture)),
-    },
-    {
-      title: 'Finalizar · Conservar resultado', disabled: !isRunning,
-      action: () => activity.end(fixture.fightId, sampleDemo('finished', fixture)),
-    },
-    {
-      title: 'Finalizar · Retirar de inmediato', disabled: !isRunning,
-      action: () => activity.end(fixture.fightId, sampleDemo('finished', fixture), true),
-    },
-  ] : [];
+  const actions: { title: string; action: () => Promise<void>; disabled?: boolean }[] = [];
+  const bout = snapshot?.bout;
+  if (activity && !snapshot) {
+    actions.push({
+      title: 'Iniciar evento de prueba', disabled: !enabled,
+      action: () => activity.start(demoEvent, demoUpcoming()),
+    });
+  }
+  if (activity && snapshot && bout) {
+    const add = (title: string, step: DemoAction) => {
+      actions.push({ title, action: () => activity.update(eventId, demoUpdate(snapshot, step)) });
+    };
+    switch (snapshot.phase) {
+      case 'upcoming':
+        add('Confirmar inicio del combate', 'startBout');
+        break;
+      case 'live':
+        add('Interrumpir combate', 'pause');
+        add('Confirmar fin del round', 'bell');
+        add('Resincronizar · 1:54', 'resync');
+        add('Resincronizar · 0:05', 'nearBell');
+        add('Confirmar victoria por sumisión', 'submission');
+        break;
+      case 'intermission':
+        add('Confirmar inicio del siguiente round', 'startRound');
+        break;
+      case 'paused':
+        if (snapshot.awaitingDecision) {
+          add('Confirmar decisión', 'decision');
+        } else {
+          add('Reanudar combate', 'resume');
+          add('Resincronizar pausa · 1:54', 'resync');
+          add('Confirmar fin del round', 'bell');
+        }
+        add('Confirmar victoria por sumisión', 'submission');
+        break;
+      case 'finished':
+        if (canFinishDemoEvent(snapshot)) {
+          actions.push({
+            title: 'Confirmar fin del evento',
+            action: () => activity.finishEvent(eventId, demoEventEndTime(snapshot)),
+          });
+        } else {
+          add('Confirmar inicio del siguiente combate', 'startBout');
+        }
+        break;
+    }
+    actions.push({
+      title: 'Enviar muestra antigua',
+      action: () => activity.update(eventId, { ...snapshot, sampledAtMs: snapshot.sampledAtMs - 1 }),
+    }, {
+      title: 'Retirar actividad',
+      action: () => activity.dismiss(eventId),
+    });
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ title: 'Live Activity Lab' }} />
-      <Text style={[styles.title, { color: colors.textPrimary }]}>{fixture.left.shortName} / {fixture.right.shortName}</Text>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{bout ? `${bout.left.shortName} / ${bout.right.shortName}` : demoEvent.event}</Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
         {!activity ? 'Abre esta ruta en una compilación nativa de RoundX para iOS.'
           : !enabled ? 'Activa las Live Activities de RoundX en Ajustes de iOS.'
-          : 'Datos simulados. Tras iniciar, bloquea el iPhone o vuelve a Inicio para ver la actividad.'}
+          : 'Datos simulados. La misma actividad pasa del primer combate, con retratos grandes, al segundo, con retratos compactos.'}
       </Text>
-      {activity && (
-        <>
-          <View style={styles.variants}>
-            {([false, true] as const).map((value) => (
-              <Pressable
-                key={String(value)} accessibilityRole="button" accessibilityState={{ selected: compact === value }}
-                disabled={pending} onPress={() => setCompact(value)}
-                style={[styles.button, { borderColor: compact === value ? colors.textPrimary : colors.borderStrong }]}
-              >
-                <Text style={{ color: colors.textPrimary }}>{value ? 'Retratos compactos' : 'Retratos grandes'}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {actions.map(({ title, disabled, action }) => (
-            <Pressable
-              key={title} accessibilityRole="button" disabled={pending || disabled}
-              onPress={() => void run(title, action)}
-              style={[styles.button, { borderColor: colors.borderStrong }, (pending || disabled) && styles.disabled]}
-            >
-              <Text style={{ color: colors.textPrimary }}>{title}</Text>
-            </Pressable>
-          ))}
-        </>
-      )}
+      {actions.map(({ title, disabled, action }) => (
+        <Pressable
+          key={title} accessibilityRole="button" disabled={pending || disabled}
+          onPress={() => void run(title, action)}
+          style={[styles.button, { borderColor: colors.borderStrong }, (pending || disabled) && styles.disabled]}
+        >
+          <Text style={{ color: colors.textPrimary }}>{title}</Text>
+        </Pressable>
+      ))}
       <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textSecondary }]}>{message}</Text>
     </ScrollView>
   );
@@ -123,7 +148,6 @@ const styles = StyleSheet.create({
   page: { padding: 20, gap: 10 },
   title: { fontSize: 24, fontWeight: '700' },
   body: { fontSize: 15, lineHeight: 21 },
-  variants: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 6 },
   button: { minHeight: 44, borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, justifyContent: 'center' },
   disabled: { opacity: 0.42 },
 });

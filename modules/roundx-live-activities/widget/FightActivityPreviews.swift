@@ -20,29 +20,32 @@ struct FightActivityPreviews: PreviewProvider {
 
     static var previews: some View {
         Group {
-            presentations(.light)
-            presentations(.dark)
+            presentations(scheme: .light)
+            presentations(scheme: .dark)
         }
     }
 
-    private static func presentations(_ theme: ColorScheme) -> some View {
+    private static func presentations(scheme: ColorScheme) -> some View {
         Group {
-            render(.content, "Lock Screen", theme)
-            render(.content, "Lock Screen · Compact portraits", theme, compactPortraits: true)
-            render(.dynamicIsland(.expanded), "Expanded", theme)
-            render(.dynamicIsland(.compact), "Compact", theme)
-            render(.dynamicIsland(.minimal), "Minimal", theme)
+            render(.content, "Bloqueo", scheme: scheme)
+            render(.content, "Bloqueo · Retratos compactos", compactPortraits: true, scheme: scheme)
+            render(.dynamicIsland(.expanded), "Isla expandida", scheme: scheme)
+            render(.dynamicIsland(.expanded), "Isla expandida · Retratos compactos", compactPortraits: true, scheme: scheme)
+            render(.dynamicIsland(.compact), "Isla compacta", scheme: scheme)
+            render(.dynamicIsland(.minimal), "Isla mínima", scheme: scheme)
         }
     }
 
     private static func render(
-        _ kind: ActivityPreviewViewKind, _ name: String, _ theme: ColorScheme, compactPortraits: Bool = false
+        _ kind: ActivityPreviewViewKind, _ name: String,
+        compactPortraits: Bool = false, scheme: ColorScheme = .light
     ) -> some View {
-        let attributes = compactPortraits ? demo.compact : demo.full
-        return attributes.previewContext(demo.snapshot, viewKind: kind)
+        let fixture = compactPortraits ? demo.compact : demo.full
+        let label = scheme == .dark ? "Oscuro" : "Claro"
+        return fixture.previewContext(demo.snapshot, viewKind: kind)
             .environment(\.locale, Locale(identifier: "es"))
-            .environment(\.colorScheme, theme)
-            .previewDisplayName("Duelo · \(name) · \(theme == .dark ? "Dark" : "Light")")
+            .environment(\.colorScheme, scheme)
+            .previewDisplayName("Esquinas · \(label) · \(name)")
     }
 }
 #endif

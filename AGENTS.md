@@ -40,6 +40,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 
+## Capturas y propuestas visuales
+
+- En todas las sesiones de desarrollo de RoundX, guarda las capturas de pantalla, propuestas visuales y comparativas destinadas a revisión en `~/Desktop/RoundX-Capturas/`.
+- Organiza los entregables en subcarpetas visibles por funcionalidad y usa nombres que identifiquen la propuesta, la presentación, el tema y el dispositivo cuando corresponda.
+- No guardes capturas destinadas a revisión en `.expo` ni en ninguna otra carpeta oculta del proyecto. Si una herramienta genera capturas en una ubicación temporal, trasládalas al escritorio antes de entregarlas y enlaza los archivos desde allí.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
