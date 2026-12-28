@@ -93,8 +93,7 @@ private final class FightActivities {
               attributes.totalRounds.map({ (1...5).contains($0) }) ?? true,
               state.round.map({ (1...(attributes.totalRounds ?? 5)).contains($0) }) ?? true,
               state.clock.map({ (0...300).contains($0.remainingSeconds) }) ?? true,
-              state.phase.hasClock || state.clock == nil,
-              state.previous.count <= 2
+              state.phase.hasClock || state.clock == nil
         else { throw ActivityError.invalidSnapshot }
 
         // Keep room for ActivityKit and APNs metadata. Portraits are extension resources.

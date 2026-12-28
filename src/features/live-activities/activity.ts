@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
-type Portrait = 'topuria' | 'evloev';
+type Portrait = 'moreno' | 'johnson' | 'topuria' | 'makhachev';
 type Fighter = {
   name: string;
   shortName: string;
@@ -24,6 +24,11 @@ type Result = {
   round?: number;
 };
 
+type Matchup = {
+  leftName: string;
+  rightName: string;
+};
+
 export type LiveFightAttributes = {
   fightId: string;
   event: string;
@@ -43,8 +48,8 @@ export type FightSnapshot = {
   staleAtMs?: number;
   left?: Stats;
   right?: Stats;
-  /** The two preceding completed bouts from this event, most recent first. */
-  previous: Result[];
+  lastBout?: Matchup & { winner?: 'left' | 'right'; method?: string; round?: number };
+  nextBout?: Matchup;
   result?: Result;
 };
 

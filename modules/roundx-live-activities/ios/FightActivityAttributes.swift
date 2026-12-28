@@ -3,9 +3,11 @@ import Foundation
 
 struct FightActivityAttributes: ActivityAttributes {
     enum Portrait: String, Codable, Hashable {
-        case topuria, evloev
+        case moreno, johnson, topuria, makhachev, evloev
 
-        var assetName: String { rawValue.capitalized }
+        // Activities started by an earlier build can still decode the retired fixture.
+        var assetName: String? { self == .evloev ? nil : rawValue.capitalized }
+        var isStanding: Bool { self == .moreno || self == .johnson }
     }
 
     struct Fighter: Codable, Hashable {
@@ -30,6 +32,21 @@ struct FightActivityAttributes: ActivityAttributes {
         let round: Int?
     }
 
+    struct Matchup: Codable, Hashable {
+        let leftName: String
+        let rightName: String
+    }
+
+    struct CompletedBout: Codable, Hashable {
+        enum Winner: String, Codable, Hashable { case left, right }
+
+        let leftName: String
+        let rightName: String
+        let winner: Winner?
+        let method: String?
+        let round: Int?
+    }
+
     enum Phase: String, Codable, Hashable {
         case upcoming, live, intermission, finished
 
@@ -49,7 +66,8 @@ struct FightActivityAttributes: ActivityAttributes {
         let staleAtMs: Int64?
         let left: FightStats?
         let right: FightStats?
-        let previous: [Result]
+        let lastBout: CompletedBout?
+        let nextBout: Matchup?
         let result: Result?
 
         var sampleDate: Date { Date(timeIntervalSince1970: Double(sampledAtMs) / 1_000) }
@@ -75,7 +93,8 @@ struct FightActivityAttributes: ActivityAttributes {
     let isDemo: Bool
 
     var usesFullPortraits: Bool {
-        left.fullPortrait && right.fullPortrait && left.portrait != nil && right.portrait != nil
+        left.fullPortrait && right.fullPortrait
+            && left.portrait?.isStanding == true && right.portrait?.isStanding == true
     }
 
     var url: URL? {

@@ -16,79 +16,44 @@ struct FightActivityWidget: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     ActivityPresentation(context: context, island: true) { fight, palette in
-                        IslandCode(fighter: fight.attributes.left, color: palette.left)
+                        FightEvent(fight: fight, palette: palette)
                     }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     ActivityPresentation(context: context, island: true) { fight, palette in
-                        IslandCode(fighter: fight.attributes.right, color: palette.right)
-                    }
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    ActivityPresentation(context: context, island: true) { fight, palette in
-                        FightClock(fight: fight, size: 28, width: 92)
-                            .foregroundStyle(palette.ink)
+                        FightStatus(fight: fight, palette: palette)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     ActivityPresentation(context: context, island: true) { fight, palette in
-                        HStack(spacing: 5) {
-                            IslandFighter(fighter: fight.attributes.left, color: palette.left, palette: palette)
-                            VStack(spacing: 2) {
-                                RoundSegments(fight: fight, palette: palette)
-                                if fight.attributes.isDemo || fight.isStale || fight.state.phase != .live {
-                                    Text(fight.attributes.isDemo ? "\(fight.phaseLabel) · DEMO" : fight.phaseLabel)
-                                        .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                        .lineLimit(1)
-                                        .foregroundStyle(palette.muted)
-                                }
-                                FightStatGrid(fight: fight, palette: palette, compact: true)
-                            }
-                            .frame(width: 94)
-                            IslandFighter(fighter: fight.attributes.right, color: palette.right, palette: palette)
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
+                        FightStage(fight: fight, palette: palette, island: true)
+                            .padding(.bottom, 6)
                     }
                 }
             } compactLeading: {
                 ActivityPresentation(context: context, island: true) { fight, palette in
-                    HStack(spacing: 4) {
-                        Capsule().fill(palette.left).frame(width: 3, height: 12).accessibilityHidden(true)
-                        Text(compactStatus(fight))
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .foregroundStyle(palette.left)
-                    }
+                    CompactFightLead(fight: fight, palette: palette)
                 }
             } compactTrailing: {
                 ActivityPresentation(context: context, island: true) { fight, palette in
-                    FightClock(fight: fight, size: 16, width: 39)
-                        .foregroundStyle(palette.ink)
+                    ViewThatFits(in: .horizontal) {
+                        FightClock(fight: fight, size: 16, width: 38)
+                        FightClock(fight: fight, size: 12, width: 27)
+                    }
+                    .foregroundStyle(palette.ink)
                 }
             } minimal: {
                 ActivityPresentation(context: context, island: true) { fight, palette in
-                    VStack(spacing: 0) {
-                        Text(fight.state.round.map { "R\($0)" } ?? "RX")
-                            .font(.system(size: 8, weight: .heavy, design: .monospaced))
-                            .foregroundStyle(palette.left)
+                    VStack(spacing: 2) {
                         FightClock(fight: fight, size: 13, width: 32)
                             .foregroundStyle(palette.ink)
+                        RoundMarks(fight: fight, palette: palette, style: .minimal)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityHint(fight.phaseLabel)
                 }
             }
             .widgetURL(context.attributes.url)
-        }
-    }
-
-    private func compactStatus(_ fight: FightPresentation) -> String {
-        if fight.isStale { return "…" }
-        switch fight.state.phase {
-        case .upcoming: return fight.spanish ? "PRÓX." : "NEXT"
-        case .live: return fight.shortRound
-        case .intermission: return fight.spanish ? "PAUSA" : "BREAK"
-        case .finished: return "FINAL"
         }
     }
 }
@@ -106,36 +71,41 @@ private struct ActivityPresentation<Content: View>: View {
             spanish: locale.language.languageCode?.identifier == "es"
         )
         content(fight, FightPalette(dark: scheme == .dark, island: island))
+            .environment(\.layoutDirection, .leftToRight)
+            .dynamicTypeSize(...DynamicTypeSize.large)
     }
 }
 
-private struct IslandCode: View {
-    let fighter: FightActivityAttributes.Fighter
-    let color: Color
-
-    var body: some View {
-        Text(fighter.code)
-            .font(.system(size: 11, weight: .heavy, design: .monospaced))
-            .tracking(1.1)
-            .foregroundStyle(color)
-            .accessibilityHidden(true)
-    }
-}
-
-private struct IslandFighter: View {
-    let fighter: FightActivityAttributes.Fighter
-    let color: Color
+private struct CompactFightLead: View {
+    let fight: FightPresentation
     let palette: FightPalette
 
     var body: some View {
-        VStack(spacing: 1) {
-            FightPortrait(fighter: fighter, color: color, width: 64)
-            Text(fighter.shortName)
-                .font(.system(size: 12, weight: .black).width(.condensed))
+        if fight.isLive {
+            if fight.attributes.totalRounds != nil || fight.state.round != nil {
+                ViewThatFits(in: .horizontal) {
+                    RoundMarks(fight: fight, palette: palette, style: .compact)
+                    RoundMarks(fight: fight, palette: palette, style: .minimal)
+                }
+            } else {
+                FightStatus(fight: fight, palette: palette, compact: true)
+            }
+        } else {
+            Text(status)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(palette.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
-                .foregroundStyle(palette.ink)
+                .accessibilityLabel(fight.phaseLabel)
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var status: String {
+        if fight.isStale { return "…" }
+        switch fight.state.phase {
+        case .intermission: return fight.spanish ? "Pausa" : "Break"
+        case .upcoming: return fight.spanish ? "Próx." : "Next"
+        case .finished, .live: return fight.phaseLabel
+        }
     }
 }

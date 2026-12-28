@@ -1,0 +1,31 @@
+{
+  "full": {
+    "fightId": "roundx-demo",
+    "event": "UFC 335",
+    "totalRounds": 5,
+    "isDemo": true,
+    "left": { "name": "Brandon Moreno", "shortName": "Moreno", "code": "MOR", "record": "23–9–2", "portrait": "moreno", "fullPortrait": true },
+    "right": { "name": "Charles Johnson", "shortName": "Johnson", "code": "JOH", "record": "19–8–0", "portrait": "johnson", "fullPortrait": true }
+  },
+  "compact": {
+    "fightId": "roundx-demo-compact",
+    "event": "UFC 335",
+    "totalRounds": 5,
+    "isDemo": true,
+    "left": { "name": "Ilia Topuria", "shortName": "Topuria", "code": "TOP", "record": "16–0–0", "portrait": "topuria", "fullPortrait": false },
+    "right": { "name": "Islam Makhachev", "shortName": "Makhachev", "code": "MAK", "record": "27–1–0", "portrait": "makhachev", "fullPortrait": false }
+  },
+  "snapshot": {
+    "phase": "live",
+    "round": 2,
+    "clock": { "remainingSeconds": 167, "running": false },
+    "sampledAtMs": 1,
+    "left": { "significant": 46, "total": 71, "takedowns": 1, "knockdowns": 1 },
+    "right": { "significant": 33, "total": 54, "takedowns": 3, "knockdowns": 0 },
+    "lastBout": {
+      "leftName": "Tatiana Suarez", "rightName": "Zhang Weili",
+      "winner": "left", "method": "SUB", "round": 2
+    },
+    "nextBout": { "leftName": "Alex Pereira", "rightName": "Carlos Ulberg" }
+  }
+}

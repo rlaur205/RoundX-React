@@ -1,33 +1,69 @@
 # Live Activities de RoundX para iOS
 
-Esta primera versión usa datos simulados desde una ruta de desarrollo. El módulo local Expo controla ActivityKit y un Widget Extension en SwiftUI presenta la actividad en la pantalla bloqueada y en Dynamic Island. Los retratos, las estadísticas y el reloj funcionan con los recursos y datos de la actividad.
+Duelo coloca los retratos enfrentados alrededor del reloj, el progreso de los asaltos y las cuatro comparativas. En bloqueo, la franja inferior reúne el último resultado y el próximo combate. El ganador aparece en verde y el perdedor usa el color de texto principal del tema al 70 % de opacidad. El resultado indica el método y el asalto con formatos como `SUB · R2` o `UD · R5`. El laboratorio usa datos locales simulados.
 
-- [Prototipo visual oscuro](./prototipo-dark.png)
-- [Prototipo visual claro](./prototipo-light.png)
+[Simulación clara](./propuestas/duel-light.png) · [Simulación oscura](./propuestas/duel-dark.png)
 
-Las láminas son prototipos renderizados en Chromium y sirven para revisar la composición, el recorte y los colores. En el entorno de desarrollo Linux se verificaron la generación del proyecto Xcode, el autolinking y el bundle iOS. La compilación del binario y las capturas del sistema requieren macOS con Xcode o un proyecto EAS y un simulador iOS accesible.
+## Revisión visual y capturas
 
-## Prueba en un iPhone
+- Las dos láminas son **simulaciones de Chromium**, renderizadas a 3× y revisadas visualmente a escala 1:1. Cada lámina indica las dimensiones en puntos para el iPhone de 393×852 pt y muestra ambos encuadres de bloqueo y las tres presentaciones de Dynamic Island. El generador también prueba el encaje a 393 y 430 pt con el primer, último y único combate, el dato caducado, el descanso, el resultado y un combate pendiente.
+- [FightActivityPreviews.swift](../../modules/roundx-live-activities/widget/FightActivityPreviews.swift) ofrece las vistas de WidgetKit para revisar las mismas presentaciones de Duelo en Xcode. Las vistas SwiftUI, el laboratorio y las láminas comparten [datos simulados](../../modules/roundx-live-activities/widget/Assets.xcassets/Demo.dataset/demo.json). La simulación usa los mismos PNG del catálogo de Xcode y reproduce la geometría y la paleta con CSS. La tipografía de sistema y el contorno de Dynamic Island se renderizan según el entorno.
+- Para regenerar las láminas, ejecuta `node docs/live-activities/render-proposals.mjs` con Chromium en el PATH, o define `ROUNDX_CHROMIUM` con la ruta a su ejecutable.
+- En Linux se verificaron el proyecto Xcode generado, el autolinking, la exportación del bundle JavaScript de iOS y la sintaxis Swift. La compilación nativa y las capturas de iOS requieren Xcode o un entorno de compilación y un simulador o iPhone compatibles.
 
-1. En un Mac con Xcode compatible con Expo SDK 58, ejecuta `pnpm install` y `pnpm exec expo run:ios --device`. Usa un iPhone con iOS 16.4 o posterior. Selecciona tu equipo de firma de Apple cuando lo pida Xcode. Si el identificador de prueba requiere otro valor, define `ROUNDX_IOS_BUNDLE_IDENTIFIER` antes de generar el proyecto. Si ya existe `ios/`, regénéralo con `pnpm exec expo prebuild --platform ios` tras cambiar la variable. La extensión deriva su identificador agregando `.LiveActivity`.
-2. Abre RoundX con Metro en ejecución. En Safari, abre `mmalive:///live-activity-lab`. La compilación debe ser Debug e incluir el módulo nativo.
-3. Selecciona **Retratos grandes** y pulsa **Iniciar · Próximo**. Comprueba el estado en la pantalla bloqueada. Regresa tocando la tarjeta, pulsa **Actualizar · En directo** y vuelve a bloquear. El reloj debe disminuir por su cuenta.
-4. Pulsa **Resincronizar · 1:54** y verifica que el reloj salta a la nueva muestra. Pulsa **Actualizar · Descanso** para comprobar su cuenta regresiva. Si esperas unos 63 segundos en descanso, la actividad debe indicar que está sin actualizar y sustituir el reloj por un guion.
-5. Pulsa **Finalizar · Conservar resultado** para ver el resultado en la pantalla bloqueada. El sistema retira la actividad de Dynamic Island al finalizar y conserva la tarjeta hasta 15 minutos. **Finalizar · Retirar de inmediato** sirve para una actividad que aún está activa. Repite con **Retratos compactos** para comprobar la regla simétrica.
-6. En un iPhone con Dynamic Island, vuelve a Inicio para ver el modo compacto y mantén pulsado para expandirlo. Para ver el modo mínimo, haz coexistir la actividad de RoundX con otra app, por ejemplo un temporizador de Reloj. iOS elige qué presentación mostrar según el dispositivo y las otras actividades.
-7. Repite en modo claro y oscuro desde Ajustes de iOS. Para capturas en simulador, cambia la apariencia con `xcrun simctl ui booted appearance light` o `dark` y captura con `xcrun simctl io booted screenshot captura.png`. El canvas de Xcode también tiene ocho vistas de WidgetKit en `FightActivityPreviews.swift`, incluidas las variantes mínimas para los modelos donde iOS prioriza el modo compacto.
+## Retratos
 
-Para compilar en la nube, vincula el proyecto EAS correspondiente y usa un perfil iOS de distribución interna con configuración Debug. Ejecuta `npx eas-cli@latest build --platform ios --profile <perfil>`. El plugin declara la extensión para la firma de EAS y la genera durante prebuild. [Extensiones de app con Expo Build](https://docs.expo.dev/build-reference/app-extensions/)
+Las fotos son los **mismos recursos UFC que mostraba RoundX en las tarjetas** de las capturas locales del proyecto. Se recuperaron del caché de imágenes de la compilación de revisión y se empaquetaron en PNG con su transparencia original. Se ajustaron el encuadre y la escala sin estirar los retratos. Moreno y Johnson usan las tomas de pie. Topuria y Makhachev usan los bustos en el encuadre compacto. En SwiftUI, si cualquiera de los dos carece de un retrato de pie apto, ambos pasan al encuadre compacto.
+
+Las tomas de pie del caché tenían 185 píxeles de ancho y los bustos 256×160 px. Las variantes @3x reescalan esos originales para el tamaño lógico del widget. Los datos y las imágenes son para revisión local.
+
+## Instalación local en macOS
+
+Necesitas un Mac con Xcode compatible con Expo SDK 58, sus herramientas de línea de comandos, Node.js, pnpm, CocoaPods y una cuenta de Apple añadida en Xcode. Usa un iPhone con iOS 16.4 o posterior y activa el modo de desarrollador cuando iOS lo solicite. Para Dynamic Island, usa un iPhone compatible.
+
+Descarga la rama y prepara el proyecto desde una terminal:
+
+```bash
+git clone --branch feature/live-activities --single-branch https://github.com/rlaur205/RoundX-React.git
+cd RoundX-React
+pnpm install --frozen-lockfile
+```
+
+Si ya tienes el repositorio, descarga la rama con `git fetch origin feature/live-activities` y cámbiate con `git switch feature/live-activities`.
+
+Elige un identificador único que tu equipo de Apple pueda firmar y sustitúyelo en el siguiente comando. La extensión utiliza ese identificador seguido de `.LiveActivity`.
+
+```bash
+export ROUNDX_IOS_BUNDLE_IDENTIFIER=com.tuempresa.roundx
+pnpm exec expo prebuild --platform ios
+open ios/*.xcworkspace
+```
+
+En Xcode, abre el proyecto **RoundX** y selecciona el target de la aplicación. En **Signing & Capabilities**, activa **Automatically manage signing** y elige tu equipo. Repite la configuración para el target **RoundXLiveActivity** con el mismo equipo. Comprueba que los identificadores de ambos targets coincidan con el identificador elegido y su sufijo `.LiveActivity`. Xcode debe poder registrar ambos identificadores y crear los perfiles de desarrollo.
+
+Conecta el iPhone, confía en el Mac si se solicita y selecciónalo como destino del esquema de RoundX. Selecciona la configuración **Debug** y pulsa **Run** en Xcode para compilar e instalar la aplicación. Acepta en el teléfono las solicitudes de confianza y modo desarrollador que aparezcan. Mantén el teléfono y el Mac conectados a la misma red y arranca Metro desde otra terminal en la carpeta del proyecto:
+
+```bash
+pnpm exec expo start
+```
+
+La compilación Debug usa Metro y el módulo nativo local. Si cambias el identificador o los archivos de configuración nativa, vuelve a generar el proyecto con `pnpm exec expo prebuild --platform ios --clean`. Este comando regenera `ios/` y descarta los cambios manuales que hubiera en ese directorio. Después vuelve a seleccionar el equipo de firma en Xcode.
+
+## Prueba con datos simulados
+
+1. Abre RoundX con Metro activo. En Safari del iPhone, abre `mmalive:///live-activity-lab`. La ruta está disponible en Debug. Selecciona **Retratos grandes** o **Retratos compactos**.
+2. Pulsa **Iniciar · Próximo**, bloquea el teléfono y toca la tarjeta para volver. Pulsa **Actualizar · En directo**. El reloj debe disminuir por su cuenta al volver a bloquear. **Resincronizar · 1:54** debe saltar a la nueva muestra. **Actualizar · Descanso** inicia su propia cuenta regresiva. Tras unos 63 segundos en descanso, la tarjeta debe indicar que está sin actualizar y sustituir el reloj por un guion.
+3. Pulsa **Finalizar · Conservar resultado** para ver el resultado en la pantalla de bloqueo. El sistema retira la actividad de Dynamic Island y conserva la tarjeta hasta 15 minutos. **Finalizar · Retirar de inmediato** sirve para una actividad aún activa.
+4. En un iPhone con Dynamic Island, vuelve a Inicio para ver el modo compacto y mantén pulsado para expandirlo. Haz coexistir la actividad de RoundX con otra, como un temporizador de Reloj, para revisar el modo mínimo en los dispositivos que lo muestran. Prueba ambos temas en Ajustes.
+5. Para capturas en un simulador iOS, usa `xcrun simctl ui booted appearance light` o `dark` para cambiar el tema y `xcrun simctl io booted screenshot captura.png` para obtener una **captura nativa**.
 
 ## Límites técnicos
 
-- **Tamaño.** Apple define una altura de 84–160 pt para la tarjeta y la vista expandida en sus especificaciones de iPhone. La tarjeta usa 158 pt. Los retratos se empaquetan con una dimensión lógica de 94×74 pt. La variante mínima cabe en el rango de 36.67–45×36.67 pt y usa texto. Dynamic Island conserva el fondo negro del sistema con acentos según la apariencia. [Guía de diseño de Apple](https://developer.apple.com/design/human-interface-guidelines/live-activities#Specifications)
-- **Fotos.** Los cuatro WebP existentes tienen el 100 % de los píxeles opacos. Los dos retratos de prueba reutilizan los recortes JPEG de los archivos en `assets/fixtures` con máscaras de silueta en SwiftUI. La tarjeta se ve a través de la zona enmascarada. La variante grande solo se activa con dos retratos aptos. Para otro catálogo conviene evaluar segmentación local mediante Vision en un sistema compatible, revisar bordes y conservar la atribución y la autorización para crear derivados.
-- **Reloj y sincronización.** El contrato recibe el instante de medición, segundos restantes, estado del reloj y fecha de caducidad. SwiftUI actualiza el texto dentro del intervalo de la muestra. Al llegar a cero, el cambio de round depende de la siguiente muestra. Pausas y valores desconocidos viajan en el contrato. La fase de descanso también requiere una muestra explícita. El puente rechaza actualizaciones anteriores al último estado aplicado. [Temporizador de SwiftUI](https://developer.apple.com/documentation/swiftui/text/init(timerinterval:pausetime:countsdown:showshours:))
-- **Frecuencia.** Una futura integración puede enviar snapshots con una cadencia objetivo de 10 s, con fecha de caducidad basada en la frescura del proveedor. La extensión carece de acceso a red. Las actualizaciones remotas requieren APNs de ActivityKit, un token o canal y habilitar las actualizaciones frecuentes cuando proceda. iOS puede limitar la frecuencia y la persona puede desactivarla. El laboratorio usa actualizaciones locales. [Actualizaciones de ActivityKit por APNs](https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications)
-- **Payload y duración.** ActivityKit admite hasta 4 KB combinados de atributos y estado. El puente valida hasta 3.5 KiB de JSON para dejar margen a los metadatos. Una actividad está activa un máximo de ocho horas. Apple puede conservar el resultado en la pantalla bloqueada hasta cuatro horas más según la política de retirada. [Restricciones de ActivityKit](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
+- **Tamaño.** La pantalla bloqueada ocupa 160 pt con cartelera y 129 pt si el combate carece de vecinos. La isla expandida de la simulación mide 158 pt de alto. La referencia de 393×852 pt reserva 371 pt de ancho tanto para bloqueo como para la isla expandida, con 160 pt como máximo de altura. La isla compacta usa 52.33×36.67 pt por lado en ese dispositivo y la mínima cabe en 36.67–45×36.67 pt. El fondo de Dynamic Island es negro en los dos temas. [Guía de diseño de Apple](https://developer.apple.com/design/human-interface-guidelines/live-activities#Specifications)
+- **Reloj y sincronización.** El contrato recibe el instante de medición, segundos restantes, estado del reloj y fecha de caducidad. SwiftUI actualiza el texto dentro del intervalo de la muestra. Al llegar a cero, el cambio de round depende de la siguiente muestra. Pausas, descanso y valores desconocidos viajan en el contrato. El puente rechaza actualizaciones anteriores al último estado aplicado. [Temporizador de SwiftUI](https://developer.apple.com/documentation/swiftui/text/init(timerinterval:pausetime:countsdown:showshours:))
+- **Frecuencia.** El laboratorio usa actualizaciones locales. La extensión carece de acceso a red. Una futura integración podría enviar muestras cada 10 s según la frescura del proveedor. Las actualizaciones remotas requieren APNs de ActivityKit y un token o canal. iOS puede limitar la frecuencia y la persona puede desactivar las actualizaciones frecuentes. [Actualizaciones de ActivityKit por APNs](https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications)
+- **Carga y duración.** ActivityKit admite hasta 4 KB combinados de atributos y estado. El puente valida hasta 3.5 KiB de JSON para dejar margen a los metadatos. Una actividad está activa un máximo de ocho horas. Apple puede conservar el resultado en bloqueo hasta cuatro horas más según la política de retirada. [Restricciones de ActivityKit](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
 
-## Créditos de las fotografías
+## Archivo
 
-- **Ilia Topuria.** Foto del U.S. Army por Sgt. 1st Class Brittany Primavera. Dominio público en EE. UU. RoundX recortó, redimensionó y enmascaró la fotografía para esta actividad. [Original](https://commons.wikimedia.org/wiki/File:UFC_Freedom_250_Ceremonial_Weigh_In_(9748627)(cropped).jpg)
-- **Movsar Evloev.** Press Service of the Head and Government of the Republic of Ingushetia. RoundX recortó, redimensionó y enmascaró la fotografía. Los derivados mantienen CC BY 4.0. [Original](https://commons.wikimedia.org/wiki/File:Movsar_Evloev_M-1_Challenge_2018.jpg) · [Licencia](https://creativecommons.org/licenses/by/4.0/)
+Los prototipos [claro](./prototipo-light.png) y [oscuro](./prototipo-dark.png) de la primera versión se conservan como referencia histórica. Aquellas láminas usaron las fotografías de Wikimedia acreditadas en [assets/fixtures](../../assets/fixtures/README.md).

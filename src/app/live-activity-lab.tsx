@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { liveFightActivity } from '@/features/live-activities/activity';
-import { compactDemoEvent, demoEvent, sampleDemo } from '@/features/live-activities/demo';
+import { demoFight, sampleDemo } from '@/features/live-activities/demo';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function LiveActivityLabRoute() {
@@ -34,7 +34,7 @@ function LiveActivityLab() {
     return () => subscription.remove();
   }, []);
 
-  const fixture = compact ? compactDemoEvent : demoEvent;
+  const fixture = demoFight(compact);
   const isRunning = active.includes(fixture.fightId);
 
   async function run(label: string, action: () => Promise<void>) {
@@ -57,34 +57,34 @@ function LiveActivityLab() {
   const actions = activity ? [
     {
       title: 'Iniciar · Próximo', disabled: !enabled || isRunning,
-      action: () => activity.start(fixture, sampleDemo('upcoming')),
+      action: () => activity.start(fixture, sampleDemo('upcoming', fixture)),
     },
     {
       title: 'Actualizar · En directo', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('live')),
+      action: () => activity.update(fixture.fightId, sampleDemo('live', fixture)),
     },
     {
       title: 'Resincronizar · 1:54', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('resync')),
+      action: () => activity.update(fixture.fightId, sampleDemo('resync', fixture)),
     },
     {
       title: 'Actualizar · Descanso', disabled: !isRunning,
-      action: () => activity.update(fixture.fightId, sampleDemo('intermission')),
+      action: () => activity.update(fixture.fightId, sampleDemo('intermission', fixture)),
     },
     {
       title: 'Finalizar · Conservar resultado', disabled: !isRunning,
-      action: () => activity.end(fixture.fightId, sampleDemo('finished')),
+      action: () => activity.end(fixture.fightId, sampleDemo('finished', fixture)),
     },
     {
       title: 'Finalizar · Retirar de inmediato', disabled: !isRunning,
-      action: () => activity.end(fixture.fightId, sampleDemo('finished'), true),
+      action: () => activity.end(fixture.fightId, sampleDemo('finished', fixture), true),
     },
   ] : [];
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ title: 'Live Activity Lab' }} />
-      <Text style={[styles.title, { color: colors.textPrimary }]}>Topuria / Evloev</Text>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{fixture.left.shortName} / {fixture.right.shortName}</Text>
       <Text style={[styles.body, { color: colors.textSecondary }]}>
         {!activity ? 'Abre esta ruta en una compilación nativa de RoundX para iOS.'
           : !enabled ? 'Activa las Live Activities de RoundX en Ajustes de iOS.'

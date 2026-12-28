@@ -3,7 +3,7 @@ const path = require('node:path');
 const { IOSConfig, withInfoPlist, withXcodeProject } = require('expo/config-plugins');
 
 const targetName = 'RoundXLiveActivity';
-const sources = ['FightActivityAttributes.swift', 'FightActivityWidget.swift', 'FightActivityViews.swift', 'PortraitSilhouette.swift', 'FightActivityPreviews.swift'];
+const sources = ['FightActivityAttributes.swift', 'FightActivityWidget.swift', 'FightActivityViews.swift', 'FightActivityPreviews.swift'];
 const resources = ['Assets.xcassets'];
 
 module.exports = function withLiveActivities(config) {
