@@ -1,0 +1,33 @@
+# Live Activities de RoundX para iOS
+
+Esta primera versión usa datos simulados desde una ruta de desarrollo. El módulo local Expo controla ActivityKit y un Widget Extension en SwiftUI presenta la actividad en la pantalla bloqueada y en Dynamic Island. Los retratos, las estadísticas y el reloj funcionan con los recursos y datos de la actividad.
+
+- [Prototipo visual oscuro](./prototipo-dark.png)
+- [Prototipo visual claro](./prototipo-light.png)
+
+Las láminas son prototipos renderizados en Chromium y sirven para revisar la composición, el recorte y los colores. En el entorno de desarrollo Linux se verificaron la generación del proyecto Xcode, el autolinking y el bundle iOS. La compilación del binario y las capturas del sistema requieren macOS con Xcode o un proyecto EAS y un simulador iOS accesible.
+
+## Prueba en un iPhone
+
+1. En un Mac con Xcode compatible con Expo SDK 58, ejecuta `pnpm install` y `pnpm exec expo run:ios --device`. Usa un iPhone con iOS 16.4 o posterior. Selecciona tu equipo de firma de Apple cuando lo pida Xcode. Si el identificador de prueba requiere otro valor, define `ROUNDX_IOS_BUNDLE_IDENTIFIER` antes de generar el proyecto. Si ya existe `ios/`, regénéralo con `pnpm exec expo prebuild --platform ios` tras cambiar la variable. La extensión deriva su identificador agregando `.LiveActivity`.
+2. Abre RoundX con Metro en ejecución. En Safari, abre `mmalive:///live-activity-lab`. La compilación debe ser Debug e incluir el módulo nativo.
+3. Selecciona **Retratos grandes** y pulsa **Iniciar · Próximo**. Comprueba el estado en la pantalla bloqueada. Regresa tocando la tarjeta, pulsa **Actualizar · En directo** y vuelve a bloquear. El reloj debe disminuir por su cuenta.
+4. Pulsa **Resincronizar · 1:54** y verifica que el reloj salta a la nueva muestra. Pulsa **Actualizar · Descanso** para comprobar su cuenta regresiva. Si esperas unos 63 segundos en descanso, la actividad debe indicar que está sin actualizar y sustituir el reloj por un guion.
+5. Pulsa **Finalizar · Conservar resultado** para ver el resultado en la pantalla bloqueada. El sistema retira la actividad de Dynamic Island al finalizar y conserva la tarjeta hasta 15 minutos. **Finalizar · Retirar de inmediato** sirve para una actividad que aún está activa. Repite con **Retratos compactos** para comprobar la regla simétrica.
+6. En un iPhone con Dynamic Island, vuelve a Inicio para ver el modo compacto y mantén pulsado para expandirlo. Para ver el modo mínimo, haz coexistir la actividad de RoundX con otra app, por ejemplo un temporizador de Reloj. iOS elige qué presentación mostrar según el dispositivo y las otras actividades.
+7. Repite en modo claro y oscuro desde Ajustes de iOS. Para capturas en simulador, cambia la apariencia con `xcrun simctl ui booted appearance light` o `dark` y captura con `xcrun simctl io booted screenshot captura.png`. El canvas de Xcode también tiene ocho vistas de WidgetKit en `FightActivityPreviews.swift`, incluidas las variantes mínimas para los modelos donde iOS prioriza el modo compacto.
+
+Para compilar en la nube, vincula el proyecto EAS correspondiente y usa un perfil iOS de distribución interna con configuración Debug. Ejecuta `npx eas-cli@latest build --platform ios --profile <perfil>`. El plugin declara la extensión para la firma de EAS y la genera durante prebuild. [Extensiones de app con Expo Build](https://docs.expo.dev/build-reference/app-extensions/)
+
+## Límites técnicos
+
+- **Tamaño.** Apple define una altura de 84–160 pt para la tarjeta y la vista expandida en sus especificaciones de iPhone. La tarjeta usa 158 pt. Los retratos se empaquetan con una dimensión lógica de 94×74 pt. La variante mínima cabe en el rango de 36.67–45×36.67 pt y usa texto. Dynamic Island conserva el fondo negro del sistema con acentos según la apariencia. [Guía de diseño de Apple](https://developer.apple.com/design/human-interface-guidelines/live-activities#Specifications)
+- **Fotos.** Los cuatro WebP existentes tienen el 100 % de los píxeles opacos. Los dos retratos de prueba reutilizan los recortes JPEG de los archivos en `assets/fixtures` con máscaras de silueta en SwiftUI. La tarjeta se ve a través de la zona enmascarada. La variante grande solo se activa con dos retratos aptos. Para otro catálogo conviene evaluar segmentación local mediante Vision en un sistema compatible, revisar bordes y conservar la atribución y la autorización para crear derivados.
+- **Reloj y sincronización.** El contrato recibe el instante de medición, segundos restantes, estado del reloj y fecha de caducidad. SwiftUI actualiza el texto dentro del intervalo de la muestra. Al llegar a cero, el cambio de round depende de la siguiente muestra. Pausas y valores desconocidos viajan en el contrato. La fase de descanso también requiere una muestra explícita. El puente rechaza actualizaciones anteriores al último estado aplicado. [Temporizador de SwiftUI](https://developer.apple.com/documentation/swiftui/text/init(timerinterval:pausetime:countsdown:showshours:))
+- **Frecuencia.** Una futura integración puede enviar snapshots con una cadencia objetivo de 10 s, con fecha de caducidad basada en la frescura del proveedor. La extensión carece de acceso a red. Las actualizaciones remotas requieren APNs de ActivityKit, un token o canal y habilitar las actualizaciones frecuentes cuando proceda. iOS puede limitar la frecuencia y la persona puede desactivarla. El laboratorio usa actualizaciones locales. [Actualizaciones de ActivityKit por APNs](https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications)
+- **Payload y duración.** ActivityKit admite hasta 4 KB combinados de atributos y estado. El puente valida hasta 3.5 KiB de JSON para dejar margen a los metadatos. Una actividad está activa un máximo de ocho horas. Apple puede conservar el resultado en la pantalla bloqueada hasta cuatro horas más según la política de retirada. [Restricciones de ActivityKit](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
+
+## Créditos de las fotografías
+
+- **Ilia Topuria.** Foto del U.S. Army por Sgt. 1st Class Brittany Primavera. Dominio público en EE. UU. RoundX recortó, redimensionó y enmascaró la fotografía para esta actividad. [Original](https://commons.wikimedia.org/wiki/File:UFC_Freedom_250_Ceremonial_Weigh_In_(9748627)(cropped).jpg)
+- **Movsar Evloev.** Press Service of the Head and Government of the Republic of Ingushetia. RoundX recortó, redimensionó y enmascaró la fotografía. Los derivados mantienen CC BY 4.0. [Original](https://commons.wikimedia.org/wiki/File:Movsar_Evloev_M-1_Challenge_2018.jpg) · [Licencia](https://creativecommons.org/licenses/by/4.0/)

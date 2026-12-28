@@ -167,8 +167,8 @@
     "semantic_hash": "3bf96d0a776bffdf566945059af69ff6"
   },
   "package.json": {
-    "mtime": 1798094112.1805692,
-    "seen": 1798097515.0035062,
+    "mtime": 1798417070.1345148,
+    "seen": 1798417077.0460484,
     "ast_hash": "c6f53d35dc622c03cee05ae49fc49c1b",
     "semantic_hash": "c6f53d35dc622c03cee05ae49fc49c1b"
   },
@@ -1236,9 +1236,9 @@
     "semantic_hash": ""
   },
   "app.config.js": {
-    "mtime": 1798094112.1771796,
-    "seen": 1798097515.0034442,
-    "ast_hash": "ba0abfa473519b7768df8cc14d717ba3",
+    "mtime": 1798416522.671829,
+    "seen": 1798417077.0459738,
+    "ast_hash": "7369bb698f761f1043ef2da181a28615",
     "semantic_hash": ""
   },
   "src/theme/screen-backgrounds.json": {
@@ -1425,6 +1425,144 @@
     "mtime": 1798414783.3291717,
     "seen": 1798415043.3954976,
     "ast_hash": "fb89e30c8ec2d73ac466d7fa2d3a9f87",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/expo-module.config.json": {
+    "mtime": 1798416435.3846354,
+    "seen": 1798417077.046015,
+    "ast_hash": "9c5dae918421382744278f7caefa3491",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/ios/FightActivityAttributes.swift": {
+    "mtime": 1798416435.389638,
+    "seen": 1798417077.0460188,
+    "ast_hash": "d90416b18a18691116e06d6971c6e609",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/ios/RoundXLiveActivitiesModule.swift": {
+    "mtime": 1798416435.3906384,
+    "seen": 1798417077.0460217,
+    "ast_hash": "1cb8c49e3b8849dff137a8a3d2a99cb7",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Contents.json": {
+    "mtime": 1798416669.3560789,
+    "seen": 1798417077.0460238,
+    "ast_hash": "10246bccab88580b30ff5f3498d5061e",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Evloev.imageset/Contents.json": {
+    "mtime": 1798416669.421191,
+    "seen": 1798417077.0460267,
+    "ast_hash": "01fd293ee56c24672339de50012ee175",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Topuria.imageset/Contents.json": {
+    "mtime": 1798416669.4143217,
+    "seen": 1798417077.0460293,
+    "ast_hash": "01fd293ee56c24672339de50012ee175",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/FightActivityPreviews.swift": {
+    "mtime": 1798416843.9330354,
+    "seen": 1798417077.0460322,
+    "ast_hash": "a884ef24e4c77e8deccd24f34ec34514",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/FightActivityViews.swift": {
+    "mtime": 1798416784.9112914,
+    "seen": 1798417077.0460343,
+    "ast_hash": "1f68e8d5b3f1b6355162212e1c68d5d6",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/FightActivityWidget.swift": {
+    "mtime": 1798416784.9054668,
+    "seen": 1798417077.0460372,
+    "ast_hash": "c3cdcb74e57225ee8ef483da6adc0be7",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/PortraitSilhouette.swift": {
+    "mtime": 1798416966.1678772,
+    "seen": 1798417077.0460398,
+    "ast_hash": "63478969a9c12f24bad1b1b03775d8f9",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/withLiveActivities.js": {
+    "mtime": 1798417036.831087,
+    "seen": 1798417077.0460422,
+    "ast_hash": "7cd6f62bf5e04a3f3af28b4d5947c196",
+    "semantic_hash": ""
+  },
+  "src/app/live-activity-lab.tsx": {
+    "mtime": 1798416863.015781,
+    "seen": 1798417077.0460727,
+    "ast_hash": "ec184fc79db4e922e21e336a355a8977",
+    "semantic_hash": ""
+  },
+  "src/features/live-activities/activity.ts": {
+    "mtime": 1798416742.8093336,
+    "seen": 1798417077.0461476,
+    "ast_hash": "f746240434bd274dbfebf45db7d32375",
+    "semantic_hash": ""
+  },
+  "src/features/live-activities/demo.ts": {
+    "mtime": 1798416742.811552,
+    "seen": 1798417077.046151,
+    "ast_hash": "a903b974f5e5265efa30161540663316",
+    "semantic_hash": ""
+  },
+  "docs/live-activities/README.md": {
+    "mtime": 1798417036.8400974,
+    "seen": 1798417077.0462797,
+    "ast_hash": "d9a727f839e352a7b1f8b6534a7c7e8d",
+    "semantic_hash": ""
+  },
+  "docs/live-activities/prototipo-dark.png": {
+    "mtime": 1798416966.55876,
+    "seen": 1798417077.0462973,
+    "ast_hash": "79059d2e6a95b33eea9029dcb7eacbf0",
+    "semantic_hash": ""
+  },
+  "docs/live-activities/prototipo-light.png": {
+    "mtime": 1798416966.9247139,
+    "seen": 1798417077.0463006,
+    "ast_hash": "485722b2e56a1a131a174a1e256a4f46",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Evloev.imageset/portrait@1x.jpg": {
+    "mtime": 1798416669.418176,
+    "seen": 1798417077.0463035,
+    "ast_hash": "23a5b4702d2ac43eff055328b51f87c2",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Evloev.imageset/portrait@2x.jpg": {
+    "mtime": 1798416669.4193623,
+    "seen": 1798417077.046306,
+    "ast_hash": "8295ac1a9d2d2446f23b5328df0a451c",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Evloev.imageset/portrait@3x.jpg": {
+    "mtime": 1798416669.4210136,
+    "seen": 1798417077.0463085,
+    "ast_hash": "643dd8b5c4047d6001112069c4bc4fec",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Topuria.imageset/portrait@1x.jpg": {
+    "mtime": 1798416669.4052951,
+    "seen": 1798417077.0463111,
+    "ast_hash": "79b86a031affe205b91fd603968c4d01",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Topuria.imageset/portrait@2x.jpg": {
+    "mtime": 1798416669.4094207,
+    "seen": 1798417077.046314,
+    "ast_hash": "d04293f939e2be12da8e6caeaa42ffa4",
+    "semantic_hash": ""
+  },
+  "modules/roundx-live-activities/widget/Assets.xcassets/Topuria.imageset/portrait@3x.jpg": {
+    "mtime": 1798416669.414114,
+    "seen": 1798417077.0463166,
+    "ast_hash": "622306f1d1957298b27acdb546f37237",
     "semantic_hash": ""
   },
   "backend/pnpm-lock.yaml": {
