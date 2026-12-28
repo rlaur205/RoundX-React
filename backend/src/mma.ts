@@ -1,3 +1,4 @@
+import type { Stats } from "../../src/features/live-activities/contract";
 import type {
 	CardSegment, DivisionId, FighterCareerStats, FighterRoundStats, FightStatus,
 	GenderCategory, WinMethod,
@@ -123,20 +124,23 @@ export interface RankingBoard {
 	entries: { rank: number; fighter: FighterSummary; delta: number | null }[];
 }
 
+export type LiveFight = {
+	fightId: string;
+	eventId: string | null;
+	status: string;
+	currentRound: number | null;
+	clock: string | null;
+	redName: string | null;
+	blueName: string | null;
+	stats?: { red?: Stats; blue?: Stats };
+};
+
 export interface LiveBoard {
 	state: "outside_event_window" | "tracking" | "idle";
 	providerLagSeconds: number | null;
 	recommendedPollSeconds: number | null;
 	events: { eventId: string }[];
-	liveFights: {
-		fightId: string;
-		eventId: string | null;
-		status: string;
-		currentRound: number | null;
-		clock: string | null;
-		redName: string | null;
-		blueName: string | null;
-	}[];
+	liveFights: LiveFight[];
 }
 
 export interface Resources {

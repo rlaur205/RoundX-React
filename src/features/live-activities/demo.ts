@@ -1,6 +1,6 @@
 import fixtures from '../../../modules/roundx-live-activities/widget/Assets.xcassets/Demo.dataset/demo.json';
 
-import type { EventBout, FightSnapshot, LiveFightAttributes } from './activity';
+import type { EventBout, FightSnapshot, LiveFightAttributes } from './contract';
 
 const demo = fixtures as { full: LiveFightAttributes; compact: LiveFightAttributes; snapshot: FightSnapshot };
 

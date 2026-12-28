@@ -117,6 +117,11 @@ export function createCitoClient(
 
 export type CitoClient = ReturnType<typeof createCitoClient>;
 
+export async function readCitoLiveBout(get: CitoClient, id: string) {
+	const { data, meta } = await get(`/live/${encodeURIComponent(id)}`);
+	return decode.live({ liveBouts: [data] }, meta);
+}
+
 export function createCitoProvider(get: CitoClient): MmaProvider {
 	return {
 		upcoming: async () => decode.list((await get("/events/upcoming", { includeBouts: "true", limit: "12" })).data).map(decode.event),

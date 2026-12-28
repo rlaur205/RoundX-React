@@ -21,6 +21,14 @@ public final class RoundXLiveActivitiesModule: Module {
             try await FightActivities.shared.start(attributes, state)
         }
 
+        AsyncFunction("startRemote") { (attributes: String, state: String, endpoint: String) in
+            try await FightActivities.shared.start(attributes, state, remoteEndpoint: endpoint)
+        }
+
+        AsyncFunction("remoteStatus") { (eventId: String) in
+            await FightActivities.shared.remoteStatus(eventId)
+        }
+
         AsyncFunction("update") { (fightId: String, state: String) in
             try await FightActivities.shared.update(fightId, state)
         }
@@ -70,6 +78,7 @@ private final class LiveActivityAppearanceObserver: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         publishAppearance()
+        if window != nil { LiveActivitySubscriptions.shared.resume() }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -82,6 +91,7 @@ private final class LiveActivityAppearanceObserver: UIView {
     @objc private func sceneDidActivate(_ notification: Notification) {
         if let scene = window?.windowScene, notification.object as? UIScene === scene {
             publishAppearance()
+            LiveActivitySubscriptions.shared.resume()
         }
     }
 
@@ -142,7 +152,7 @@ private final class FightActivities {
             while needsAppearanceRefresh {
                 needsAppearanceRefresh = false
                 for activity in ongoingActivities {
-                    guard !editing.contains(activity.id) else { continue }
+                    guard !editing.contains(activity.id), !LiveActivitySubscriptions.shared.isRemote(activity) else { continue }
                     var state = currentState(of: activity)
                     guard state.appearance != appearance else { continue }
                     state.appearance = appearance
@@ -153,9 +163,20 @@ private final class FightActivities {
         }
     }
 
-    func start(_ rawAttributes: String, _ rawState: String) throws {
+    func remoteStatus(_ key: String) -> String? {
+        guard let activity = activity(for: key), LiveActivitySubscriptions.shared.isRemote(activity) else { return nil }
+        return LiveActivitySubscriptions.shared.status(activity)
+    }
+
+    func start(_ rawAttributes: String, _ rawState: String, remoteEndpoint: String? = nil) throws {
         let attributes = try JSONDecoder().decode(FightActivityAttributes.self, from: Data(rawAttributes.utf8))
-        let state = try decodeState(rawState, for: attributes)
+        var endpoint: URL?
+        if let remoteEndpoint {
+            endpoint = LiveActivitySubscriptions.endpoint(remoteEndpoint, eventID: attributes.activityKey)
+            guard endpoint != nil else { throw ActivityError.invalidSnapshot }
+        }
+        var state = try decodeState(rawState, for: attributes, remote: endpoint != nil)
+        if endpoint != nil { state.appearance = nil }
         if state.bout != nil, !attributes.allowsParallelLabActivity,
            UserDefaults.standard.stringArray(forKey: Self.completedEventsKey)?.contains(attributes.activityKey) == true {
             throw ActivityError.eventFinished
@@ -175,11 +196,13 @@ private final class FightActivities {
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw ActivityError.disabled }
         guard state.bout != nil || state.phase != .finished else { throw ActivityError.invalidSnapshot }
-        _ = try Bout.request(attributes: attributes, content: state.content, pushType: nil)
+        let activity = try Bout.request(attributes: attributes, content: state.content, pushType: endpoint == nil ? nil : .token)
+        if let endpoint { LiveActivitySubscriptions.shared.observe(activity, endpoint: endpoint) }
     }
 
     func update(_ key: String, _ rawState: String) async throws {
         try await edit(key) { activity in
+            guard !LiveActivitySubscriptions.shared.isRemote(activity) else { throw ActivityError.invalidTransition }
             let previous = currentState(of: activity)
             var state = try decodeState(rawState, for: activity.attributes)
             guard state.sampledAtMs > previous.sampledAtMs else { throw ActivityError.oldSnapshot }
@@ -251,6 +274,7 @@ private final class FightActivities {
 
     func end(_ key: String, _ rawState: String, _ removeNow: Bool) async throws {
         try await edit(key) { activity in
+            guard !LiveActivitySubscriptions.shared.isRemote(activity) else { throw ActivityError.invalidTransition }
             let state = try decodeState(rawState, for: activity.attributes)
             let previous = currentState(of: activity)
             guard previous.bout == nil, state.bout == nil, state.phase == .finished else {
@@ -263,6 +287,7 @@ private final class FightActivities {
 
     func finishEvent(_ key: String, confirmedAtMs: Int64) async throws {
         try await edit(key) { activity in
+            guard !LiveActivitySubscriptions.shared.isRemote(activity) else { throw ActivityError.invalidTransition }
             var state = currentState(of: activity)
             guard state.bout != nil, state.phase == .finished else { throw ActivityError.invalidTransition }
             guard confirmedAtMs >= state.sampledAtMs else { throw ActivityError.oldSnapshot }
@@ -278,6 +303,7 @@ private final class FightActivities {
 
     func dismiss(_ key: String) async throws {
         try await edit(key) { activity in
+            LiveActivitySubscriptions.shared.stop(activity.id)
             await activity.end(nil, dismissalPolicy: .immediate)
             submittedStates.removeValue(forKey: activity.id)
         }
@@ -289,14 +315,14 @@ private final class FightActivities {
         submittedStates.removeValue(forKey: activity.id)
     }
 
-    private func decodeState(_ rawState: String, for attributes: FightActivityAttributes) throws -> State {
+    private func decodeState(_ rawState: String, for attributes: FightActivityAttributes, remote: Bool = false) throws -> State {
         var state = try JSONDecoder().decode(State.self, from: Data(rawState.utf8))
         state.appearance = appearance
         let totalRounds = state.bout?.totalRounds ?? attributes.totalRounds
         if let totalRounds, !(1...5).contains(totalRounds) { throw ActivityError.invalidSnapshot }
         let duration = state.bout?.roundDurationSeconds ?? 300
         guard (1...600).contains(duration), state.sampledAtMs > 0,
-              state.staleAtMs.map({ $0 > state.sampledAtMs }) ?? true,
+              state.staleAtMs.map({ $0 > (state.clock?.sampledAtMs ?? state.sampledAtMs) }) ?? true,
               state.round.map({ (1...(totalRounds ?? 5)).contains($0) }) ?? true,
               state.clock.map({ (0...duration).contains($0.remainingSeconds) }) ?? true,
               state.phase.hasClock || state.clock == nil
@@ -305,9 +331,11 @@ private final class FightActivities {
         if let bout = state.bout {
             guard let eventId = attributes.eventId, !eventId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   !bout.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, bout.order > 0,
-                  (state.phase == .upcoming) == (state.round == nil),
+                  (remote ? (state.phase != .upcoming || state.round == nil) : (state.phase == .upcoming) == (state.round == nil)),
                   (state.phase == .finished) == (state.result != nil)
             else { throw ActivityError.invalidSnapshot }
+
+            if remote { try checkBudget(state, for: attributes); return state }
 
             switch state.phase {
             case .intermission:

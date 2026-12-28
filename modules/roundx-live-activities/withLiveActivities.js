@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { IOSConfig, withInfoPlist, withXcodeProject } = require('expo/config-plugins');
+const { IOSConfig, withEntitlementsPlist, withInfoPlist, withXcodeProject } = require('expo/config-plugins');
 
 const targetName = 'RoundXLiveActivity';
 const sources = ['FightActivityAttributes.swift', 'FightActivityWidget.swift', 'FightActivityViews.swift', 'FightActivityPreviews.swift'];
@@ -31,6 +31,11 @@ module.exports = function withLiveActivities(config) {
       },
     },
   };
+
+  config = withEntitlementsPlist(config, (mod) => {
+    mod.modResults['aps-environment'] ??= 'development';
+    return mod;
+  });
 
   config = withInfoPlist(config, (mod) => {
     mod.modResults.NSSupportsLiveActivities = true;

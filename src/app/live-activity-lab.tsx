@@ -4,6 +4,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 
 import { liveFightActivity, type FightSnapshot } from '@/features/live-activities/activity';
 import { canFinishDemoEvent, demoEvent, demoEventEndTime, demoUpcoming, demoUpdate, type DemoAction } from '@/features/live-activities/demo';
+import { startRemoteActivity } from '@/features/live-activities/remote';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function LiveActivityLabRoute() {
@@ -16,6 +17,8 @@ function LiveActivityLab() {
   const activity = liveFightActivity;
   const eventId = demoEvent.eventId!;
   const [snapshot, setSnapshot] = useState<FightSnapshot | null>(null);
+  const [remote, setRemote] = useState<'pending' | 'registered' | 'unavailable' | null>(null);
+  const labUrl = process.env.EXPO_PUBLIC_ROUNDX_ACTIVITY_LAB_URL?.trim();
   const [enabled, setEnabled] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -28,21 +31,28 @@ function LiveActivityLab() {
       if (inFlight.current) return;
       setEnabled(activity.isEnabled());
       try {
-        const current = await activity.snapshot(eventId);
-        if (mounted && !inFlight.current) setSnapshot(current);
+        const [current, registration] = await Promise.all([activity.snapshot(eventId), activity.remoteStatus?.(eventId)]);
+        if (mounted && !inFlight.current) {
+          setSnapshot(current);
+          setRemote(registration ?? null);
+        }
       } catch (error) {
         if (mounted) setMessage(error instanceof Error ? error.message : String(error));
       }
     };
     void refresh();
+    const timer = labUrl ? setInterval(() => {
+      if (AppState.currentState === 'active') void refresh();
+    }, 2_000) : undefined;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refresh();
     });
     return () => {
       mounted = false;
+      clearInterval(timer);
       subscription.remove();
     };
-  }, [activity, eventId]);
+  }, [activity, eventId, labUrl]);
 
   async function run(label: string, action: () => Promise<void>) {
     if (inFlight.current || !activity) return;
@@ -56,6 +66,7 @@ function LiveActivityLab() {
     } finally {
       try {
         setSnapshot(await activity.snapshot(eventId));
+        setRemote(await activity.remoteStatus?.(eventId) ?? null);
       } catch (error) {
         setMessage(error instanceof Error ? error.message : String(error));
       } finally {
@@ -73,7 +84,16 @@ function LiveActivityLab() {
       action: () => activity.start(demoEvent, demoUpcoming()),
     });
   }
-  if (activity && snapshot && bout) {
+  if (activity?.startRemote && !snapshot && labUrl) {
+    actions.push({
+      title: 'Iniciar prueba remota APNs', disabled: !enabled,
+      action: () => startRemoteActivity(labUrl, eventId),
+    });
+  }
+  if (activity && remote) {
+    actions.push({ title: 'Retirar actividad', action: () => activity.dismiss(eventId) });
+  }
+  if (activity && snapshot && bout && !remote) {
     const add = (title: string, step: DemoAction) => {
       actions.push({ title, action: () => activity.update(eventId, demoUpdate(snapshot, step)) });
     };
@@ -130,6 +150,10 @@ function LiveActivityLab() {
           : !enabled ? 'Activa las Live Activities de RoundX en Ajustes de iOS.'
           : 'Datos simulados. La misma actividad pasa del primer combate, con retratos grandes, al segundo, con retratos compactos.'}
       </Text>
+      {remote && <Text accessibilityLiveRegion="polite" style={[styles.body, { color: colors.textSecondary }]}>
+        {remote === 'registered' ? 'Token registrado. Ya puedes enviar el primer paso desde el Mac.'
+          : remote === 'pending' ? 'Registrando actividad con el Worker…' : 'El Worker no aceptó el registro.'}
+      </Text>}
       {actions.map(({ title, disabled, action }) => (
         <Pressable
           key={title} accessibilityRole="button" disabled={pending || disabled}

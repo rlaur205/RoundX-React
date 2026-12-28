@@ -1,6 +1,6 @@
 # RoundX API
 
-Worker de solo lectura para UFC y Real American Freestyle (RAF). `src/mma.ts` define el contrato UFC y comparte sus tipos de división, cartelera y estadísticas con la app. El adaptador Cito valida los datos de cada organización antes de guardarlos.
+Worker de consulta para UFC y Real American Freestyle (RAF), con rutas opcionales de suscripción para Live Activities de iOS. `src/mma.ts` define el contrato UFC y comparte sus tipos de división, cartelera y estadísticas con la app. El adaptador Cito valida los datos de cada organización antes de guardarlos.
 
 ## Rutas
 
@@ -100,3 +100,7 @@ pnpm --dir backend exec wrangler dev --local --var RAF_RANKINGS_PRIVATE:1
 ```
 
 Consulta `/v1/raf/rankings`. El Worker lee la página pública de RAF sin descargar retratos y guarda una sola publicación validada en el Durable Object. Programa la próxima lectura a las doce horas y conserva la publicación anterior, marcada como desactualizada, si la fuente falla. Activa esta opción únicamente en un entorno privado. El cliente usa el directorio de Cito para asociar perfiles y sus fotografías cuando coinciden el identificador y el nombre. La interfaz conserva el crédito de las fotografías disponibles.
+
+## Live Activities de iOS
+
+El Worker usa la caché y el presupuesto compartidos de Cito y mantiene un estado por evento para enviarlo por APNs. El entorno `activity-lab` sirve muestras simuladas y aísla las rutas de Cito. Consulta la [configuración y prueba en iPhone](../docs/live-activities/README.md#prueba-remota-en-el-iphone-16). `pnpm --dir backend test run` ejecuta los proyectos de Vitest `api` y `activity-lab` en workerd con respuestas simuladas y las salidas externas bloqueadas. Desde la raíz, `node --experimental-transform-types --test backend/test/live-activities.node.mjs` prueba el contrato y la firma ES256 con una clave de prueba.

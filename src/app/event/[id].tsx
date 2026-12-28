@@ -15,6 +15,7 @@ import {
   LoadingSkeletonList,
   StateNotice,
 } from '@/components/ui/StateView';
+import { FollowEvent } from '@/features/live-activities/FollowEvent';
 import { useEventDetail } from '@/hooks/useMmaData';
 import { formatCount } from '@/i18n/counts';
 import { localizeRegion } from '@/i18n/regions';
@@ -109,6 +110,7 @@ export default function EventDetailScreen() {
                   </Text>
                 </View>
               </View>
+              <FollowEvent key={event.id} event={event} />
             </View>
 
             {mainFight && mainRed && mainBlue ? (

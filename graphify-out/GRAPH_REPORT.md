@@ -1,24 +1,24 @@
 # Graph Report - RoundX-React  (2026-12-28)
 
 ## Corpus Check
-- 184 files · ~215,398 words
+- 195 files · ~224,174 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 6, .jsonc 1, .podspec 1)
 
 ## Summary
-- 3480 nodes · 7097 edges · 241 communities (65 shown, 176 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 84 edges (avg confidence: 0.85)
+- 3642 nodes · 7500 edges · 252 communities (74 shown, 178 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 87 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4db7dac0`
+- Built from commit: `5985c6f9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - worker-configuration.d.ts
-- Text
-- useSettings.tsx
+- EventCard.tsx
+- types/mma.ts
 - View
 - dependencies
 - ServiceWorkerGlobalScope
@@ -31,7 +31,7 @@
 - events.tsx
 - data-store.ts
 - ArtifactsRepo
-- httpMmaProvider.ts
+- cito-source.ts
 - httpCache.ts
 - expo
 - index.spec.ts
@@ -41,8 +41,8 @@
 - src/mma.ts
 - TransformStream
 - URL
-- RafTabs.tsx
-- regions.ts
+- httpRafProvider.ts
+- LiveActivityEvent
 - invalidData
 - URLSearchParams
 - index.ts
@@ -54,7 +54,7 @@
 - Headers
 - SubtleCrypto
 - translations.ts
-- RafRankingsScreen.tsx
+- raf-ranking-profiles.ts
 - StreamError
 - Blob
 - Body
@@ -66,7 +66,7 @@
 - WorkerEntrypoint
 - Span
 - devDependencies
-- FightCardRow.tsx
+- RafRankingsScreen.tsx
 - frontend.test.mjs
 - R2ObjectBody
 - Socket
@@ -130,7 +130,7 @@
 - Table
 - Workflow
 - ActivityError
-- createCitoProvider
+- LiveActivitySubscriptions
 - allowBuilds
 - AbortController
 - AiSearchJob
@@ -154,7 +154,7 @@
 - StreamScopedDownloads
 - Module
 - WebSocketRequestResponsePair
-- favorites.tsx
+- FightPresentation
 - Message
 - AgentMemoryNamespace
 - BasicImageTransformations
@@ -223,7 +223,7 @@
 - __RPC_TARGET_BRAND
 - __WORKER_ENTRYPOINT_BRAND
 - __WORKFLOW_ENTRYPOINT_BRAND
-- expo-device@~58.0.5
+- HomeFeature.tsx
 - LiveActivityAppearanceObserver
 - expo-glass-effect@~58.0.6
 - rafFixtures.ts
@@ -232,175 +232,186 @@
 - FightActivityPreviews
 - I18nContext.tsx
 - @expo-google-fonts/barlow-condensed
-- expo
+- httpMmaProvider.ts
 - tab-content.android.ts
 - package.json
 - react-dom@19.3.0
 - @expo-google-fonts/plus-jakarta-sans
-- Fighter
+- mmaProvider.ts
 - expo-haptics
-- expo-image
+- live-activities-cito.spec.ts
 - expo-linking@~58.0.17
 - expo-splash-screen
-- expo-status-bar
-- @expo/ui
+- activity-lab.spec.ts
+- createCitoProvider
 - favoritesStore.ts
-- @react-native-async-storage/async-storage
+- createFavoritesStore
 - react-native-gesture-handler
 - react-native-svg
 - react-native-worklets
-- .content
+- FightActivityViews.swift
+- event.ts
+- apns.ts
+- ExtendableEvent
 - mmaData.ts
-- frontend.test.mjs
-- languages.ts
-- MmaDataProvider
-- formatHistoryDate
-- HomeSnapshot
+- NativeActivityModule
+- vitest
+- Registration
+- .urlSession
+- Phase
+- scripts
+- card-fixtures.ts
+- FavoritesStorage
+- expo-blur@~58.0.7
+- expo-constants
+- expo-font
+- expo-symbols
+- react-native-web@~0.21.4
 
 ## God Nodes (most connected - your core abstractions)
-1. `useTheme()` - 112 edges
-2. `useI18n()` - 97 edges
-3. `Text()` - 90 edges
-4. `react-native` - 61 edges
-5. `react` - 52 edges
-6. `MmaDataStore` - 48 edges
+1. `useTheme()` - 114 edges
+2. `useI18n()` - 99 edges
+3. `Text()` - 92 edges
+4. `react-native` - 62 edges
+5. `react` - 53 edges
+6. `MmaDataStore` - 51 edges
 7. `AppIcon()` - 47 edges
 8. `FightActivityAttributes` - 35 edges
-9. `QueryOptions` - 34 edges
-10. `typography` - 34 edges
+9. `typography` - 35 edges
+10. `QueryOptions` - 34 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `harness()` --calls--> `HttpMmaProvider`  [EXTRACTED]
-  tests/frontend.test.mjs → src/services/httpMmaProvider.ts
+- `PushUpdate` --references--> `FightSnapshot`  [EXTRACTED]
+  backend/src/live-activities/apns.ts → src/features/live-activities/contract.ts
+- `EventSummary` --references--> `FightStatus`  [EXTRACTED]
+  backend/src/mma.ts → src/types/mma.ts
 - `RankingBoard` --references--> `DivisionId`  [EXTRACTED]
   backend/src/mma.ts → src/types/mma.ts
 - `OfficialBout` --references--> `CardSegment`  [EXTRACTED]
   backend/src/providers/ufc-card.ts → src/types/mma.ts
-- `harness()` --calls--> `HttpCache`  [EXTRACTED]
-  tests/frontend.test.mjs → src/services/httpCache.ts
-- `RankingBoard` --references--> `GenderCategory`  [EXTRACTED]
-  backend/src/mma.ts → src/types/mma.ts
+- `harness()` --calls--> `HttpMmaProvider`  [EXTRACTED]
+  tests/frontend.test.mjs → src/services/httpMmaProvider.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (241 total, 176 thin omitted)
+## Communities (252 total, 178 thin omitted)
 
 ### Community 0 - "worker-configuration.d.ts"
 Cohesion: 0.00
-Nodes (1014): AgentMemoryGetSummaryOptions, AgentMemoryGetSummaryResponse, AgentMemoryIncomingMemory, AgentMemoryIngestOptions, AgentMemoryListMemoriesOptions, AgentMemoryListMemoriesResult, AgentMemoryMemory, AgentMemoryMemoryListEntry (+1006 more)
+Nodes (1015): AgentMemoryGetSummaryOptions, AgentMemoryGetSummaryResponse, AgentMemoryIncomingMemory, AgentMemoryIngestOptions, AgentMemoryListMemoriesOptions, AgentMemoryListMemoriesResult, AgentMemoryMemory, AgentMemoryMemoryListEntry (+1007 more)
 
-### Community 1 - "Text"
-Cohesion: 0.16
-Nodes (34): HomeScreen(), noFights, styles, UfcHomeScreen(), EventCardData, eventHeadline(), eventSeriesTitle(), EventTitle (+26 more)
+### Community 1 - "EventCard.tsx"
+Cohesion: 0.33
+Nodes (9): EventCardData, eventHeadline(), eventSeriesTitle(), EventTitle, EventCard, styles, styles, eventDateParts() (+1 more)
 
-### Community 2 - "useSettings.tsx"
-Cohesion: 0.17
-Nodes (20): Props, SettingsContext, SettingsContextValue, SettingsProvider(), LanguagePreference, DEFAULT_SETTINGS, loadSettings(), pendingWrite (+12 more)
+### Community 2 - "types/mma.ts"
+Cohesion: 0.14
+Nodes (25): Props, SettingsContext, SettingsContextValue, SettingsProvider(), DeviceLocale, identifyLocale(), LanguagePreference, readLanguagePreference() (+17 more)
 
 ### Community 3 - "View"
-Cohesion: 0.08
-Nodes (37): ClockDisplay, .body, CornerMatchup, .body, .resultAccessibilityLabel, .resultIndicator, EventName, .body (+29 more)
+Cohesion: 0.11
+Nodes (23): ClockDisplay, .body, CornerMatchup, .body, .resultAccessibilityLabel, .resultIndicator, EventName, .body (+15 more)
 
 ### Community 4 - "dependencies"
 Cohesion: 0.12
-Nodes (16): dependencies, expo-font@~58.0.12, expo-localization@~58.0.5, expo-router@~58.0.35, expo-symbols@~58.0.5, react@19.3.0, react-native@0.88.2, react-native-reanimated@4.7.1 (+8 more)
+Nodes (16): dependencies, expo@~58.1.2, expo-image@~58.0.19, expo-localization@~58.0.5, expo-router@~58.0.35, expo-status-bar@~58.0.6, @expo/ui@~58.1.1, expo-web-browser@~58.1.0 (+8 more)
 
 ### Community 5 - "ServiceWorkerGlobalScope"
 Cohesion: 0.04
 Nodes (7): AbortSignal, EventSource, EventTarget, MessagePort, ServiceWorkerGlobalScope, WebSocket, WorkerGlobalScope
 
 ### Community 6 - "Event"
-Cohesion: 0.04
-Nodes (12): CloseEvent, CustomEvent, EmailEvent, ErrorEvent, Event, ExtendableEvent, FetchEvent, MessageEvent (+4 more)
+Cohesion: 0.06
+Nodes (6): CloseEvent, CustomEvent, ErrorEvent, Event, MessageEvent, PromiseRejectionEvent
 
 ### Community 7 - "FightActivityAttributes"
-Cohesion: 0.08
-Nodes (39): FightActivityAttributes, .activityKey, .allowsParallelLabActivity, Appearance, dark, light, Clock, CompletedBout (+31 more)
+Cohesion: 0.10
+Nodes (32): FightActivityAttributes, .activityKey, .allowsParallelLabActivity, Appearance, dark, light, Clock, CompletedBout (+24 more)
 
 ### Community 8 - "RafDetails.tsx"
-Cohesion: 0.16
-Nodes (20): ComparisonRow(), detail, loadRafRankings(), RafAthleteContent(), RafAthleteScreen(), RafBasicAthlete(), RafBoutContent(), chart() (+12 more)
+Cohesion: 0.11
+Nodes (50): expo-router, ToggleFavoriteButton(), FighterProfileHero, OrganizationSelector(), tabContentInsetAdjustment, tabContentTopSpacing, athletePortrait(), boutPresentation() (+42 more)
 
 ### Community 9 - "cito-decode.ts"
-Cohesion: 0.14
-Nodes (38): load(), bool(), centimeters(), cornerSummary(), date(), division(), eventSummary(), fight() (+30 more)
+Cohesion: 0.13
+Nodes (45): bool(), centimeters(), cornerSummary(), date(), division(), eventSummary(), fight(), fighter() (+37 more)
 
 ### Community 10 - "useMmaData.ts"
-Cohesion: 0.15
-Nodes (26): foregroundSnapshot(), initial(), Loader, loadLive(), noLiveSnapshot(), pollingDates(), serverForeground(), subscribeForeground() (+18 more)
+Cohesion: 0.10
+Nodes (32): foregroundSnapshot(), initial(), Loader, loadFightersMap(), loadHome(), loadLive(), noLiveSnapshot(), pollingDates() (+24 more)
 
 ### Community 11 - "react-native"
-Cohesion: 0.08
-Nodes (42): react-native, styles, PortraitFighter, Props, styles, styles, CornerComparison, Props (+34 more)
+Cohesion: 0.09
+Nodes (32): @expo/ui, react, react-native, styles, styles, themes, SettingsSwitch(), SettingToggleRow (+24 more)
 
 ### Community 12 - "events.tsx"
 Cohesion: 0.12
-Nodes (43): expo-router, EventDetailScreen(), SEGMENTS, styles, FighterProfileScreen(), styles, EventsScreen(), styles (+35 more)
+Nodes (55): EventDetailScreen(), SEGMENTS, styles, FighterProfileScreen(), LanguageScreen(), normalize(), EventsScreen(), styles (+47 more)
 
 ### Community 13 - "data-store.ts"
-Cohesion: 0.12
-Nodes (25): CachedData, CacheEntry, RankingsCache, RankingsEnv, ApiError, Failure, Organization, RAF (+17 more)
+Cohesion: 0.10
+Nodes (27): CachedData, CacheEntry, inRafWindow(), rafWindowStart(), RankingsCache, RankingsEnv, ApiError, Failure (+19 more)
 
 ### Community 14 - "ArtifactsRepo"
 Cohesion: 0.07
 Nodes (6): ArtifactsRepo, Disposable, HyperdriveDynamic, RealtimeKitMeeting, SqlStorageCursor, WorkflowInstanceSubscription
 
-### Community 15 - "httpMmaProvider.ts"
+### Community 15 - "cito-source.ts"
 Cohesion: 0.17
-Nodes (9): FighterComparisonProfile, FightHistory, ResponseMeta, ComparisonSource, emptyRecord, HomeDto, unknownFighter, FightDetail (+1 more)
+Nodes (17): ActivityCard, ReadResult, activityStart(), boutFor(), bouts(), citoSnapshot(), explicitActive(), fighter() (+9 more)
 
 ### Community 16 - "httpCache.ts"
 Cohesion: 0.11
-Nodes (12): QueryState, ApiResponse, CachedResponse, CacheStorage, checkCancelled(), Flight, HttpCache, isLocalHttpUrl() (+4 more)
+Nodes (13): QueryState, ApiResponse, CachedResponse, CacheStorage, checkCancelled(), Flight, HttpCache, isLocalHttpUrl() (+5 more)
 
 ### Community 17 - "expo"
 Cohesion: 0.08
 Nodes (24): backgroundColor, backgroundImage, foregroundImage, monochromeImage, adaptiveIcon, predictiveBackGestureEnabled, reactCompiler, typedRoutes (+16 more)
 
 ### Community 18 - "index.spec.ts"
-Cohesion: 0.09
-Nodes (23): BoutRow, CardFixture, cards, citoCard(), officialPages(), completedFight, corners, fighter (+15 more)
+Cohesion: 0.18
+Nodes (11): calls, cloudflare:workers, ProvidedEnv, official, officialCalls, outbound, rafAthlete, rafBout (+3 more)
 
 ### Community 19 - "compilerOptions"
 Cohesion: 0.08
 Nodes (23): compilerOptions, types, exclude, extends, include, compilerOptions, allowJs, allowSyntheticDefaultImports (+15 more)
 
 ### Community 20 - "backend/package.json"
-Cohesion: 0.12
-Nodes (20): devDependencies, @cloudflare/vitest-plugin@^1.4.3, @types/node@^26.6.12, typescript@^5.5.2, vitest@~5.0.3, wrangler@^4.176.1, typescript, name (+12 more)
+Cohesion: 0.21
+Nodes (12): devDependencies, @cloudflare/vitest-plugin@^1.4.3, @types/node@^26.6.12, typescript@^5.5.2, wrangler@^4.176.1, typescript, name, private (+4 more)
 
 ### Community 22 - "src/mma.ts"
-Cohesion: 0.08
-Nodes (34): divisions, EventSummary, Fight, FighterProfile, FighterSummary, FightResult, MmaProvider, NullableFields (+26 more)
+Cohesion: 0.16
+Nodes (16): EventSummary, applyBout(), applyCard(), applyFight(), applySchedule(), collect(), getPage(), loadOfficialCard() (+8 more)
 
 ### Community 23 - "TransformStream"
 Cohesion: 0.10
 Nodes (7): CompressionStream, DecompressionStream, FixedLengthStream, IdentityTransformStream, TextDecoderStream, TextEncoderStream, TransformStream
 
-### Community 25 - "RafTabs.tsx"
-Cohesion: 0.25
-Nodes (22): athletePortrait(), boutPresentation(), eventPresentation(), featuredBout(), openRafAthlete(), openRafBout(), openRafEvent(), status() (+14 more)
+### Community 25 - "httpRafProvider.ts"
+Cohesion: 0.29
+Nodes (10): RafDirectory, RafBout, RafCard, RafDivision, RafDivisionDetail, RafEvent, RafLive, RafLiveEvent (+2 more)
 
-### Community 26 - "regions.ts"
-Cohesion: 0.38
-Nodes (5): regionLocales, regionRows, codesByName, namesByCode, normalize()
+### Community 26 - "LiveActivityEvent"
+Cohesion: 0.20
+Nodes (3): json(), LiveActivityEvent, rejected()
 
 ### Community 27 - "invalidData"
 Cohesion: 0.18
-Nodes (14): invalidData(), athlete(), decodeRafRankings(), loadRafRankings(), nonnegativeInteger(), athlete(), AthleteText, BoardText (+6 more)
+Nodes (9): athlete(), AthleteText, BoardText, htmlText(), loadRafRankingsPage(), parseRafRankingsPage(), rankingBoard(), RowText (+1 more)
 
 ### Community 29 - "index.ts"
-Cohesion: 0.29
-Nodes (18): ReadResult, failures, badRequest(), division(), events(), fail(), fetch(), home() (+10 more)
+Cohesion: 0.32
+Nodes (17): failures, badRequest(), division(), events(), fail(), fetch(), home(), id() (+9 more)
 
 ### Community 32 - "MmaDataStore"
 Cohesion: 0.08
-Nodes (14): cacheKey(), display(), eventWindowStart(), inEventWindow(), inRafWindow(), MmaDataStore, cached(), rafWindowStart() (+6 more)
+Nodes (13): cacheKey(), display(), eventWindowStart(), inEventWindow(), MmaDataStore, load(), cached(), LiveBoard (+5 more)
 
-### Community 38 - "RafRankingsScreen.tsx"
-Cohesion: 0.17
-Nodes (17): useOrganizationReady(), groups, RafRankingsScreen(), presentation(), rankings(), RafEventList(), RafEventsScreen(), RafHeading() (+9 more)
+### Community 38 - "raf-ranking-profiles.ts"
+Cohesion: 0.53
+Nodes (4): RafRankedAthlete, RafRankingBoard, matchRafProfile(), normalizeRafAthleteName()
 
 ### Community 39 - "StreamError"
 Cohesion: 0.15
@@ -411,20 +422,20 @@ Cohesion: 0.15
 Nodes (3): Body, Request, Response
 
 ### Community 46 - "live-activity-lab.tsx"
-Cohesion: 0.08
-Nodes (23): LiveActivityLab(), LiveActivityLabRoute(), styles, EventBout, Fighter, FightSnapshot, liveFightActivity, LiveFightAttributes (+15 more)
+Cohesion: 0.12
+Nodes (24): LiveActivityLab(), LiveActivityLabRoute(), styles, liveFightActivity, EventBout, Fighter, FightSnapshot, LiveFightAttributes (+16 more)
 
 ### Community 49 - "devDependencies"
 Cohesion: 0.18
 Nodes (11): { defineConfig }, expoConfig, devDependencies, eslint@^9.39.5, eslint-config-expo@~58.0.4, @types/react@~19.3.0, typescript@~6.0.3, typescript (+3 more)
 
-### Community 50 - "FightCardRow.tsx"
-Cohesion: 0.12
-Nodes (33): EventMainBoutCard(), styles, FighterAvatar(), FighterPhoto, FighterProfileHero, FighterRow, styles, FightCardRow (+25 more)
+### Community 50 - "RafRankingsScreen.tsx"
+Cohesion: 0.08
+Nodes (32): MEN_WEIGHT_DIVISIONS, RankingsScreen(), styles, WOMEN_WEIGHT_DIVISIONS, FighterPhoto, PortraitFighter, Props, styles (+24 more)
 
 ### Community 51 - "frontend.test.mjs"
-Cohesion: 0.15
-Nodes (12): blue, event, fight, fixtures, live, meta, past, profile (+4 more)
+Cohesion: 0.09
+Nodes (27): bustAspectRatio(), isHeadshotPortrait(), pairedPortraitHeight(), portraitInsets, preferredStandingPortrait(), standingPortraitUrl(), currentBustRatio(), fightComparisonRows() (+19 more)
 
 ### Community 55 - "ByteLengthQueuingStrategy"
 Cohesion: 0.22
@@ -458,17 +469,13 @@ Nodes (4): interface, default_prompt, display_name, short_description
 Cohesion: 0.15
 Nodes (12): ActivityError, alreadyStarted, busy, disabled, .errorDescription, eventAlreadyStarted, eventFinished, invalidSnapshot (+4 more)
 
-### Community 115 - "createCitoProvider"
-Cohesion: 0.22
-Nodes (3): createCitoProvider(), event(), list()
-
 ### Community 116 - "allowBuilds"
 Cohesion: 0.50
 Nodes (3): allowBuilds, esbuild, workerd
 
-### Community 139 - "favorites.tsx"
-Cohesion: 0.27
-Nodes (11): FavoritesScreen(), openProfile(), styles, HeartButton(), OpenFavoritesButton(), styles, ToggleFavoriteButton(), favoritesStore (+3 more)
+### Community 139 - "FightPresentation"
+Cohesion: 0.19
+Nodes (10): FightPresentation, .clockPlaceholder, .isLive, .phaseLabel, .resultCaption, .roundDescription, .totalRounds, .usesFullPortraits (+2 more)
 
 ### Community 142 - "BasicImageTransformations"
 Cohesion: 0.67
@@ -483,32 +490,40 @@ Cohesion: 0.67
 Nodes (3): RequestInitCfPropertiesVaryAcceptHeader, RequestInitCfPropertiesVaryAcceptLanguageHeader, RequestInitCfPropertiesVaryHeader
 
 ### Community 158 - "useI18n"
-Cohesion: 0.09
-Nodes (49): react-native-reanimated, comparison(), FightDetailScreen(), styles, SummaryMetric(), CareerStatsCard, styles, WinDistributionCard (+41 more)
+Cohesion: 0.08
+Nodes (73): comparison(), FightDetailScreen(), styles, SummaryMetric(), styles, EventMainBoutCard(), styles, CareerStatsCard (+65 more)
+
+### Community 208 - "HomeFeature.tsx"
+Cohesion: 0.10
+Nodes (33): react-native-reanimated, CornerComparison, Props, styles, activate, Props, styles, ChangingValue() (+25 more)
 
 ### Community 209 - "LiveActivityAppearanceObserver"
 Cohesion: 0.11
-Nodes (9): ActivityKit, ExpoModulesCore, Foundation, LiveActivityAppearanceObserver, RoundXLiveActivitiesAppDelegateSubscriber, RoundXLiveActivitiesModule, SwiftUI, UIKit (+1 more)
+Nodes (7): ActivityKit, ExpoModulesCore, Foundation, LiveActivityAppearanceObserver, RoundXLiveActivitiesAppDelegateSubscriber, RoundXLiveActivitiesModule, Security
 
 ### Community 211 - "rafFixtures.ts"
-Cohesion: 0.07
-Nodes (34): arman, athletes, belal, bout(), colby, divisions, events, fetchRafFixture() (+26 more)
+Cohesion: 0.08
+Nodes (20): arman, athletes, belal, bout(), colby, divisions, events, fetchRafFixture() (+12 more)
 
 ### Community 212 - "HttpMmaProvider"
-Cohesion: 0.20
-Nodes (6): preferredStandingPortrait(), standingPortraitUrl(), HttpMmaProvider, optional(), profile(), summary()
+Cohesion: 0.19
+Nodes (7): useHistoricalEventSearch(), HttpMmaProvider, isSearchable(), normalizeMmaQuery(), optional(), profile(), summary()
 
 ### Community 213 - "QueryOptions"
-Cohesion: 0.22
-Nodes (7): divisions(), RafDirectoryScreen(), useHistoricalEventSearch(), isSearchable(), normalizeMmaQuery(), HttpRafProvider, QueryOptions
+Cohesion: 0.25
+Nodes (4): loadLive(), HttpRafProvider, getRafProvider(), QueryOptions
 
 ### Community 214 - "FightActivityPreviews"
 Cohesion: 0.24
 Nodes (3): FightActivityPreviews, Demo, .previews
 
 ### Community 215 - "I18nContext.tsx"
-Cohesion: 0.06
-Nodes (50): react, react-native-safe-area-context, LanguageScreen(), normalize(), styles, fonts, ReadyNavigator(), RootLayout() (+42 more)
+Cohesion: 0.08
+Nodes (41): expo-localization, react-native-safe-area-context, FavoritesScreen(), openProfile(), styles, fonts, ReadyNavigator(), RootLayout() (+33 more)
+
+### Community 217 - "httpMmaProvider.ts"
+Cohesion: 0.12
+Nodes (23): divisions, Fight, FighterProfile, FighterSummary, FightHistory, FightResult, LiveFight, NullableFields (+15 more)
 
 ### Community 218 - "tab-content.android.ts"
 Cohesion: 0.40
@@ -516,55 +531,87 @@ Nodes (3): androidDock, tabContentInsetAdjustment, tabContentTopSpacing
 
 ### Community 219 - "package.json"
 Cohesion: 0.15
-Nodes (12): expo-blur@~58.0.7, expo-constants@~58.0.16, expo-system-ui@~58.0.7, expo-web-browser@~58.1.0, main, name, private, version (+4 more)
+Nodes (12): expo-device@~58.0.5, expo-system-ui@~58.0.7, @react-native-async-storage/async-storage@2.2.0, react-native-screens@~4.31.0, main, name, private, version (+4 more)
 
-### Community 222 - "Fighter"
-Cohesion: 0.12
-Nodes (12): MonthGroup, MOCK_EVENTS, MOCK_FIGHTERS, MOCK_RANKINGS, NOW, useRankingsData(), fightersById, mmaProvider (+4 more)
+### Community 222 - "mmaProvider.ts"
+Cohesion: 0.10
+Nodes (17): FighterComparisonProfile, MonthGroup, MOCK_EVENTS, MOCK_FIGHTERS, MOCK_RANKINGS, NOW, FightDetail, FighterComparison (+9 more)
+
+### Community 224 - "live-activities-cito.spec.ts"
+Cohesion: 0.15
+Nodes (10): completedFight, corners, fighter, mediaRankings, pastEvent, scheduledEvent(), upstream(), invalid (+2 more)
+
+### Community 227 - "activity-lab.spec.ts"
+Cohesion: 0.16
+Nodes (12): advance(), key, newToken, oldToken, other, owner, pushBodies, request() (+4 more)
 
 ### Community 229 - "favoritesStore.ts"
-Cohesion: 0.14
-Nodes (15): createFavoritesStore(), load(), publish(), save(), favoriteKey(), FavoritesState, FavoritesStorage, isSameFavorite() (+7 more)
+Cohesion: 0.29
+Nodes (9): favoriteKey(), FavoritesState, isSameFavorite(), readEntries(), sameRafAthlete(), FighterListData, fighterListData(), RafRankingTarget (+1 more)
 
-### Community 235 - "mmaData.ts"
+### Community 230 - "createFavoritesStore"
+Cohesion: 0.39
+Nodes (4): createFavoritesStore(), load(), publish(), save()
+
+### Community 234 - "FightActivityViews.swift"
+Cohesion: 0.14
+Nodes (9): .content, FightClock, .body, UIColor, ActivityPresentation, .body, SwiftUI, UIKit (+1 more)
+
+### Community 235 - "event.ts"
+Cohesion: 0.22
+Nodes (14): apnsConfigured(), ActivityReply, DEMO_EVENT, demoSteps, LiveActivitiesEnv, Subscription, subscriptionHistory, activityError() (+6 more)
+
+### Community 236 - "apns.ts"
+Cohesion: 0.12
+Nodes (11): ActivityTransport, ApnsEnv, apnsPayload(), ApnsTransport, base64url(), Delivery, encode(), PushUpdate (+3 more)
+
+### Community 237 - "ExtendableEvent"
+Cohesion: 0.17
+Nodes (6): EmailEvent, ExtendableEvent, FetchEvent, QueueEvent, ScheduledEvent, TailEvent
+
+### Community 238 - "mmaData.ts"
 Cohesion: 0.38
 Nodes (5): API_CONFIG, useMockMmaData, cache, http, raf
 
-### Community 236 - "frontend.test.mjs"
-Cohesion: 0.25
-Nodes (5): bustAspectRatio(), isHeadshotPortrait(), pairedPortraitHeight(), portraitInsets, ufcPortraitCdn()
+### Community 240 - "vitest"
+Cohesion: 0.33
+Nodes (3): vitest@~5.0.3, apns, vitest
 
-### Community 237 - "languages.ts"
-Cohesion: 0.47
-Nodes (5): DeviceLocale, identifyLocale(), readLanguagePreference(), resolveLocale(), supportedLocales
+### Community 241 - "Registration"
+Cohesion: 0.22
+Nodes (4): Registration, Key, token, version
 
-### Community 238 - "MmaDataProvider"
-Cohesion: 0.20
-Nodes (5): loadFightersMap(), useFighterProfile(), useFighterSearch(), MmaDataProvider, LiveSnapshot
+### Community 243 - "Phase"
+Cohesion: 0.29
+Nodes (7): Phase, finished, .hasClock, intermission, live, paused, upcoming
 
-### Community 239 - "formatHistoryDate"
-Cohesion: 0.40
-Nodes (4): eventDateFormatter(), formatHistoryDate(), formatMonthYear(), getMonthKey()
+### Community 244 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, cf-typegen, deploy, dev, start, test
+
+### Community 245 - "card-fixtures.ts"
+Cohesion: 0.33
+Nodes (5): BoutRow, CardFixture, cards, citoCard(), officialPages()
 
 ## Knowledge Gaps
-- **59 isolated node(s):** `RFC-2253`, `RFC-3339`, `RFC-5246`, `RFC-9440`, `alreadyStarted` (+54 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 2224 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **176 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **61 isolated node(s):** `RFC-5246`, `RFC-2253`, `RFC-9440`, `RFC-3339`, `moreno` (+56 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 2277 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **178 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Event` connect `Event` to `worker-configuration.d.ts`?**
-  _High betweenness centrality (0.015) - this node is a cross-community bridge._
-- **What connects `RFC-2253`, `RFC-3339`, `RFC-5246` to the rest of the system?**
-  _59 weakly-connected nodes found - possible missing edges._
-- **Should `worker-configuration.d.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0019646365422396855 - nodes in this community are weakly interconnected._
-- **Why does `D1Database` connect `D1Database` to `worker-configuration.d.ts`?**
-  _High betweenness centrality (0.012) - this node is a cross-community bridge._
-- **Should `View` be split into smaller, more focused modules?**
-  _Cohesion score 0.07552447552447553 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `backend/package.json` to `index.spec.ts`, `invalidData`?**
+- **Why does `useTheme()` connect `events.tsx` to `EventCard.tsx`, `RafDetails.tsx`, `react-native`, `live-activity-lab.tsx`, `RafRankingsScreen.tsx`, `useI18n`, `HomeFeature.tsx`, `I18nContext.tsx`?**
   _High betweenness centrality (0.009) - this node is a cross-community bridge._
-- **Should `dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
+- **What connects `RFC-5246`, `RFC-2253`, `RFC-9440` to the rest of the system?**
+  _61 weakly-connected nodes found - possible missing edges._
+- **Should `worker-configuration.d.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.001962708537782139 - nodes in this community are weakly interconnected._
+- **Why does `react-native-safe-area-context` connect `I18nContext.tsx` to `dependencies`, `RafDetails.tsx`, `react-native`, `events.tsx`, `useI18n`, `tab-content.android.ts`, `package.json`?**
+  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Should `types/mma.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.135632183908046 - nodes in this community are weakly interconnected._
+- **Why does `Event` connect `Event` to `worker-configuration.d.ts`, `ExtendableEvent`?**
+  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+- **Should `View` be split into smaller, more focused modules?**
+  _Cohesion score 0.11095305832147938 - nodes in this community are weakly interconnected._

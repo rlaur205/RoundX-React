@@ -69,6 +69,7 @@ struct FightActivityAttributes: ActivityAttributes {
     struct Clock: Codable, Hashable {
         let remainingSeconds: Int
         let running: Bool
+        var sampledAtMs: Int64? = nil
     }
 
     struct EventBout: Codable, Hashable {
@@ -100,14 +101,14 @@ struct FightActivityAttributes: ActivityAttributes {
 
         var sampleDate: Date { Date(timeIntervalSince1970: Double(sampledAtMs) / 1_000) }
         var staleDate: Date? {
-            guard bout == nil || phase == .live else { return nil }
-            return staleAtMs.map { Date(timeIntervalSince1970: Double($0) / 1_000) }
+            staleAtMs.map { Date(timeIntervalSince1970: Double($0) / 1_000) }
         }
 
         var countdown: ClosedRange<Date>? {
             guard (phase == .live || (bout == nil && phase == .intermission)),
                   let clock, clock.running, clock.remainingSeconds > 0 else { return nil }
-            return sampleDate...sampleDate.addingTimeInterval(Double(clock.remainingSeconds))
+            let start = clock.sampledAtMs.map { Date(timeIntervalSince1970: Double($0) / 1_000) } ?? sampleDate
+            return start...start.addingTimeInterval(Double(clock.remainingSeconds))
         }
 
         var content: ActivityContent<Self> {

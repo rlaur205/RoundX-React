@@ -3,6 +3,10 @@ import type { MmaDataStore, ReadResult } from "./data-store";
 import { ApiError, failures, type Failure } from "./errors";
 import { divisions } from "./mma";
 
+import { activityRoute } from "./live-activities/routes";
+import type { LiveActivitiesEnv } from "./live-activities/event";
+
+export { LiveActivityEvent } from "./live-activities/event";
 export { MmaDataStore } from "./data-store";
 
 type Store = DurableObjectStub<MmaDataStore>;
@@ -250,12 +254,14 @@ async function route(url: URL, store: Store): Promise<Response> {
 export default {
 	async fetch(request, env): Promise<Response> {
 		try {
-			if (request.method !== "GET") return fail({ code: "method_not_allowed" });
 			const url = new URL(request.url);
+			if (url.pathname.startsWith("/v1/live-activities/")) return await activityRoute(request, env, url);
+			if (request.method !== "GET") return fail({ code: "method_not_allowed" });
 			if (url.pathname === "/health") {
 				query(url);
 				return Response.json({ status: "ok" }, { headers: jsonHeaders });
 			}
+			if (env.LIVE_ACTIVITIES_MODE === "demo") return fail({ code: "not_found" });
 			if (!url.pathname.startsWith("/v1/")) return fail({ code: "not_found" });
 			if (url.pathname.length > 256 || url.search.length > 512) badRequest();
 
@@ -270,4 +276,4 @@ export default {
 			return fail({ code: "internal_error" });
 		}
 	},
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<LiveActivitiesEnv>;

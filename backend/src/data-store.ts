@@ -6,7 +6,7 @@ import type { RafRankings } from "../../src/types/raf-rankings";
 import { loadRafRankingsPage } from "./providers/raf-rankings-page";
 import { loadRafRankings } from "./providers/raf-rankings";
 import { RAF, UFC, type Organization } from "./organizations";
-import { createCitoClient, createCitoProvider, type CitoClient } from "./providers/cito";
+import { createCitoClient, createCitoProvider, readCitoLiveBout, type CitoClient } from "./providers/cito";
 import { createRafProvider, type RafChampion, type RafResource, type RafResources } from "./providers/cito-raf";
 import { applyCard, applyFight, applySchedule, loadOfficialCard, officialSlug, type OfficialCard } from "./providers/ufc-card";
 import { DAY, HOUR, MINUTE, Quota } from "./quota";
@@ -22,6 +22,8 @@ interface CacheEntry<T> {
 	value?: CachedData<T>;
 	failure?: Failure & { until: number };
 }
+
+export type ActivityCard = { event: MmaEvent; cardAt: number; window: boolean };
 
 export type ReadResult<T> =
 	| { ok: true; data: T; fetchedAt: number | null; stale: boolean }
@@ -384,6 +386,33 @@ export class MmaDataStore extends DurableObject<RankingsEnv> {
 		return { ...result, data: { ...card, fights: card.fights && this.restorePhotos(card.fights) } };
 	}
 
+	// Admission only uses the same cached card the app already opened.
+	readActivityCard(id: string): ActivityCard | undefined {
+		const now = Date.now();
+		const entries = [this.getUfc<MmaEvent>("event", id)?.value];
+		for (const resource of ["upcoming", "recent"] as const) {
+			const cached = this.getUfc<MmaEvent[]>(resource)?.value;
+			const data = cached?.data.find((event) => event.id === id && event.fights !== null);
+			if (cached && data) entries.push({ ...cached, data });
+		}
+		const newest = entries.filter((item): item is CachedData<MmaEvent> => item !== undefined && item.staleUntil > now)
+			.sort((a, b) => b.fetchedAt - a.fetchedAt)[0];
+		if (!newest) return;
+		const official = this.get<OfficialCard>(`ufc-card:${officialSlug(id)}`)?.value;
+		const event = applyCard(newest.data, official && official.staleUntil > now ? official.data : undefined);
+		return { event, cardAt: newest.fetchedAt, window: inEventWindow(event, now) && newest.freshUntil > now };
+	}
+
+	readActivityLive(): ReadResult<LiveBoard> {
+		return this.resolve(this.getUfc<LiveBoard>("live"), Date.now());
+	}
+
+	async readActivityLiveBout(id: string): Promise<ReadResult<LiveBoard>> {
+		// Same live budget, serialized quota and refresh interval as the shared board.
+		return this.readCached(UFC, "live", id, (get) => readCitoLiveBout(get, id),
+			(data, now) => this.policy("live", data, now));
+	}
+
 	async readLive(): Promise<ReadResult<LiveBoard>> {
 		const schedule = await this.readEvents("upcoming");
 		if (!schedule.ok) return schedule;
@@ -517,8 +546,10 @@ export class MmaDataStore extends DurableObject<RankingsEnv> {
 		const secondary = organization.organization !== UFC.organization;
 		let data: T;
 		try {
+			const apiKey = this.env.CITO_API_KEY;
+			if (!apiKey) throw new ApiError({ code: "upstream_unavailable" });
 			this.quota.reserve(resource, Date.now(), secondary);
-			const get = createCitoClient(organization.organization, this.env.CITO_API_KEY, (receipt) => {
+			const get = createCitoClient(organization.organization, apiKey, (receipt) => {
 				this.quota.observe(resource, receipt, Date.now(), secondary);
 				console.info("roundx.cito.request", {
 					organization: organization.organization, resource,

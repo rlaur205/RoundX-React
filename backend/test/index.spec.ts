@@ -534,7 +534,7 @@ describe("RAF backend", () => {
 	const payload = async (path: string) => {
 		const response = await request(api + path);
 		expect(response.status).toBe(200);
-		return response.json();
+		return response.json<{ data: unknown; meta: unknown }>();
 	};
 
 	it("lists upcoming and archived events through a shared catalog", async () => {
@@ -765,7 +765,7 @@ it("serves the published RAF ranks, champions and vacancies from one persistent 
 	const read = async () => {
 		const response = await request("/v1/raf/rankings");
 		expect(response.status).toBe(200);
-		return response.json();
+		return response.json<{ data: unknown; meta: { fetchedAt: string | null } }>();
 	};
 	const first = [await read(), await read()];
 	expect(first[0]).toEqual(first[1]);

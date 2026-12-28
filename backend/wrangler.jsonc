@@ -5,7 +5,8 @@
 	"compatibility_date": "2026-12-17",
 	"preview_urls": false,
 	"observability": {
-		"enabled": true
+		"enabled": true,
+		"traces": { "enabled": false }
 	},
 	"upload_source_maps": true,
 	"secrets": {
@@ -18,11 +19,13 @@
 	},
 	"durable_objects": {
 		"bindings": [
-			{ "name": "MMA_DATA", "class_name": "MmaDataStore" }
+			{ "name": "MMA_DATA", "class_name": "MmaDataStore" },
+			{ "name": "LIVE_ACTIVITY_EVENTS", "class_name": "LiveActivityEvent" }
 		]
 	},
 	"migrations": [
-		{ "tag": "v1", "new_sqlite_classes": ["MmaDataStore"] }
+		{ "tag": "v1", "new_sqlite_classes": ["MmaDataStore"] },
+		{ "tag": "v2", "new_sqlite_classes": ["LiveActivityEvent"] }
 	],
 	"ratelimits": [
 		{
@@ -30,5 +33,27 @@
 			"namespace_id": "17302401",
 			"simple": { "limit": 120, "period": 60 }
 		}
-	]
+	],
+	"env": {
+		"activity-lab": {
+			"name": "roundx-api-activity-lab",
+			"vars": {
+				"LIVE_ACTIVITIES_MODE": "demo",
+				"APNS_ENVIRONMENT": "sandbox",
+				"CITO_MONTHLY_BUDGET": "500",
+				"LIVE_REFRESH_SECONDS": "360",
+				"RAF_RANKINGS_PRIVATE": "1"
+			},
+			"secrets": { "required": ["APNS_PRIVATE_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "APNS_BUNDLE_ID", "LIVE_ACTIVITIES_DEMO_KEY"] },
+			"durable_objects": {
+				"bindings": [
+					{ "name": "MMA_DATA", "class_name": "MmaDataStore" },
+					{ "name": "LIVE_ACTIVITY_EVENTS", "class_name": "LiveActivityEvent" }
+				]
+			},
+			"ratelimits": [
+				{ "name": "API_RATE_LIMIT", "namespace_id": "17302402", "simple": { "limit": 120, "period": 60 } }
+			]
+		}
+	}
 }

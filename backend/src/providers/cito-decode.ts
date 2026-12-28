@@ -335,11 +335,27 @@ export function rankings(value: unknown): RankingBoard[] {
 	}));
 }
 
+function liveCornerStats(value: unknown) {
+	const row = optionalObject(value);
+	if (!row) return;
+	const count = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+		? value : undefined;
+	const stats = {
+		significant: count(row.sigStrikes), takedowns: count(row.takedowns),
+		total: count(row.totalStrikes), knockdowns: count(row.knockdowns),
+	};
+	return Object.values(stats).some((value) => value !== undefined) ? stats : undefined;
+}
+
 export function live(value: unknown, meta: Row): LiveBoard {
 	const data = object(value);
 	const liveFights = list(data.liveBouts).map((item) => {
 		const row = object(item);
+		const stats = optionalObject(row.liveStats);
+		const red = liveCornerStats(stats?.red);
+		const blue = liveCornerStats(stats?.blue);
 		return {
+			...(red || blue ? { stats: { red, blue } } : {}),
 			fightId: identifier(row.boutId), eventId: text(row.eventSlug),
 			status: text(row.status) ?? invalidData(), currentRound: number(row.currentRound),
 			clock: text(row.currentTime),
