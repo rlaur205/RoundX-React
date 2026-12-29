@@ -149,15 +149,15 @@
     "semantic_hash": "d41636da404c464b5458f1207c4dac19"
   },
   "backend/vitest.config.mts": {
-    "mtime": 1798565400.7456381,
-    "seen": 1798565606.3944309,
-    "ast_hash": "67f5a2b1b77d6e08de3fd848e195b09c",
+    "mtime": 1798572376.4041407,
+    "seen": 1798572545.5755908,
+    "ast_hash": "bf4843056f93d714ac5a94b7d2bf3eec",
     "semantic_hash": ""
   },
   "backend/worker-configuration.d.ts": {
-    "mtime": 1798565115.897008,
-    "seen": 1798565606.3944368,
-    "ast_hash": "ed7a29014739542ebe4afd817aaff297",
+    "mtime": 1798572527.1942337,
+    "seen": 1798572545.575594,
+    "ast_hash": "483084ff53c870872f69254adb7f0543",
     "semantic_hash": ""
   },
   "eslint.config.js": {
@@ -780,9 +780,9 @@
     "semantic_hash": "90a53c40cb988552f38eea4c58f357af"
   },
   "tests/frontend.test.mjs": {
-    "mtime": 1798563263.518658,
-    "seen": 1798565606.3953958,
-    "ast_hash": "19a4871695a207fbe36543494f49b6e2",
+    "mtime": 1798574889.1005726,
+    "seen": 1798574930.913038,
+    "ast_hash": "7524a46cd1baa85918d906b3cc064f8a",
     "semantic_hash": ""
   },
   "tests/mma-fixtures.mjs": {
@@ -1620,15 +1620,15 @@
     "semantic_hash": ""
   },
   "backend/src/live-activities/event.ts": {
-    "mtime": 1798565643.7614207,
-    "seen": 1798565672.135708,
-    "ast_hash": "60b8b26a8229bd6bdaa51a1168c6d103",
+    "mtime": 1798572337.7018125,
+    "seen": 1798572545.5755548,
+    "ast_hash": "23ef59f5c842a6a606c2d9429dbbe6ca",
     "semantic_hash": ""
   },
   "backend/src/live-activities/routes.ts": {
-    "mtime": 1798565775.9467254,
-    "seen": 1798565788.8106112,
-    "ast_hash": "3ffd01dde79b0b6db8f58059dc9539b2",
+    "mtime": 1798572337.7018125,
+    "seen": 1798572545.5755599,
+    "ast_hash": "add67b5b89435cb1b3c21ba5ad8e4343",
     "semantic_hash": ""
   },
   "backend/test/live-activities.node.mjs": {
@@ -1656,8 +1656,8 @@
     "semantic_hash": ""
   },
   "src/features/live-activities/remote.ts": {
-    "mtime": 1798565400.7452154,
-    "seen": 1798565606.3950605,
+    "mtime": 1798574894.1061177,
+    "seen": 1798574930.9129643,
     "ast_hash": "fa3643cf80f8071ebc37a9f8d5b6688e",
     "semantic_hash": ""
   },
@@ -1710,9 +1710,9 @@
     "semantic_hash": ""
   },
   "src/app/android-live-update-lab.tsx": {
-    "mtime": 1798565306.687589,
-    "seen": 1798565606.394639,
-    "ast_hash": "a0f25165a7ea30ef231002c9a8d938a2",
+    "mtime": 1798574919.8111537,
+    "seen": 1798574930.9128041,
+    "ast_hash": "9c21307cbc303d4818fde2f3496e5842",
     "semantic_hash": ""
   },
   "src/features/live-activities/android.ts": {
@@ -1722,9 +1722,9 @@
     "semantic_hash": ""
   },
   "docs/live-activities/android.md": {
-    "mtime": 1798565775.9473603,
-    "seen": 1798565788.8112621,
-    "ast_hash": "509c107cf5cde42f9a7d70e195d825c4",
+    "mtime": 1798579250.1041083,
+    "seen": 1798579258.132122,
+    "ast_hash": "0b2272069b51c257699b99f14cd8b58e",
     "semantic_hash": ""
   },
   "modules/roundx-android-live-updates/android/src/main/res/drawable-nodpi/roundx_johnson.png": {
@@ -1782,15 +1782,27 @@
     "semantic_hash": ""
   },
   "backend/test/android-activity-lab.spec.ts": {
-    "mtime": 1798565775.9470534,
-    "seen": 1798565788.8106544,
-    "ast_hash": "8e0c2992a90b4084169731ce50139ad0",
+    "mtime": 1798572376.4041407,
+    "seen": 1798572545.5755782,
+    "ast_hash": "9dc8098cc230218f9bfc12329cd074b4",
     "semantic_hash": ""
   },
   "modules/roundx-android-live-updates/android/src/main/java/expo/modules/roundxupdates/RemoteLiveUpdates.kt": {
     "mtime": 1798565775.9465654,
     "seen": 1798565788.8107045,
     "ast_hash": "11b9d20ea0488b9266b6e42a57f588cc",
+    "semantic_hash": ""
+  },
+  "docs/live-activities/fcm-cloudflare.md": {
+    "mtime": 1798579250.1041083,
+    "seen": 1798579258.1321266,
+    "ast_hash": "21e51dc2fe9f0aea273cd0a7e3ae398f",
+    "semantic_hash": ""
+  },
+  "src/features/live-activities/android-lab-origin.ts": {
+    "mtime": 1798574889.1005726,
+    "seen": 1798574930.912956,
+    "ast_hash": "97334414c61b36f347cacaa4bbc38dad",
     "semantic_hash": ""
   },
   "backend/pnpm-lock.yaml": {

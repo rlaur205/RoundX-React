@@ -47,8 +47,10 @@ export async function activityRoute(request: Request, env: LiveActivitiesEnv, ur
 	const demo = eventId === DEMO_EVENT || eventId === ANDROID_DEMO_EVENT;
 	if (!activityEnabled(env, eventId, platform)) return activityError(404);
 
-	const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-	if (!(await env.API_RATE_LIMIT.limit({ key: `activity:${ip}` })).success) return activityError(429);
+	const ip = request.headers.get("CF-Connecting-IP");
+	if (android && demo && env.LIVE_ACTIVITIES_DEMO_ACCESS === "ip"
+		&& (!ip || !env.FCM_PILOT_ALLOWED_IPS?.split(",").some((allowed) => allowed.trim() === ip))) return activityError(404);
+	if (!(await env.API_RATE_LIMIT.limit({ key: `activity:${ip ?? "unknown"}` })).success) return activityError(429);
 	const bearer = request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
 	const card = demo ? undefined : await env.MMA_DATA.getByName("cito-ufc-v1").readActivityCard(eventId);
 	if (!demo && !card) return activityError(404);

@@ -15,6 +15,7 @@
 	"vars": {
 		"CITO_MONTHLY_BUDGET": "500",
 		"LIVE_REFRESH_SECONDS": "360",
+		"LIVE_ACTIVITIES_ANDROID_ENABLED": "0",
 		"RAF_RANKINGS_PRIVATE": "1"
 	},
 	"durable_objects": {
@@ -39,6 +40,7 @@
 			"name": "roundx-api-activity-lab",
 			"vars": {
 				"LIVE_ACTIVITIES_MODE": "demo",
+				"LIVE_ACTIVITIES_ANDROID_ENABLED": "0",
 				"APNS_ENVIRONMENT": "sandbox",
 				"CITO_MONTHLY_BUDGET": "500",
 				"LIVE_REFRESH_SECONDS": "360",
@@ -57,8 +59,10 @@
 		},
 		"android-activity-lab": {
 			"name": "roundx-api-android-activity-lab",
+			"workers_dev": false,
 			"vars": {
 				"LIVE_ACTIVITIES_MODE": "demo",
+				"LIVE_ACTIVITIES_ANDROID_ENABLED": "0",
 				"LIVE_ACTIVITIES_DEMO_TRANSPORT": "fcm",
 				"CITO_MONTHLY_BUDGET": "500",
 				"LIVE_REFRESH_SECONDS": "360",
@@ -73,6 +77,38 @@
 			},
 			"ratelimits": [
 				{ "name": "API_RATE_LIMIT", "namespace_id": "17302403", "simple": { "limit": 120, "period": 60 } }
+			]
+		},
+		"android-activity-pilot": {
+			"name": "roundx-api-android-activity-pilot",
+			"workers_dev": true,
+			"preview_urls": false,
+			"upload_source_maps": false,
+			"observability": {
+				"enabled": true,
+				"logs": { "invocation_logs": false },
+				"traces": { "enabled": false }
+			},
+			"vars": {
+				"LIVE_ACTIVITIES_MODE": "demo",
+				"LIVE_ACTIVITIES_ANDROID_ENABLED": "0",
+				"LIVE_ACTIVITIES_DEMO_TRANSPORT": "fcm",
+				"LIVE_ACTIVITIES_DEMO_ACCESS": "ip",
+				"CITO_MONTHLY_BUDGET": "500",
+				"LIVE_REFRESH_SECONDS": "360",
+				"RAF_RANKINGS_PRIVATE": "1"
+			},
+			"secrets": {
+				"required": ["FCM_PROJECT_ID", "FCM_CLIENT_EMAIL", "FCM_PRIVATE_KEY", "LIVE_ACTIVITIES_DEMO_KEY", "FCM_PILOT_ALLOWED_IPS"]
+			},
+			"durable_objects": {
+				"bindings": [
+					{ "name": "MMA_DATA", "class_name": "MmaDataStore" },
+					{ "name": "LIVE_ACTIVITY_EVENTS", "class_name": "LiveActivityEvent" }
+				]
+			},
+			"ratelimits": [
+				{ "name": "API_RATE_LIMIT", "namespace_id": "17302404", "simple": { "limit": 120, "period": 60 } }
 			]
 		}
 	}

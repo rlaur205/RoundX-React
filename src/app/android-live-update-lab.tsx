@@ -1,9 +1,10 @@
-import { Redirect, Stack, router } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { androidLiveUpdateStyleLabels } from '@/i18n/android-live-updates';
 import { androidLabLabels } from '@/features/live-activities/android-lab-labels';
+import { getAndroidLabOrigin, matchesAndroidLabOrigin } from '@/features/live-activities/android-lab-origin';
 import { useI18n } from '@/i18n/I18nContext';
 import { androidLiveUpdates, requestAndroidLiveUpdates } from '@/features/live-activities/android';
 import { androidDemoEventId, startRemoteAndroidUpdate } from '@/features/live-activities/remote';
@@ -16,6 +17,7 @@ import reference from '../../modules/roundx-live-activities/widget/Assets.xcasse
 const eventId = demoEvent.eventId!;
 const activity = androidLiveUpdates;
 const remoteUrl = process.env.EXPO_PUBLIC_ROUNDX_ANDROID_ACTIVITY_LAB_URL?.trim();
+const remoteOrigin = getAndroidLabOrigin(remoteUrl);
 
 export default function AndroidLiveUpdateLabRoute() {
   if (!__DEV__ || process.env.EXPO_OS !== 'android') return <Redirect href="/" />;
@@ -23,6 +25,7 @@ export default function AndroidLiveUpdateLabRoute() {
 }
 
 function AndroidLiveUpdateLab() {
+  const { origin: expectedOrigin } = useLocalSearchParams<{ origin?: string | string[] }>();
   const { colors } = useTheme();
   const { locale, formatLocale } = useI18n();
   const labels = androidLabLabels(locale);
@@ -149,11 +152,12 @@ function AndroidLiveUpdateLab() {
     );
   }
   const spanish = locale.startsWith('es');
-  if (activity && remoteUrl && remote) {
-    actions.push(remote.visible
-      ? [spanish ? 'Cerrar prueba FCM' : 'Dismiss FCM test', () => activity.dismiss(androidDemoEventId)]
-      : [spanish ? 'Iniciar prueba remota FCM' : 'Start remote FCM test',
-        () => startRemoteAndroidUpdate(remoteUrl, androidDemoEventId)]);
+  const remoteOriginMatches = matchesAndroidLabOrigin(remoteOrigin, expectedOrigin);
+  if (activity && remote?.visible) {
+    actions.push([spanish ? 'Cerrar prueba FCM' : 'Dismiss FCM test', () => activity.dismiss(androidDemoEventId)]);
+  } else if (activity && remote && remoteUrl && remoteOriginMatches) {
+    actions.push([spanish ? 'Iniciar prueba remota FCM' : 'Start remote FCM test',
+      () => startRemoteAndroidUpdate(remoteUrl, androidDemoEventId)]);
   }
   if (activity) actions.push([styleTitle, async () => { router.push('/settings'); }]);
   if (activity && Number(Platform.Version) >= 36) {
@@ -175,6 +179,14 @@ function AndroidLiveUpdateLab() {
       {presentation && <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
         {presentation === 'promoted' ? labels.promoted : labels.compatible}
       </Text>}
+      {remoteOrigin && <Text style={{ color: colors.textSecondary }}>
+        {spanish ? 'Destino FCM' : 'FCM destination'} · {remoteOrigin}
+      </Text>}
+      {(remoteUrl || expectedOrigin !== undefined) && !remoteOriginMatches &&
+        <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
+          {spanish ? 'El destino FCM no coincide. Cierra la app por completo y ábrela con el servidor de desarrollo correcto.'
+            : 'The FCM destination does not match. Fully close the app and reopen it with the correct development server.'}
+        </Text>}
       {remoteUrl && <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
         {remote?.status === 'registered' ? (spanish ? 'FCM · Suscripción registrada' : 'FCM · Subscription registered')
           : remote?.status === 'pending' ? (spanish ? 'FCM · Registro pendiente' : 'FCM · Registration pending')

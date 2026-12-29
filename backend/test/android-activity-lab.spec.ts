@@ -2,7 +2,7 @@ import { evictDurableObject, reset, runDurableObjectAlarm, runInDurableObject } 
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { ANDROID_DEMO_EVENT, DEMO_EVENT } from "../src/live-activities/event";
+import { activityEnabled, ANDROID_DEMO_EVENT, DEMO_EVENT } from "../src/live-activities/event";
 
 const key = "a".repeat(64);
 const owner = "b".repeat(64);
@@ -18,8 +18,9 @@ let now: number;
 let oauthCalls: number;
 let delivery: () => Response;
 
-function request(action: string, method = "GET", bearer?: string, body?: object) {
-	const headers = new Headers({ "CF-Connecting-IP": "192.0.2.61" });
+function request(action: string, method = "GET", bearer?: string, body?: object, ip: string | null = "192.0.2.61") {
+	const headers = new Headers();
+	if (ip) headers.set("CF-Connecting-IP", ip);
 	if (bearer) headers.set("Authorization", `Bearer ${bearer}`);
 	if (body) headers.set("Content-Type", "application/json");
 	return exports.default.fetch(`${base}${path}/${action}`, { method, headers, body: body && JSON.stringify(body) });
@@ -49,10 +50,10 @@ beforeEach(() => {
 				iss: env.FCM_CLIENT_EMAIL, scope: "https://www.googleapis.com/auth/firebase.messaging",
 				aud: "https://oauth2.googleapis.com/token",
 			});
-			return Response.json({ access_token: "fixture-access-token", expires_in: 3600 });
+			return Response.json({ access_token: `fixture-access-token-${oauthCalls}`, expires_in: 3600 });
 		}
 		expect(req.url).toBe("https://fcm.googleapis.com/v1/projects/roundx-fcm-fixture/messages:send");
-		expect(req.headers.get("Authorization")).toBe("Bearer fixture-access-token");
+		expect(req.headers.get("Authorization")).toBe(`Bearer fixture-access-token-${oauthCalls}`);
 		const { message } = await req.json<{ message: (typeof sent)[number] }>();
 		expect(message).not.toHaveProperty("notification");
 		sent.push(message);
@@ -159,4 +160,54 @@ it("does not forward a message to a redirect destination", async () => {
 	await runAlarm();
 	expect(sent).toHaveLength(1);
 	expect(await status()).toMatchObject({ rejected: 1 });
+});
+
+it("activates live Android explicitly and independently of APNs", () => {
+	const real = { ...env, LIVE_ACTIVITIES_MODE: "cito" };
+	expect(activityEnabled({ ...real, LIVE_ACTIVITIES_ANDROID_ENABLED: "0" }, "ufc-1", "fcm")).toBe(false);
+	const enabled = { ...real, LIVE_ACTIVITIES_ANDROID_ENABLED: "1" };
+	expect(activityEnabled(enabled, "ufc-1", "fcm")).toBe(true);
+	expect(activityEnabled(enabled, "ufc-1", "apns")).toBe(false);
+	expect(activityEnabled(enabled, ANDROID_DEMO_EVENT, "fcm")).toBe(false);
+});
+
+it("enforces hosted pilot ingress and capacity while allowing existing installations to renew", async () => {
+	const restricted = env.LIVE_ACTIVITIES_DEMO_ACCESS === "ip";
+	expect((await request("snapshot", "GET", undefined, undefined, "2001:db8::1")).status).toBe(200);
+	for (const ip of [null, "192.0.2.62"]) {
+		expect((await request("snapshot", "GET", undefined, undefined, ip)).status).toBe(restricted ? 404 : 200);
+		expect((await request("status", "GET", key, undefined, ip)).status).toBe(restricted ? 404 : 200);
+		const put = await request("subscription", "PUT", other, {}, ip);
+		expect(put.status).toBe(restricted ? 404 : 400);
+	}
+	for (let index = 1; index <= 6; index++) {
+		const response = await subscribe(`pilot-fid-${index}`, now, index.toString(16).repeat(64));
+		expect(response.status).toBe(restricted && index === 6 ? 409 : 200);
+	}
+	expect((await subscribe(rotated, now + 1, "1".repeat(64))).status).toBe(200);
+	expect(await status()).toMatchObject({ subscribers: restricted ? 5 : 6 });
+});
+
+it("renews FCM authorization after a 401 and before expiry without reopening an old subscription", async () => {
+	await subscribe(fid);
+	await advance(1);
+	delivery = () => new Response(null, { status: 401 });
+	await runAlarm();
+	expect(await status()).toMatchObject({ unavailable: 1 });
+	expect(oauthCalls).toBe(1);
+	now += 61_000;
+	delivery = () => new Response(null, { status: 200 });
+	await runAlarm();
+	expect(await status()).toMatchObject({ accepted: 1 });
+	expect(oauthCalls).toBe(2);
+
+	const previousVersion = now;
+	now += 59 * 60_000 + 1000;
+	expect((await subscribe(rotated)).status).toBe(200);
+	expect(await (await subscribe(fid, previousVersion)).json()).toEqual({ registered: false });
+	await advance(2);
+	await runAlarm();
+	expect(oauthCalls).toBe(3);
+	expect(sent.at(-1)?.fid).toBe(rotated);
+	expect(await status()).toMatchObject({ subscribers: 1, accepted: 1 });
 });

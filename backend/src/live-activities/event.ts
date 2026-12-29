@@ -15,13 +15,16 @@ export const ANDROID_DEMO_EVENT = `${DEMO_EVENT}-android`;
 export const subscriptionDuration = 8 * HOUR;
 export const subscriptionHistory = DAY;
 const batchSize = 24;
+const androidPilotLimit = 5;
 const demoSteps = ["startBout", "nearBell", "bell", "startRound", "pause", "resync", "resume",
 	"submission", "startBout", "resync", "submission", "end"] as const satisfies readonly (DemoAction | "end")[];
 
-export type LiveActivitiesEnv = Omit<Env, "LIVE_ACTIVITIES_MODE" | "APNS_ENVIRONMENT"> & ApnsEnv & FcmEnv & {
+export type LiveActivitiesEnv = Omit<Env, "LIVE_ACTIVITIES_MODE" | "LIVE_ACTIVITIES_ANDROID_ENABLED" | "APNS_ENVIRONMENT"> & ApnsEnv & FcmEnv & {
 	LIVE_ACTIVITIES_MODE?: string;
+	LIVE_ACTIVITIES_ANDROID_ENABLED?: string;
 	LIVE_ACTIVITIES_DEMO_TRANSPORT?: string;
 	LIVE_ACTIVITIES_DEMO_KEY?: string;
+	FCM_PILOT_ALLOWED_IPS?: string;
 	CITO_LIVE_CLOCK_MODE?: string;
 	CITO_LIVE_BOUT_DETAILS?: string;
 };
@@ -29,7 +32,9 @@ export type LiveActivitiesEnv = Omit<Env, "LIVE_ACTIVITIES_MODE" | "APNS_ENVIRON
 export function activityEnabled(env: LiveActivitiesEnv, eventId: string, platform: Platform): boolean {
 	const configured = platform === "apns" ? apnsConfigured(env) : fcmConfigured(env);
 	if (!configured) return false;
-	if (eventId !== DEMO_EVENT && eventId !== ANDROID_DEMO_EVENT) return env.LIVE_ACTIVITIES_MODE === "cito";
+	if (eventId !== DEMO_EVENT && eventId !== ANDROID_DEMO_EVENT) {
+		return env.LIVE_ACTIVITIES_MODE === "cito" && (platform === "apns" || env.LIVE_ACTIVITIES_ANDROID_ENABLED === "1");
+	}
 	if (env.LIVE_ACTIVITIES_MODE !== "demo") return false;
 	return platform === "fcm"
 		? eventId === ANDROID_DEMO_EVENT && env.LIVE_ACTIVITIES_DEMO_TRANSPORT === "fcm"
@@ -124,6 +129,8 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 		if (token) {
 			const owner = this.sql.exec<{ device: string }>("SELECT device FROM subscriptions WHERE token = ?", token).toArray()[0];
 			if (owner && owner.device !== device) return rejected(409);
+			if (this.eventId === ANDROID_DEMO_EVENT && this.env.LIVE_ACTIVITIES_DEMO_ACCESS === "ip"
+				&& !previous?.token && this.count() >= androidPilotLimit) return rejected(409);
 		}
 		if (initial && !this.publication && !this.demo) this.publish(initial.snapshot, false);
 		const sameToken = token !== null && token === previous?.token;

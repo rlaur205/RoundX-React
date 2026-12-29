@@ -1,6 +1,6 @@
 # Live Updates de Android
 
-RoundX conserva una sola notificación por ID de evento. La actualización del round, la pausa, el resultado y el paso al siguiente combate reutilizan su identificador. El módulo Kotlin recibe el mismo contrato de datos y el laboratorio usa las mismas muestras simuladas que la versión de iOS. La fuente local de esta etapa es el laboratorio.
+RoundX conserva una sola notificación por ID de evento. La actualización del round, la pausa, el resultado y el paso al siguiente combate reutilizan su identificador. El módulo Kotlin recibe el mismo contrato de datos y el laboratorio usa las mismas muestras simuladas que la versión de iOS. El piloto remoto con datos simulados completó su prueba de FCM. El seguimiento de eventos reales está implementado y pendiente de activación y validación con una cartelera real.
 
 Android 16 y posteriores pueden promover la notificación cuando el dispositivo y los ajustes lo permiten. La plantilla del sistema muestra el enfrentamiento, el reloj, los retratos disponibles y el resumen que cabe. Android controla el chip, el color aplicado por el sistema y el número de líneas visibles. Se muestra una notificación estándar antes del comienzo y después del fin del evento. [Live Updates y requisitos de promoción](https://developer.android.com/develop/ui/views/notifications/live-update)
 
@@ -30,7 +30,7 @@ El entorno `android-activity-lab` usa el evento `roundx-lab-event-android` y la 
 5. Abre `mmalive:///android-live-update-lab` y pulsa **Iniciar prueba remota FCM**. Tras el registro, envía los pasos 1 a 12 al Worker con un mínimo de 15 segundos entre pasos. Usa `POST /v1/live-activities/roundx-lab-event-android/android/advance`, el cuerpo `{"step":1}` y la clave del laboratorio como bearer. Bajo la misma ruta, `GET status` muestra las respuestas del proveedor y `POST reset` reinicia una secuencia sin suscripciones activas.
 6. Comprueba el avance con la app abierta, en segundo plano y con el proceso cerrado, y verifica el último resultado y la baja. Repite en Esquinas y Rounds. Tras **Forzar detención** en ajustes, Android exige volver a abrir la app para reanudar la recepción. La aceptación de FCM y la entrega al dispositivo son comprobaciones distintas. [Recepción en Android](https://firebase.google.com/docs/cloud-messaging/android/receive-messages) · [Cierre forzado](https://firebase.google.com/docs/cloud-messaging/flutter/receive-messages)
 
-El seguimiento desde la cartelera real se habilita con `EXPO_PUBLIC_ROUNDX_LIVE_ACTIVITIES=1` y un Worker configurado en modo `cito` con las credenciales FCM. El laboratorio y la cartelera real usan el mismo receptor y endpoints distintos.
+El seguimiento desde la cartelera real se habilita con `EXPO_PUBLIC_ROUNDX_LIVE_ACTIVITIES=1` en la app, `LIVE_ACTIVITIES_MODE=cito` y `LIVE_ACTIVITIES_ANDROID_ENABLED=1` en el Worker, y los secretos de FCM. El laboratorio y la cartelera real usan el mismo receptor y endpoints distintos. [Piloto de FCM alojado y plan de despliegue](./fcm-cloudflare.md)
 
 ## Alcance de la verificación
 

@@ -6,9 +6,32 @@ import { applyLiveEvent, isEventWindow, selectLive } from '../src/services/liveM
 import { formatClock, formatEventDate, formatEventTime, formatPct, formatValue, getMonthKey, sumRoundStats } from '../src/utils/formatters.ts';
 import { fightComparisonRows, formatDivisionLimit } from '../src/utils/fighter-comparison.ts';
 import { bustAspectRatio, pairedPortraitHeight, preferredStandingPortrait, ufcPortraitCdn } from '../src/components/fighters/portrait-source.ts';
+import { getAndroidLabOrigin, matchesAndroidLabOrigin } from '../src/features/live-activities/android-lab-origin.ts';
 import { fixtures, sampleTime } from './mma-fixtures.mjs';
 
 const base = 'https://test.roundx.invalid';
+
+test('Android FCM lab blocks a stale local bundle when launched for a hosted origin', () => {
+  const hosted = 'https://fcm-pilot.example.com';
+  const local = getAndroidLabOrigin('http://127.0.0.1:8787');
+  assert.equal(local, 'http://127.0.0.1:8787');
+  assert.equal(matchesAndroidLabOrigin(local, hosted), false);
+  assert.equal(matchesAndroidLabOrigin(local, undefined), true);
+  assert.equal(matchesAndroidLabOrigin(local, local), true);
+
+  const remote = getAndroidLabOrigin(hosted + '/some-path');
+  assert.equal(remote, hosted);
+  assert.equal(matchesAndroidLabOrigin(remote, hosted), true);
+  assert.equal(matchesAndroidLabOrigin(remote, [hosted, hosted]), false);
+  assert.equal(matchesAndroidLabOrigin(remote, ''), false);
+
+  for (const invalid of [undefined, 'invalid', 'http://fcm-pilot.example.com', 'http://127.0.0.1:9999', 'https://user@fcm-pilot.example.com']) {
+    assert.equal(getAndroidLabOrigin(invalid), null);
+  }
+  assert.equal(matchesAndroidLabOrigin(null, hosted), false);
+  assert.equal(matchesAndroidLabOrigin(null, undefined), false);
+});
+
 function harness(payloads = fixtures) {
   const disk = new Map();
   const storage = {

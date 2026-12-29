@@ -27,7 +27,7 @@ export default defineConfig({
 					remoteBindings: false,
 					miniflare: {
 						bindings: {
-							...apns, ...fcm, CITO_API_KEY: "fixture-key", LIVE_ACTIVITIES_MODE: "cito",
+							...apns, ...fcm, CITO_API_KEY: "fixture-key", LIVE_ACTIVITIES_MODE: "cito", LIVE_ACTIVITIES_ANDROID_ENABLED: "1",
 							APNS_ENVIRONMENT: "sandbox", RAF_RANKINGS_PRIVATE: "0", RAF_RANKINGS_FEED_URL: "https://rankings.example.test/raf",
 						},
 						outboundService,
@@ -56,6 +56,20 @@ export default defineConfig({
 					},
 				})],
 				test: { name: "android-activity-lab", include: ["test/android-activity-lab.spec.ts"] },
+			},
+			{
+				plugins: [cloudflareTest({
+					wrangler: { configPath: "./wrangler.jsonc", environment: "android-activity-pilot" },
+					remoteBindings: false,
+					miniflare: {
+						bindings: {
+							...fcm, LIVE_ACTIVITIES_DEMO_KEY: "a".repeat(64),
+							FCM_PILOT_ALLOWED_IPS: "192.0.2.61, 2001:db8::1",
+						},
+						outboundService,
+					},
+				})],
+				test: { name: "android-activity-pilot", include: ["test/android-activity-lab.spec.ts"] },
 			},
 		],
 	},
