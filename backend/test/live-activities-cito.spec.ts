@@ -13,13 +13,13 @@ const store = () => env.MMA_DATA.getByName("cito-ufc-v1");
 const object = () => env.LIVE_ACTIVITY_EVENTS.getByName(event);
 const quota = () => runInDurableObject(store(), (_object, state) => state.storage.kv.get("quota") ?? null);
 
-async function subscribe(owner: string, token: string) {
-	return exports.default.fetch(`https://roundx.test/v1/live-activities/${event}/subscription`, {
+async function subscribe(owner: string, token: string, platform = "") {
+	return exports.default.fetch(`https://roundx.test/v1/live-activities/${event}${platform}/subscription`, {
 		method: "PUT",
 		headers: {
 			"CF-Connecting-IP": "192.0.2.48", "Authorization": `Bearer ${owner}`, "Content-Type": "application/json",
 		},
-		body: JSON.stringify({ token, version: Date.now() }),
+		body: JSON.stringify({ version: Date.now(), ...(platform ? { fid: token, expiresAtMs: Date.now() + 60_000 } : { token }) }),
 	});
 }
 
@@ -28,9 +28,11 @@ afterEach(async () => {
 	vi.unstubAllGlobals();
 });
 
-it("starts polling only after APNs verifies a token and shares one Cito refresh across devices", async () => {
+it("starts polling after verifying a token and shares one Cito refresh across APNs and FCM", async () => {
 	const cito: string[] = [];
 	const pushes: string[] = [];
+	const android: Record<string, string>[] = [];
+	const apns: unknown[] = [];
 	const card = {
 		...scheduledEvent(Date.now() - 60_000),
 		bouts: [{ ...completedFight, status: "scheduled", eventSlug: event, winnerFighterSlug: null, method: null }],
@@ -41,7 +43,13 @@ it("starts polling only after APNs verifies a token and shares one Cito refresh 
 		if (url.host === "api.sandbox.push.apple.com") {
 			const token = url.pathname.split("/").at(-1)!;
 			pushes.push(token);
+			apns.push((await request.json<{ aps: { "content-state": unknown } }>()).aps["content-state"]);
 			return token === invalid ? Response.json({ reason: "BadDeviceToken" }, { status: 400 }) : new Response(null);
+		}
+		if (url.host === "oauth2.googleapis.com") return Response.json({ access_token: "fixture", expires_in: 3600 });
+		if (url.host === "fcm.googleapis.com") {
+			android.push((await request.json<{ message: { data: Record<string, string> } }>()).message.data);
+			return Response.json({ name: "fixture" });
 		}
 		if (url.host === "www.ufc.com" || url.host === "www.ufcespanol.com") return new Response(null, { status: 404 });
 		expect(url.host).toBe("api.citoapi.com");
@@ -67,10 +75,14 @@ it("starts polling only after APNs verifies a token and shares one Cito refresh 
 	for (const [owner, token] of [["11", one], ["22", two]]) {
 		expect((await subscribe(subscriber(owner), token)).status).toBe(200);
 	}
+	expect((await subscribe(subscriber("33"), `c${"x".repeat(21)}`, "/android")).status).toBe(200);
 	expect(await runDurableObjectAlarm(object())).toBe(true);
 	expect(cito).toEqual([upcoming]);
 	expect(pushes).toEqual([invalid, one, two]);
+	expect(android).toHaveLength(1);
 	expect(await runDurableObjectAlarm(object())).toBe(true);
 	expect(cito).toEqual([upcoming, board]);
 	expect(pushes).toEqual([invalid, one, two, one, two]);
+	expect(android).toHaveLength(2);
+	expect(JSON.parse(android[1].snapshot)).toEqual(apns.at(-1));
 });

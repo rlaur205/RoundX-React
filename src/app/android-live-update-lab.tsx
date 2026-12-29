@@ -1,11 +1,12 @@
 import { Redirect, Stack, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { androidLiveUpdateStyleLabels } from '@/i18n/android-live-updates';
 import { androidLabLabels } from '@/features/live-activities/android-lab-labels';
 import { useI18n } from '@/i18n/I18nContext';
-import { androidLiveUpdates } from '@/features/live-activities/android';
+import { androidLiveUpdates, requestAndroidLiveUpdates } from '@/features/live-activities/android';
+import { androidDemoEventId, startRemoteAndroidUpdate } from '@/features/live-activities/remote';
 import type { FightSnapshot } from '@/features/live-activities/contract';
 import { canFinishDemoEvent, demoEvent, demoEventEndTime, demoUpcoming, demoUpdate, type DemoAction } from '@/features/live-activities/demo';
 import { useTheme } from '@/theme/ThemeContext';
@@ -14,6 +15,7 @@ import reference from '../../modules/roundx-live-activities/widget/Assets.xcasse
 
 const eventId = demoEvent.eventId!;
 const activity = androidLiveUpdates;
+const remoteUrl = process.env.EXPO_PUBLIC_ROUNDX_ANDROID_ACTIVITY_LAB_URL?.trim();
 
 export default function AndroidLiveUpdateLabRoute() {
   if (!__DEV__ || process.env.EXPO_OS !== 'android') return <Redirect href="/" />;
@@ -31,6 +33,11 @@ function AndroidLiveUpdateLab() {
   const [error, setError] = useState<'read' | 'action' | null>(null);
   const [snapshot, setSnapshot] = useState<FightSnapshot | null>(null);
   const [presentation, setPresentation] = useState<'promoted' | 'standard' | null>(null);
+  const [remote, setRemote] = useState<{
+    status: Awaited<ReturnType<NonNullable<typeof activity>['remoteStatus']>>;
+    sample: FightSnapshot | null;
+    visible: boolean;
+  } | null>(null);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
 
@@ -40,6 +47,12 @@ function AndroidLiveUpdateLab() {
     if (busy.current) return;
     setSnapshot(sample);
     setPresentation(shown);
+    if (remoteUrl && await activity.remoteAvailable()) {
+      const [status, sample, presentation] = await Promise.all([
+        activity.remoteStatus(androidDemoEventId), activity.snapshot(androidDemoEventId), activity.presentation(androidDemoEventId),
+      ]);
+      if (!busy.current) setRemote({ status, sample, visible: presentation !== null });
+    }
   }, []);
 
   useEffect(() => {
@@ -74,12 +87,7 @@ function AndroidLiveUpdateLab() {
   const actions: [string, () => Promise<void>][] = [];
   if (activity && !snapshot && Number(Platform.Version) >= 33) {
     const start = async () => {
-      const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
-      if (!await PermissionsAndroid.check(permission)
-        && await PermissionsAndroid.request(permission) !== PermissionsAndroid.RESULTS.GRANTED) {
-        throw new Error(labels.actionError);
-      }
-      if (!await activity.isEnabled()) throw new Error(labels.actionError);
+      if (!await requestAndroidLiveUpdates()) throw new Error(labels.actionError);
       const previous = reference.snapshot.lastBout;
       await activity.start(demoEvent, {
         ...demoUpcoming(),
@@ -140,6 +148,13 @@ function AndroidLiveUpdateLab() {
       [labels.dismiss, () => activity.dismiss(eventId)],
     );
   }
+  const spanish = locale.startsWith('es');
+  if (activity && remoteUrl && remote) {
+    actions.push(remote.visible
+      ? [spanish ? 'Cerrar prueba FCM' : 'Dismiss FCM test', () => activity.dismiss(androidDemoEventId)]
+      : [spanish ? 'Iniciar prueba remota FCM' : 'Start remote FCM test',
+        () => startRemoteAndroidUpdate(remoteUrl, androidDemoEventId)]);
+  }
   if (activity) actions.push([styleTitle, async () => { router.push('/settings'); }]);
   if (activity && Number(Platform.Version) >= 36) {
     actions.push([labels.promotionSettings, () => activity.openPromotionSettings()]);
@@ -159,6 +174,13 @@ function AndroidLiveUpdateLab() {
       </Text>
       {presentation && <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
         {presentation === 'promoted' ? labels.promoted : labels.compatible}
+      </Text>}
+      {remoteUrl && <Text accessibilityLiveRegion="polite" style={{ color: colors.textSecondary }}>
+        {remote?.status === 'registered' ? (spanish ? 'FCM · Suscripción registrada' : 'FCM · Subscription registered')
+          : remote?.status === 'pending' ? (spanish ? 'FCM · Registro pendiente' : 'FCM · Registration pending')
+            : remote?.status === 'unavailable' || !remote ? (spanish ? 'FCM no disponible' : 'FCM unavailable')
+              : (spanish ? 'FCM · Datos simulados' : 'FCM · Simulated data')}
+        {remote?.sample?.bout ? ` · ${remote.sample.bout.left.shortName} / ${remote.sample.bout.right.shortName}` : ''}
       </Text>}
       {actions.map(([title, action]) => (
         <Pressable key={title} accessibilityRole="button" disabled={pending}

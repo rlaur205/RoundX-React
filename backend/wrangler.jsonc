@@ -54,6 +54,26 @@
 			"ratelimits": [
 				{ "name": "API_RATE_LIMIT", "namespace_id": "17302402", "simple": { "limit": 120, "period": 60 } }
 			]
+		},
+		"android-activity-lab": {
+			"name": "roundx-api-android-activity-lab",
+			"vars": {
+				"LIVE_ACTIVITIES_MODE": "demo",
+				"LIVE_ACTIVITIES_DEMO_TRANSPORT": "fcm",
+				"CITO_MONTHLY_BUDGET": "500",
+				"LIVE_REFRESH_SECONDS": "360",
+				"RAF_RANKINGS_PRIVATE": "1"
+			},
+			"secrets": { "required": ["FCM_PROJECT_ID", "FCM_CLIENT_EMAIL", "FCM_PRIVATE_KEY", "LIVE_ACTIVITIES_DEMO_KEY"] },
+			"durable_objects": {
+				"bindings": [
+					{ "name": "MMA_DATA", "class_name": "MmaDataStore" },
+					{ "name": "LIVE_ACTIVITY_EVENTS", "class_name": "LiveActivityEvent" }
+				]
+			},
+			"ratelimits": [
+				{ "name": "API_RATE_LIMIT", "namespace_id": "17302403", "simple": { "limit": 120, "period": 60 } }
+			]
 		}
 	}
 }

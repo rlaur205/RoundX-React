@@ -1,16 +1,4 @@
-import type { FightSnapshot } from "../../../src/features/live-activities/contract";
-
-export interface PushUpdate {
-	snapshot: FightSnapshot;
-	timestamp: number;
-	end: boolean;
-	important: boolean;
-}
-
-export type Delivery = "accepted" | "invalid" | "throttled" | "unavailable" | "rejected";
-export interface ActivityTransport {
-	send(token: string, update: PushUpdate): Promise<Delivery>;
-}
+import type { ActivityTransport, Delivery, PushUpdate } from "./transport";
 
 export type ApnsEnv = {
 	APNS_TEAM_ID?: string;

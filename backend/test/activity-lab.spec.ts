@@ -171,3 +171,21 @@ describe("Live Activity sandbox", () => {
 		expect(await status()).toMatchObject({ subscribers: 1, accepted: 1 });
 	});
 });
+
+it("migrates persisted APNs subscriptions without losing their owner or token", async () => {
+	await runInDurableObject(object(), (_instance, state) => {
+		const sql = state.storage.sql;
+		sql.exec("DROP TABLE subscriptions");
+		sql.exec(`CREATE TABLE subscriptions (
+			device TEXT PRIMARY KEY, token TEXT UNIQUE, version INTEGER NOT NULL, expires INTEGER NOT NULL,
+			sent INTEGER NOT NULL DEFAULT 0, retry INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0
+		)`);
+		sql.exec("INSERT INTO subscriptions (device, token, version, expires) VALUES (?, ?, ?, ?)",
+			"legacy-installation", oldToken, now, now + minute);
+	});
+	await evictDurableObject(object());
+	expect(await runInDurableObject(object(), (_instance, state) =>
+		state.storage.sql.exec("SELECT device, platform, token FROM subscriptions").one()))
+		.toMatchObject({ device: "legacy-installation", platform: "apns", token: oldToken });
+	expect(await status()).toMatchObject({ subscribers: 1 });
+});

@@ -11,6 +11,11 @@ const apns = {
 	APNS_TEAM_ID: "fixture-team",
 	APNS_BUNDLE_ID: "com.roundx.fixture",
 };
+const fcm = {
+	FCM_PROJECT_ID: "roundx-fcm-fixture",
+	FCM_CLIENT_EMAIL: "sender@roundx-fcm-fixture.iam.gserviceaccount.com",
+	FCM_PRIVATE_KEY: generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({ type: "pkcs8", format: "pem" }),
+};
 const outboundService = () => new Response("Unexpected external request in tests", { status: 599 });
 
 export default defineConfig({
@@ -22,13 +27,13 @@ export default defineConfig({
 					remoteBindings: false,
 					miniflare: {
 						bindings: {
-							...apns, CITO_API_KEY: "fixture-key", LIVE_ACTIVITIES_MODE: "cito",
+							...apns, ...fcm, CITO_API_KEY: "fixture-key", LIVE_ACTIVITIES_MODE: "cito",
 							APNS_ENVIRONMENT: "sandbox", RAF_RANKINGS_PRIVATE: "0", RAF_RANKINGS_FEED_URL: "https://rankings.example.test/raf",
 						},
 						outboundService,
 					},
 				})],
-				test: { name: "api", include: ["test/**/*.spec.ts"], exclude: ["test/activity-lab.spec.ts"] },
+				test: { name: "api", include: ["test/**/*.spec.ts"], exclude: ["test/activity-lab.spec.ts", "test/android-activity-lab.spec.ts"] },
 			},
 			{
 				plugins: [cloudflareTest({
@@ -40,6 +45,17 @@ export default defineConfig({
 					},
 				})],
 				test: { name: "activity-lab", include: ["test/activity-lab.spec.ts"] },
+			},
+			{
+				plugins: [cloudflareTest({
+					wrangler: { configPath: "./wrangler.jsonc", environment: "android-activity-lab" },
+					remoteBindings: false,
+					miniflare: {
+						bindings: { ...fcm, LIVE_ACTIVITIES_DEMO_KEY: "a".repeat(64) },
+						outboundService,
+					},
+				})],
+				test: { name: "android-activity-lab", include: ["test/android-activity-lab.spec.ts"] },
 			},
 		],
 	},

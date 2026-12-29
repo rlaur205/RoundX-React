@@ -13,7 +13,10 @@ class RoundXLiveUpdatesModule : Module() {
     Name("RoundXLiveUpdates")
 
     OnActivityEntersForeground {
-      if (Build.VERSION.SDK_INT >= 33) appContext.reactContext?.let { LiveUpdates.get(it).refreshAll() }
+      if (Build.VERSION.SDK_INT >= 33) appContext.reactContext?.let {
+        LiveUpdates.get(it).refreshAll()
+        RemoteLiveUpdates.get(it).reconcile()
+      }
     }
 
     AsyncFunction("isEnabled") { updates.enabled() }.runOnQueue(Queues.MAIN)
@@ -28,6 +31,18 @@ class RoundXLiveUpdatesModule : Module() {
 
     AsyncFunction("start") { attributes: String, snapshot: String ->
       updates.start(JSONObject(attributes), FightState(JSONObject(snapshot)))
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("remoteAvailable") {
+      RemoteLiveUpdates.get(requireNotNull(appContext.reactContext)).available()
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("remoteStatus") { eventId: String ->
+      RemoteLiveUpdates.get(requireNotNull(appContext.reactContext)).load(eventId)?.takeIf { it.following }?.status
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("startRemote") { attributes: String, snapshot: String, endpoint: String, revision: Long ->
+      updates.startRemote(JSONObject(attributes), FightState(JSONObject(snapshot)), endpoint, revision)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("update") { eventId: String, snapshot: String ->

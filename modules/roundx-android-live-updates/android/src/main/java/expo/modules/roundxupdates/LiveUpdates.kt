@@ -27,6 +27,8 @@ internal class FightSession(val json: JSONObject) {
   val nonce = json.getString("nonce")
   val expires = json.getLong("expires")
   val ended = json.optBoolean("ended")
+  val revision = json.optLong("revision", -1L)
+  val remote = revision >= 0
   val state = FightState(json.getJSONObject("state"))
 
   fun withState(state: FightState): FightSession =
@@ -71,10 +73,22 @@ internal class LiveUpdates private constructor(private val context: Context) {
     return context.createConfigurationContext(configuration)
   }
 
-  fun start(attributes: JSONObject, state: FightState) {
+  fun start(attributes: JSONObject, state: FightState) = start(attributes, state, null, 0)
+
+  fun startRemote(attributes: JSONObject, state: FightState, endpoint: String, revision: Long) {
+    require(revision in 0..(System.currentTimeMillis() / 1000 + 60))
+    val id = requireNotNull(attributes.text("eventId"))
+    val remote = RemoteLiveUpdates.get(context)
+    require(remote.available() && remote.validEndpoint(id, endpoint))
+    require(attributes.optBoolean("isDemo") == (id == ANDROID_DEMO_EVENT))
+    start(attributes, state, endpoint, revision)
+  }
+
+  private fun start(attributes: JSONObject, state: FightState, endpoint: String?, revision: Long) {
     require(enabled()) { "Activa las notificaciones de RoundX en los ajustes de Android." }
     val id = requireNotNull(attributes.text("eventId")) { "Falta el identificador del evento." }
-    require(id.length <= 120 && state.phase != "finished" && state.sampledAt <= System.currentTimeMillis() + 60_000)
+    require(id.length <= 120 && (endpoint != null || state.phase != "finished") &&
+      state.sampledAt <= System.currentTimeMillis() + 60_000)
     val isDemo = attributes.optBoolean("isDemo")
     val existing = load(id)
     require(existing == null || existing.ended || !visible(existing)) { "Ya estás siguiendo este evento." }
@@ -87,11 +101,49 @@ internal class LiveUpdates private constructor(private val context: Context) {
       .put("nonce", UUID.randomUUID().toString())
       .put("expires", System.currentTimeMillis() + SESSION_DURATION)
       .put("state", state.json))
-    publish(session)
+    if (endpoint == null) {
+      publish(session)
+    } else {
+      session.json.put("revision", revision)
+      val remoteSession = FightSession(session.json)
+      try {
+        publish(remoteSession)
+        RemoteLiveUpdates.get(context).start(id, endpoint, remoteSession.expires)
+      } catch (error: Exception) {
+        clear(remoteSession)
+        throw error
+      }
+    }
+  }
+
+  fun applyRemote(id: String, payload: JSONObject) {
+    val session = active(id)?.takeIf { it.remote } ?: return
+    val now = System.currentTimeMillis()
+    val version = payload.optLong("revision", -1L)
+    if (version <= session.revision || version > now / 1000 + 60) return
+    val state = runCatching { FightState(payload.getJSONObject("snapshot")) }.getOrNull() ?: return
+    val end = payload.optBoolean("end")
+    val previous = session.state
+    if (state.sampledAt > now + 60_000) return
+    // A later publication can skip intermediate pushes. Its complete snapshot supersedes
+    // local history, subject to the same bout and round ordering.
+    if (!end && (state.order < previous.order || (state.order == previous.order &&
+        (state.id != previous.id || (previous.phase == "finished" && state.phase != "finished") ||
+          (state.phase != "finished" && (state.round ?: 0) < (previous.round ?: 0)))))) return
+    val finalExpiry = version * 1000 + RESULT_DURATION
+    if (end && (state.phase != "finished" || finalExpiry <= now)) {
+      clear(session)
+      return
+    }
+    val json = JSONObject(session.json.toString()).put("revision", version).put("state", state.json)
+    if (end) json.put("ended", true).put("expires", finalExpiry)
+    publish(FightSession(json))
+    if (end) RemoteLiveUpdates.get(context).stop(id)
   }
 
   fun update(id: String, snapshot: FightState) {
     val session = requireNotNull(active(id)) { "Esta actividad ya no está activa." }
+    require(!session.remote) { "Esta actividad se actualiza de forma remota." }
     require(snapshot.sampledAt <= System.currentTimeMillis() + 60_000) { "La muestra tiene una fecha futura." }
     publish(session.withState(snapshot.after(session.state)))
   }
@@ -106,6 +158,7 @@ internal class LiveUpdates private constructor(private val context: Context) {
 
   fun finish(id: String, confirmedAt: Long) {
     val session = requireNotNull(active(id)) { "Esta actividad ya no está activa." }
+    require(!session.remote) { "Esta actividad se actualiza de forma remota." }
     require(session.state.phase == "finished" && confirmedAt >= session.state.sampledAt) { "Confirma el resultado antes de finalizar." }
     val finalState = JSONObject(session.state.json.toString()).apply { remove("nextBout") }
     publish(FightSession(JSONObject(session.json.toString())
@@ -189,7 +242,7 @@ internal class LiveUpdates private constructor(private val context: Context) {
     val pending = callback(session, REFRESH)
     alarm.cancel(pending)
     if (session.ended) return // The platform handles removal of the final result.
-    val deadline = listOfNotNull(session.state.deadline, session.state.staleAt)
+    val deadline = listOfNotNull(session.state.deadline, session.state.staleAt, session.expires.takeIf { session.remote })
       .filter { it > now }.minOrNull() ?: return
     val delay = deadline - now
     val runnable = Runnable {
@@ -236,6 +289,7 @@ internal class LiveUpdates private constructor(private val context: Context) {
     alarm.cancel(callback(session, REFRESH))
     prefs.edit().remove(session.id).apply()
     manager.cancel(session.tag(), UPDATE_ID)
+    if (session.remote) RemoteLiveUpdates.get(context).stop(session.id)
   }
 
   private fun FightSession.tag() = "roundx-event:$id"

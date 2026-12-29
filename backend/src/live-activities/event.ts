@@ -5,24 +5,39 @@ import { demoEvent, demoUpcoming, demoUpdate, type DemoAction } from "../../../s
 import type { ActivityCard, ReadResult } from "../data-store";
 import type { LiveBoard } from "../mma";
 import { DAY, HOUR, MINUTE } from "../quota";
-import { ApnsTransport, apnsConfigured, type ApnsEnv, type PushUpdate } from "./apns";
+import { ApnsTransport, apnsConfigured, type ApnsEnv } from "./apns";
 import { activityStart, citoSnapshot } from "./cito-source";
+import { FcmTransport, fcmConfigured, type FcmEnv } from "./fcm";
+import type { ActivityTransport, Platform, PushUpdate } from "./transport";
 
 export const DEMO_EVENT = demoEvent.eventId!;
-const duration = 8 * HOUR;
+export const ANDROID_DEMO_EVENT = `${DEMO_EVENT}-android`;
+export const subscriptionDuration = 8 * HOUR;
 export const subscriptionHistory = DAY;
 const batchSize = 24;
 const demoSteps = ["startBout", "nearBell", "bell", "startRound", "pause", "resync", "resume",
 	"submission", "startBout", "resync", "submission", "end"] as const satisfies readonly (DemoAction | "end")[];
 
-export type LiveActivitiesEnv = Omit<Env, "LIVE_ACTIVITIES_MODE" | "APNS_ENVIRONMENT"> & ApnsEnv & {
+export type LiveActivitiesEnv = Omit<Env, "LIVE_ACTIVITIES_MODE" | "APNS_ENVIRONMENT"> & ApnsEnv & FcmEnv & {
 	LIVE_ACTIVITIES_MODE?: string;
+	LIVE_ACTIVITIES_DEMO_TRANSPORT?: string;
 	LIVE_ACTIVITIES_DEMO_KEY?: string;
 	CITO_LIVE_CLOCK_MODE?: string;
 	CITO_LIVE_BOUT_DETAILS?: string;
 };
 
+export function activityEnabled(env: LiveActivitiesEnv, eventId: string, platform: Platform): boolean {
+	const configured = platform === "apns" ? apnsConfigured(env) : fcmConfigured(env);
+	if (!configured) return false;
+	if (eventId !== DEMO_EVENT && eventId !== ANDROID_DEMO_EVENT) return env.LIVE_ACTIVITIES_MODE === "cito";
+	if (env.LIVE_ACTIVITIES_MODE !== "demo") return false;
+	return platform === "fcm"
+		? eventId === ANDROID_DEMO_EVENT && env.LIVE_ACTIVITIES_DEMO_TRANSPORT === "fcm"
+		: eventId === DEMO_EVENT && env.LIVE_ACTIVITIES_DEMO_TRANSPORT !== "fcm" && env.APNS_ENVIRONMENT === "sandbox";
+}
+
 type Subscription = {
+	platform: Platform;
 	device: string;
 	token: string | null;
 	version: number;
@@ -39,32 +54,62 @@ const rejected = (status: number) => json({ error: "live_activity_unavailable" }
 export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 	private readonly sql = this.ctx.storage.sql;
 	private readonly kv = this.ctx.storage.kv;
-	private readonly transport = new ApnsTransport(this.env);
+	private readonly transports: Record<Platform, ActivityTransport> = {
+		apns: new ApnsTransport(this.env),
+		fcm: new FcmTransport(this.env),
+	};
 
 	constructor(ctx: DurableObjectState, env: LiveActivitiesEnv) {
 		super(ctx, env);
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS subscriptions (
 			device TEXT PRIMARY KEY, token TEXT UNIQUE, version INTEGER NOT NULL, expires INTEGER NOT NULL,
-			sent INTEGER NOT NULL DEFAULT 0, retry INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0
+			sent INTEGER NOT NULL DEFAULT 0, retry INTEGER NOT NULL DEFAULT 0, verified INTEGER NOT NULL DEFAULT 0, platform TEXT NOT NULL DEFAULT 'apns'
 		)`);
+		if (!this.sql.exec("PRAGMA table_info(subscriptions)").toArray().some((column) => column.name === "platform")) {
+			this.sql.exec("ALTER TABLE subscriptions ADD COLUMN platform TEXT NOT NULL DEFAULT 'apns'");
+		}
 	}
 
 	private get publication() { return this.kv.get<PushUpdate>("publication"); }
 	private get eventId() { return this.ctx.id.name!; }
-	private get demo() { return this.eventId === DEMO_EVENT; }
+	private get demo() { return this.eventId === DEMO_EVENT || this.eventId === ANDROID_DEMO_EVENT; }
 	private get data() { return this.env.MMA_DATA.getByName("cito-ufc-v1"); }
 
 	async initial(): Promise<ActivityStart | undefined> {
-		const saved = this.publication;
-		if (saved?.end) return;
-		if (this.demo) return { attributes: { ...demoEvent, event: "RoundX APNs · Simulación" }, snapshot: saved?.snapshot ?? demoUpcoming() };
-		const [card, live] = await Promise.all([this.data.readActivityCard(this.eventId), this.data.readActivityLive()]);
-		if (!card?.window) return;
-		const snapshot = saved?.snapshot ?? this.project(card, live)?.snapshot;
-		return snapshot && activityStart(card.event, snapshot);
+		return (await this.readStart(false))?.start;
 	}
 
-	async subscribe(device: string, token: string | null, version: number): Promise<ActivityReply> {
+	async androidSnapshot() {
+		const current = await this.readStart(true);
+		if (!current) return;
+		const { start, publication } = current;
+		return { ...start, revision: publication?.timestamp ?? this.kv.get<number>("revisionFloor") ?? 0, end: publication?.end ?? false };
+	}
+
+	private async readStart(android: boolean) {
+		if (this.demo) {
+			const publication = this.publication;
+			if (publication?.end && !android) return;
+			const event = android ? "RoundX FCM · Simulación" : "RoundX APNs · Simulación";
+			return {
+				start: { attributes: { ...demoEvent, eventId: this.eventId, event }, snapshot: publication?.snapshot ?? demoUpcoming() },
+				publication,
+			};
+		}
+		if (!android && this.publication?.end) return;
+		const card = await this.data.readActivityCard(this.eventId);
+		let publication = this.publication;
+		if (!card || (!card.window && !(android && publication)) || (publication?.end && !android)) return;
+		const live = publication ? undefined : await this.data.readActivityLive();
+		publication = this.publication;
+		if (!android && publication?.end) return;
+		const snapshot = publication?.snapshot ?? (live && this.project(card, live)?.snapshot);
+		const start = snapshot && activityStart(card.event, snapshot);
+		if (start) return { start, publication };
+	}
+
+	async subscribe(device: string, token: string | null, version: number, platform: Platform = "apns",
+		expiresAt?: number): Promise<ActivityReply> {
 		const now = Date.now();
 		const initial = token && !this.publication ? await this.initial() : undefined;
 		if (token && this.publication?.end) return rejected(410);
@@ -82,9 +127,9 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 		}
 		if (initial && !this.publication && !this.demo) this.publish(initial.snapshot, false);
 		const sameToken = token !== null && token === previous?.token;
-		this.sql.exec("INSERT OR REPLACE INTO subscriptions VALUES (?, ?, ?, ?, ?, ?, ?)",
-			device, token, version, sameToken ? previous.expires : now + duration,
-			sameToken && previous.verified ? previous.sent : 0, sameToken ? previous.retry : 0, sameToken ? previous.verified : 0);
+		this.sql.exec("INSERT OR REPLACE INTO subscriptions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+			device, token, version, Math.min(sameToken ? previous.expires : now + subscriptionDuration, expiresAt ?? Infinity),
+			sameToken && previous.verified ? previous.sent : 0, sameToken ? previous.retry : 0, sameToken ? previous.verified : 0, platform);
 		await this.schedule(now + 1000);
 		return json({ registered: token !== null });
 	}
@@ -123,6 +168,8 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 	async reset(): Promise<ActivityReply> {
 		this.prune(Date.now());
 		if (this.count() > 0) return rejected(409);
+		const previous = this.publication;
+		if (previous && this.eventId === ANDROID_DEMO_EVENT) this.kv.put("revisionFloor", previous.timestamp);
 		this.kv.delete("step");
 		this.kv.delete("publication");
 		this.kv.delete("results");
@@ -134,9 +181,10 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 		return this.sql.exec<{ total: number }>("SELECT COUNT(token) AS total FROM subscriptions").one().total;
 	}
 
-	private canPoll(): boolean {
+	private canPoll(apns: boolean, fcm: boolean): boolean {
 		if (this.demo || this.publication?.end) return false;
-		return this.sql.exec("SELECT 1 FROM subscriptions WHERE token IS NOT NULL AND verified = 1 LIMIT 1").toArray().length > 0;
+		return this.sql.exec("SELECT 1 FROM subscriptions WHERE token IS NOT NULL AND verified = 1 AND platform IN (?, ?) LIMIT 1",
+			apns ? "apns" : "", fcm ? "fcm" : "").toArray().length > 0;
 	}
 
 	private prune(now: number) {
@@ -169,7 +217,7 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 		const highAt = this.kv.get<number>("highAt") ?? 0;
 		const important = transition && now - highAt >= 120;
 		if (important) this.kv.put("highAt", now);
-		const timestamp = Math.max(now, (previous?.timestamp ?? 0) + 1);
+		const timestamp = Math.max(now, (previous?.timestamp ?? this.kv.get<number>("revisionFloor") ?? 0) + 1);
 		this.kv.delete("results");
 		this.kv.put<PushUpdate>("publication", { snapshot, end, timestamp, important });
 	}
@@ -238,41 +286,39 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 	async alarm() {
 		const now = Date.now();
 		this.prune(now);
-		if (!apnsConfigured(this.env) || (this.demo
-			? this.env.LIVE_ACTIVITIES_MODE !== "demo" || this.env.APNS_ENVIRONMENT !== "sandbox"
-			: this.env.LIVE_ACTIVITIES_MODE !== "cito")) {
-			const expiry = this.nextExpiry();
-			if (expiry !== null) await this.schedule(expiry);
-			return;
-		}
+		const apns = activityEnabled(this.env, this.eventId, "apns");
+		const fcm = activityEnabled(this.env, this.eventId, "fcm");
+		const platforms = [apns ? "apns" : "", fcm ? "fcm" : ""] as const;
 		let update = this.publication;
-		if (this.canPoll() && (this.kv.get<number>("pollAt") ?? 0) <= now) {
+		if (this.canPoll(apns, fcm) && (this.kv.get<number>("pollAt") ?? 0) <= now) {
 			await this.refresh(now);
 			update = this.publication;
 		}
 		if (update) {
 			const pending = this.sql.exec<Subscription>(
-				"SELECT * FROM subscriptions WHERE token IS NOT NULL AND sent < ? AND retry <= ? LIMIT ?",
-				update.timestamp, now, batchSize,
+				"SELECT * FROM subscriptions WHERE token IS NOT NULL AND sent < ? AND retry <= ? AND platform IN (?, ?) LIMIT ?",
+				update.timestamp, now, ...platforms, batchSize,
 			).toArray();
 			for (let i = 0; i < pending.length; i += 4) {
 				await Promise.all(pending.slice(i, i + 4).map((row) => this.deliver(row, update)));
 			}
 		}
 		const retry = this.sql.exec<{ time: number | null }>(
-			"SELECT MIN(retry) AS time FROM subscriptions WHERE token IS NOT NULL AND sent < ?", this.publication?.timestamp ?? 0,
+			"SELECT MIN(retry) AS time FROM subscriptions WHERE token IS NOT NULL AND sent < ? AND platform IN (?, ?)",
+			this.publication?.timestamp ?? 0, ...platforms,
 		).one().time;
-		const pollAt = this.canPoll() ? this.kv.get<number>("pollAt") ?? now : Infinity;
+		const pollAt = this.canPoll(apns, fcm) ? this.kv.get<number>("pollAt") ?? now : Infinity;
 		const wake = Math.min(this.nextExpiry() ?? Infinity, retry ?? Infinity, pollAt);
 		if (Number.isFinite(wake)) await this.schedule(Math.max(Date.now() + 1000, wake));
 	}
 
 	private async deliver(row: Subscription, update: PushUpdate) {
 		// Verify a new registration with the cached snapshot before it can trigger Cito polling.
-		const outbound = !this.demo && !update.end && !row.verified
-			? { ...update, timestamp: Math.max(update.timestamp, Math.floor(Date.now() / 1000)), important: false }
-			: update;
-		const result = await this.transport.send(row.token!, outbound);
+		const bootstrap = !this.demo && !update.end && !row.verified;
+		const outbound = bootstrap ? { ...update, important: false,
+			timestamp: row.platform === "apns" ? Math.max(update.timestamp, Math.floor(Date.now() / 1000)) : update.timestamp } : update;
+		const delivery = await this.transports[row.platform].send(row.token!, outbound, this.eventId, bootstrap);
+		const result = typeof delivery === "string" ? delivery : delivery.status;
 		if (this.demo && this.publication?.timestamp === update.timestamp) {
 			const results = this.kv.get<Record<string, number>>("results") ?? {};
 			results[result] = (results[result] ?? 0) + 1;
@@ -287,7 +333,7 @@ export class LiveActivityEvent extends DurableObject<LiveActivitiesEnv> {
 		} else {
 			const delay = result === "throttled" ? MINUTE : 15 * MINUTE;
 			this.sql.exec("UPDATE subscriptions SET retry = ? WHERE device = ? AND version = ? AND token = ?",
-				Date.now() + delay, ...args);
+				(typeof delivery === "string" ? Date.now() + delay : delivery.retryAt), ...args);
 		}
 	}
 }

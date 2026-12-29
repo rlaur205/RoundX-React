@@ -1,9 +1,9 @@
-import { apnsConfigured } from "./apns";
-import { DEMO_EVENT, subscriptionHistory, type LiveActivitiesEnv } from "./event";
+import { ANDROID_DEMO_EVENT, DEMO_EVENT, activityEnabled, subscriptionDuration, subscriptionHistory, type LiveActivitiesEnv } from "./event";
 
 const encoder = new TextEncoder();
 const hexSecret = /^[a-f0-9]{64}$/;
 const activityToken = /^(?:[a-f0-9]{2}){16,256}$/;
+const fcmInstallation = /^[A-Za-z0-9_-]{1,256}$/;
 
 function activityReply({ body, status }: { body: object; status: number }) {
 	return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -40,21 +40,21 @@ async function jsonBody(request: Request): Promise<Record<string, unknown> | und
 }
 
 export async function activityRoute(request: Request, env: LiveActivitiesEnv, url: URL): Promise<Response> {
-	const path = /^\/v1\/live-activities\/([a-z0-9][a-z0-9-]{0,119})\/(snapshot|subscription|advance|reset|status)$/.exec(url.pathname);
+	const path = /^\/v1\/live-activities\/([a-z0-9][a-z0-9-]{0,119})\/(android\/)?(snapshot|subscription|advance|reset|status)$/.exec(url.pathname);
 	if (!path || url.search) return activityError(404);
-	const [, eventId, action] = path;
-	const demo = eventId === DEMO_EVENT;
-	const allowed = demo ? env.LIVE_ACTIVITIES_MODE === "demo" && env.APNS_ENVIRONMENT === "sandbox"
-		: env.LIVE_ACTIVITIES_MODE === "cito";
-	if (!allowed || !apnsConfigured(env)) return activityError(404);
+	const [, eventId, android, action] = path;
+	const platform = android ? "fcm" : "apns";
+	const demo = eventId === DEMO_EVENT || eventId === ANDROID_DEMO_EVENT;
+	if (!activityEnabled(env, eventId, platform)) return activityError(404);
 
 	const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
 	if (!(await env.API_RATE_LIMIT.limit({ key: `activity:${ip}` })).success) return activityError(429);
 	const bearer = request.headers.get("Authorization")?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-	if (!demo && !await env.MMA_DATA.getByName("cito-ufc-v1").readActivityCard(eventId)) return activityError(404);
+	const card = demo ? undefined : await env.MMA_DATA.getByName("cito-ufc-v1").readActivityCard(eventId);
+	if (!demo && !card) return activityError(404);
 	const object = env.LIVE_ACTIVITY_EVENTS.getByName(eventId);
 	if (action === "snapshot" && request.method === "GET") {
-		const start = await object.initial();
+		const start = android ? await object.androidSnapshot() : await object.initial();
 		return start ? Response.json(start, { headers: { "Cache-Control": "no-store" } }) : activityError(409);
 	}
 	if (action === "subscription" && request.method === "PUT") {
@@ -62,12 +62,18 @@ export async function activityRoute(request: Request, env: LiveActivitiesEnv, ur
 		const body = await jsonBody(request);
 		const now = Date.now();
 		const version = body?.version;
-		const token = body?.token;
+		const token = android ? body?.fid : body?.token;
 		if (typeof version !== "number" || !Number.isSafeInteger(version)
 			|| version < now - subscriptionHistory || version > now + 5 * 60_000
-			|| !(token === null || (typeof token === "string" && activityToken.test(token)))) return activityError(400);
+			|| !(token === null || (typeof token === "string" && (android ? fcmInstallation : activityToken).test(token)))) return activityError(400);
+		const expiry = body?.expiresAtMs;
+		if (android && token !== null && (typeof expiry !== "number" || !Number.isSafeInteger(expiry)
+			|| expiry <= now || expiry > now + subscriptionDuration + 5 * 60_000)) return activityError(400);
 		const device = Array.from(await digest(bearer), (byte) => byte.toString(16).padStart(2, "0")).join("");
-		return activityReply(await object.subscribe(device, token, version));
+		if (android && !(await env.API_RATE_LIMIT.limit({ key: `activity-installation:${device}` })).success) return activityError(429);
+		if (android && token && card && !card.window) return activityError(409);
+		const expiresAt = android && token !== null && typeof expiry === "number" ? expiry : undefined;
+		return activityReply(await object.subscribe(android ? `fcm:${device}` : device, token, version, platform, expiresAt));
 	}
 	if (demo && ((action === "status" && request.method === "GET")
 		|| ((action === "advance" || action === "reset") && request.method === "POST"))) {

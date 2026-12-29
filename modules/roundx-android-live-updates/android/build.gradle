@@ -8,3 +8,8 @@ version = "1.0.0"
 android {
   namespace "expo.modules.roundxupdates"
 }
+
+dependencies {
+  implementation "com.google.firebase:firebase-messaging:26.0.3"
+  implementation "androidx.work:work-runtime:2.11.2"
+}
