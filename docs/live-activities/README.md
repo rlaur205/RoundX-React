@@ -130,4 +130,4 @@ La fuente reutiliza `MmaDataStore`, su deduplicación y sus límites de Cito. El
 
 ## Archivo
 
-Los prototipos [claro](./prototipo-light.png) y [oscuro](./prototipo-dark.png) de la primera versión se conservan como referencia histórica. Aquellas láminas usaron las fotografías de Wikimedia acreditadas en [assets/fixtures](../../assets/fixtures/README.md).
+Las fotografías de muestra están acreditadas en [assets/fixtures](../../assets/fixtures/README.md).
