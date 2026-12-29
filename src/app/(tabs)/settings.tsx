@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/LocalizedText';
 
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
+import { AndroidLiveUpdateStyleSetting } from '@/components/settings/AndroidLiveUpdateStyleSetting';
 import { SettingToggleRow } from '@/components/settings/SettingToggleRow';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { PageHeading, SectionHeading, Wordmark, editorialStyles } from '@/components/ui/Editorial';
@@ -109,6 +110,8 @@ export default function SettingsScreen() {
         </View>
         <Text style={[typography.caption, { color: colors.textMuted }]}>{t.settings.notifPendingNotice}</Text>
       </View>
+
+      <AndroidLiveUpdateStyleSetting />
 
       <View style={styles.section}>
         <SectionHeading title={t.settings.aboutSection} />

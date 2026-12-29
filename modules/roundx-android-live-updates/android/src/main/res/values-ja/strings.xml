@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">試合速報</string>
+    <string name="roundx_update_demo">デモ</string>
+    <string name="roundx_update_upcoming">開始前</string>
+    <string name="roundx_update_live">進行中</string>
+    <string name="roundx_update_intermission">ラウンド間</string>
+    <string name="roundx_update_paused">中断</string>
+    <string name="roundx_update_decision">判定待ち</string>
+    <string name="roundx_update_finished">結果</string>
+    <string name="roundx_update_stale">更新待ち</string>
+    <string name="roundx_update_round">第%1$dラウンド（全%2$d）</string>
+    <string name="roundx_update_prev">前の試合 · %1$s</string>
+    <string name="roundx_update_next">次の試合 · %1$s</string>
+    <string name="roundx_update_draw">引き分け</string>
+    <string name="roundx_update_no_contest">無効試合</string>
+    <string name="roundx_update_significant">有効打</string>
+    <string name="roundx_update_takedowns">テイクダウン</string>
+    <string name="roundx_update_knockdowns">ノックダウン</string>
+    <string name="roundx_update_stop">フォローをやめる</string>
+    <string name="roundx_update_sig_short">有効打</string>
+    <string name="roundx_update_td_short">TD</string>
+    <string name="roundx_update_kd_short">KD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">終了</string>
+    <string name="roundx_update_next_heading">次の試合</string>
+</resources>

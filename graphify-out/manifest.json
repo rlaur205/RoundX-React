@@ -39,10 +39,10 @@
     "ast_empty": true
   },
   "app.json": {
-    "mtime": 1798431962.9829855,
-    "seen": 1798440422.32427,
-    "ast_hash": "154ff583fdf06a1b234b88648d71f58a",
-    "semantic_hash": "154ff583fdf06a1b234b88648d71f58a"
+    "mtime": 1798497380.667293,
+    "seen": 1798498049.589888,
+    "ast_hash": "7b80bf580d7a88c812a0a0236dce2843",
+    "semantic_hash": ""
   },
   "assets/expo.icon/icon.json": {
     "mtime": 1798431962.983593,
@@ -167,9 +167,9 @@
     "semantic_hash": "3bf96d0a776bffdf566945059af69ff6"
   },
   "package.json": {
-    "mtime": 1798496792.00904,
-    "seen": 1798497078.208689,
-    "ast_hash": "4f1abf5d3ae49037aa62b2492f8977ba",
+    "mtime": 1798497382.5648508,
+    "seen": 1798498049.589942,
+    "ast_hash": "e6307a57c4deeb069fd10bc92aa0cbed",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -216,10 +216,10 @@
     "semantic_hash": ""
   },
   "src/app/(tabs)/settings.tsx": {
-    "mtime": 1798431963.001763,
-    "seen": 1798440422.3243158,
-    "ast_hash": "11043a91f6d39da50637f0dcd562cc60",
-    "semantic_hash": "11043a91f6d39da50637f0dcd562cc60"
+    "mtime": 1798502209.81878,
+    "seen": 1798502263.011255,
+    "ast_hash": "c520b871335274d62bb99628d13be616",
+    "semantic_hash": ""
   },
   "src/app/_layout.tsx": {
     "mtime": 1798431963.001871,
@@ -558,10 +558,10 @@
     "semantic_hash": ""
   },
   "src/i18n/I18nContext.tsx": {
-    "mtime": 1798431963.0108893,
-    "seen": 1798440422.324401,
-    "ast_hash": "ce9f11fedbed1c17cde42f091ead10c9",
-    "semantic_hash": "ce9f11fedbed1c17cde42f091ead10c9"
+    "mtime": 1798503292.9157043,
+    "seen": 1798503575.7129412,
+    "ast_hash": "13ef5a36cee383502cb55acbba796b42",
+    "semantic_hash": ""
   },
   "src/i18n/api-labels.ts": {
     "mtime": 1798431963.0109909,
@@ -780,9 +780,9 @@
     "semantic_hash": "90a53c40cb988552f38eea4c58f357af"
   },
   "tests/frontend.test.mjs": {
-    "mtime": 1798431963.0168798,
-    "seen": 1798440422.324439,
-    "ast_hash": "74b90704c1236074fff0d48aa2522ae3",
+    "mtime": 1798503456.749208,
+    "seen": 1798503575.712982,
+    "ast_hash": "19a4871695a207fbe36543494f49b6e2",
     "semantic_hash": ""
   },
   "tests/mma-fixtures.mjs": {
@@ -1707,6 +1707,102 @@
     "mtime": 1798496935.7105644,
     "seen": 1798497078.2086651,
     "ast_hash": "d8dd164df8fee01d98cb404a44ebbc6e",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/build.gradle": {
+    "mtime": 1798499401.2554195,
+    "seen": 1798500101.494289,
+    "ast_hash": "e749ca3f0224c4d63105ea05a8662da4",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/java/expo/modules/roundxupdates/FightNotification.kt": {
+    "mtime": 1798503530.0396163,
+    "seen": 1798503575.712846,
+    "ast_hash": "daeb935d9a4f2024b590c0cf2739e7d2",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/java/expo/modules/roundxupdates/FightState.kt": {
+    "mtime": 1798497380.709246,
+    "seen": 1798498049.589925,
+    "ast_hash": "a0a53f97793e07a1ce12969fb5c49271",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/java/expo/modules/roundxupdates/LiveUpdates.kt": {
+    "mtime": 1798503292.9147122,
+    "seen": 1798503575.712848,
+    "ast_hash": "62545b0dd1e3366077c49f27b663c9b7",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/java/expo/modules/roundxupdates/RoundXLiveUpdatesModule.kt": {
+    "mtime": 1798503292.9150074,
+    "seen": 1798503575.712849,
+    "ast_hash": "f7133c68be696e0ba52b6861a7068e2c",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/expo-module.config.json": {
+    "mtime": 1798497380.6878197,
+    "seen": 1798498049.589927,
+    "ast_hash": "28fa2555cae07e09f7e9a191d8f6aeda",
+    "semantic_hash": ""
+  },
+  "src/app/android-live-update-lab.tsx": {
+    "mtime": 1798503456.744124,
+    "seen": 1798503575.712873,
+    "ast_hash": "3fb0348784089a24bc8df5f3b49f8eff",
+    "semantic_hash": ""
+  },
+  "src/features/live-activities/android.ts": {
+    "mtime": 1798503292.9152648,
+    "seen": 1798503575.7129312,
+    "ast_hash": "7794a3345cba7114ff4bcc81fd3b92b9",
+    "semantic_hash": ""
+  },
+  "docs/live-activities/android.md": {
+    "mtime": 1798503572.46259,
+    "seen": 1798503575.713037,
+    "ast_hash": "55165d9a219cd059294a2220c1653d98",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/res/drawable-nodpi/roundx_johnson.png": {
+    "mtime": 1798497380.7418168,
+    "seen": 1798498049.590139,
+    "ast_hash": "9a5285ccc4e21a2e3fb7dd6f154cefce",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/res/drawable-nodpi/roundx_makhachev.png": {
+    "mtime": 1798497380.773551,
+    "seen": 1798498049.5901399,
+    "ast_hash": "7b3a0c0b84ddba0c11faaba5f8de41dd",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/res/drawable-nodpi/roundx_moreno.png": {
+    "mtime": 1798497380.7274244,
+    "seen": 1798498049.5901399,
+    "ast_hash": "3e136be3624ea8c0aca1a40a4015e4cb",
+    "semantic_hash": ""
+  },
+  "modules/roundx-android-live-updates/android/src/main/res/drawable-nodpi/roundx_topuria.png": {
+    "mtime": 1798497380.7566862,
+    "seen": 1798498049.5901408,
+    "ast_hash": "19d607852adab5db94a258c507557f68",
+    "semantic_hash": ""
+  },
+  "src/components/settings/AndroidLiveUpdateStyleSetting.tsx": {
+    "mtime": 1798503456.7440026,
+    "seen": 1798503575.712917,
+    "ast_hash": "ec3996c9374aa2cb5b8d7b051484fa89",
+    "semantic_hash": ""
+  },
+  "src/features/live-activities/android-lab-labels.ts": {
+    "mtime": 1798503433.9115021,
+    "seen": 1798503575.71293,
+    "ast_hash": "9e0d5063220d155233772c29316f3f82",
+    "semantic_hash": ""
+  },
+  "src/i18n/android-live-updates.ts": {
+    "mtime": 1798503619.3966072,
+    "seen": 1798503622.0003269,
+    "ast_hash": "8c2f59e7485c6194e6962116b0711b90",
     "semantic_hash": ""
   },
   "backend/pnpm-lock.yaml": {

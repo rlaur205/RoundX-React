@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">मुकाबले की जानकारी</string>
+    <string name="roundx_update_demo">डेमो</string>
+    <string name="roundx_update_upcoming">आगामी</string>
+    <string name="roundx_update_live">लाइव</string>
+    <string name="roundx_update_intermission">राउंड के बीच</string>
+    <string name="roundx_update_paused">रुका हुआ</string>
+    <string name="roundx_update_decision">निर्णय की प्रतीक्षा</string>
+    <string name="roundx_update_finished">नतीजा</string>
+    <string name="roundx_update_stale">अपडेट की प्रतीक्षा</string>
+    <string name="roundx_update_round">राउंड %1$d/%2$d</string>
+    <string name="roundx_update_prev">पिछला · %1$s</string>
+    <string name="roundx_update_next">अगला · %1$s</string>
+    <string name="roundx_update_draw">ड्रॉ</string>
+    <string name="roundx_update_no_contest">कोई नतीजा नहीं</string>
+    <string name="roundx_update_significant">अहम प्रहार</string>
+    <string name="roundx_update_takedowns">टेकडाउन</string>
+    <string name="roundx_update_knockdowns">नॉकडाउन</string>
+    <string name="roundx_update_stop">फ़ॉलो बंद करें</string>
+    <string name="roundx_update_sig_short">प्रहार</string>
+    <string name="roundx_update_td_short">TD</string>
+    <string name="roundx_update_kd_short">KD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">समाप्त</string>
+    <string name="roundx_update_next_heading">अगला</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">比赛动态</string>
+    <string name="roundx_update_demo">演示</string>
+    <string name="roundx_update_upcoming">即将开始</string>
+    <string name="roundx_update_live">进行中</string>
+    <string name="roundx_update_intermission">回合间休息</string>
+    <string name="roundx_update_paused">暂停</string>
+    <string name="roundx_update_decision">等待判定</string>
+    <string name="roundx_update_finished">赛果</string>
+    <string name="roundx_update_stale">等待更新</string>
+    <string name="roundx_update_round">第%1$d回合，共%2$d回合</string>
+    <string name="roundx_update_prev">上一场 · %1$s</string>
+    <string name="roundx_update_next">下一场 · %1$s</string>
+    <string name="roundx_update_draw">平局</string>
+    <string name="roundx_update_no_contest">无结果</string>
+    <string name="roundx_update_significant">有效打击</string>
+    <string name="roundx_update_takedowns">抱摔</string>
+    <string name="roundx_update_knockdowns">击倒</string>
+    <string name="roundx_update_stop">停止关注</string>
+    <string name="roundx_update_sig_short">打击</string>
+    <string name="roundx_update_td_short">抱摔</string>
+    <string name="roundx_update_kd_short">击倒</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">结束</string>
+    <string name="roundx_update_next_heading">下一场</string>
+</resources>

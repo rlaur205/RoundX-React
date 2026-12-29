@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">Aktualizacje walk</string>
+    <string name="roundx_update_demo">Demo</string>
+    <string name="roundx_update_upcoming">Wkrótce</string>
+    <string name="roundx_update_live">Na żywo</string>
+    <string name="roundx_update_intermission">Przerwa</string>
+    <string name="roundx_update_paused">Wstrzymana</string>
+    <string name="roundx_update_decision">Oczekiwanie na decyzję</string>
+    <string name="roundx_update_finished">Wynik</string>
+    <string name="roundx_update_stale">Oczekiwanie na aktualizację</string>
+    <string name="roundx_update_round">R%1$d z %2$d</string>
+    <string name="roundx_update_prev">Poprzednia · %1$s</string>
+    <string name="roundx_update_next">Następna · %1$s</string>
+    <string name="roundx_update_draw">Remis</string>
+    <string name="roundx_update_no_contest">Bez rozstrzygnięcia</string>
+    <string name="roundx_update_significant">ZNACZĄCE CIOSY</string>
+    <string name="roundx_update_takedowns">OBALENIA</string>
+    <string name="roundx_update_knockdowns">NOKDAUNY</string>
+    <string name="roundx_update_stop">Przestań obserwować</string>
+    <string name="roundx_update_sig_short">ZC</string>
+    <string name="roundx_update_td_short">OB</string>
+    <string name="roundx_update_kd_short">ND</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">KONIEC</string>
+    <string name="roundx_update_next_heading">Następna</string>
+</resources>

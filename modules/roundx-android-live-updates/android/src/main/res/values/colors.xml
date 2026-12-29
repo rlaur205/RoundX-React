@@ -1,0 +1,12 @@
+<resources>
+    <color name="roundx_update_primary">#000000</color>
+    <color name="roundx_update_secondary">#535A66</color>
+    <color name="roundx_update_red">#B62536</color>
+    <color name="roundx_update_blue">#235DB2</color>
+    <color name="roundx_update_active">#00712D</color>
+    <color name="roundx_update_pause">#A44600</color>
+    <color name="roundx_update_panel_left">#F6E5E7</color>
+    <color name="roundx_update_panel_right">#E5ECF6</color>
+    <color name="roundx_update_rule">#D8DCE2</color>
+    <color name="roundx_update_round_done">#43825C</color>
+</resources>

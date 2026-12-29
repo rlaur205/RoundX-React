@@ -1,6 +1,7 @@
 import { useLocales } from 'expo-localization';
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
 
+import { androidLiveUpdates } from '@/features/live-activities/android';
 import { useSettings } from '@/hooks/useSettings';
 import { resolveLocale, type SupportedLocale } from './languages';
 import { translations, type Translations } from './translations';
@@ -23,6 +24,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
   const deviceLocales = useLocales();
   const { locale, formatLocale } = resolveLocale(settings.languagePreference, deviceLocales);
+  useEffect(() => {
+    void androidLiveUpdates?.setLocale(formatLocale).catch((error: unknown) => {
+      if (__DEV__) console.warn('Unable to update the Android notification language.', error);
+    });
+  }, [formatLocale]);
   const value = useMemo<I18nContextValue>(() => ({
     locale, formatLocale, direction: locale === 'ar' ? 'rtl' : 'ltr', t: translations[locale],
   }), [locale, formatLocale]);

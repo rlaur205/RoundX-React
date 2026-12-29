@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">Pembaruan laga</string>
+    <string name="roundx_update_demo">Demo</string>
+    <string name="roundx_update_upcoming">Segera</string>
+    <string name="roundx_update_live">Langsung</string>
+    <string name="roundx_update_intermission">Jeda ronde</string>
+    <string name="roundx_update_paused">Terhenti</string>
+    <string name="roundx_update_decision">Menunggu keputusan</string>
+    <string name="roundx_update_finished">Hasil</string>
+    <string name="roundx_update_stale">Menunggu pembaruan</string>
+    <string name="roundx_update_round">R%1$d dari %2$d</string>
+    <string name="roundx_update_prev">Sebelumnya · %1$s</string>
+    <string name="roundx_update_next">Berikutnya · %1$s</string>
+    <string name="roundx_update_draw">Seri</string>
+    <string name="roundx_update_no_contest">Tanpa hasil</string>
+    <string name="roundx_update_significant">PUKULAN SIGNIF.</string>
+    <string name="roundx_update_takedowns">TAKEDOWN</string>
+    <string name="roundx_update_knockdowns">KNOCKDOWN</string>
+    <string name="roundx_update_stop">Berhenti mengikuti</string>
+    <string name="roundx_update_sig_short">PS</string>
+    <string name="roundx_update_td_short">TD</string>
+    <string name="roundx_update_kd_short">KD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">SELESAI</string>
+    <string name="roundx_update_next_heading">Berikutnya</string>
+</resources>

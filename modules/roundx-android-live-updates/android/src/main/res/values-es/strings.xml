@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">Seguimiento de combates</string>
+    <string name="roundx_update_demo">Demo</string>
+    <string name="roundx_update_upcoming">Próximamente</string>
+    <string name="roundx_update_live">En vivo</string>
+    <string name="roundx_update_intermission">Descanso</string>
+    <string name="roundx_update_paused">Interrupción</string>
+    <string name="roundx_update_decision">En espera de decisión</string>
+    <string name="roundx_update_finished">Resultado</string>
+    <string name="roundx_update_stale">Sin actualizar</string>
+    <string name="roundx_update_round">R%1$d de %2$d</string>
+    <string name="roundx_update_prev">Anterior · %1$s</string>
+    <string name="roundx_update_next">Siguiente · %1$s</string>
+    <string name="roundx_update_draw">Empate</string>
+    <string name="roundx_update_no_contest">Sin resultado</string>
+    <string name="roundx_update_significant">GOLPES SIG.</string>
+    <string name="roundx_update_takedowns">DERRIBOS</string>
+    <string name="roundx_update_knockdowns">KNOCKDOWNS</string>
+    <string name="roundx_update_stop">Dejar de seguir</string>
+    <string name="roundx_update_sig_short">SIG</string>
+    <string name="roundx_update_td_short">DERR.</string>
+    <string name="roundx_update_kd_short">KD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">FINAL</string>
+    <string name="roundx_update_next_heading">Siguiente</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">Ход боёв</string>
+    <string name="roundx_update_demo">Демо</string>
+    <string name="roundx_update_upcoming">Скоро</string>
+    <string name="roundx_update_live">В эфире</string>
+    <string name="roundx_update_intermission">Перерыв</string>
+    <string name="roundx_update_paused">Пауза</string>
+    <string name="roundx_update_decision">Ожидание решения</string>
+    <string name="roundx_update_finished">Результат</string>
+    <string name="roundx_update_stale">Ожидание обновления</string>
+    <string name="roundx_update_round">Р%1$d из %2$d</string>
+    <string name="roundx_update_prev">Прошлый · %1$s</string>
+    <string name="roundx_update_next">Следующий · %1$s</string>
+    <string name="roundx_update_draw">Ничья</string>
+    <string name="roundx_update_no_contest">Без результата</string>
+    <string name="roundx_update_significant">ЗНАЧИМЫЕ УДАРЫ</string>
+    <string name="roundx_update_takedowns">ТЕЙКДАУНЫ</string>
+    <string name="roundx_update_knockdowns">НОКДАУНЫ</string>
+    <string name="roundx_update_stop">Не отслеживать</string>
+    <string name="roundx_update_sig_short">ЗУ</string>
+    <string name="roundx_update_td_short">ТД</string>
+    <string name="roundx_update_kd_short">НД</string>
+    <string name="roundx_update_round_short">Р%1$d/%2$d</string>
+    <string name="roundx_update_final">ФИНАЛ</string>
+    <string name="roundx_update_next_heading">Следующий</string>
+</resources>

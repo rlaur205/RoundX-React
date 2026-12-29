@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">متابعة النزالات</string>
+    <string name="roundx_update_demo">تجريبي</string>
+    <string name="roundx_update_upcoming">قريبًا</string>
+    <string name="roundx_update_live">مباشر</string>
+    <string name="roundx_update_intermission">استراحة</string>
+    <string name="roundx_update_paused">متوقف</string>
+    <string name="roundx_update_decision">بانتظار القرار</string>
+    <string name="roundx_update_finished">النتيجة</string>
+    <string name="roundx_update_stale">بانتظار التحديث</string>
+    <string name="roundx_update_round">الجولة %1$d من %2$d</string>
+    <string name="roundx_update_prev">السابق · %1$s</string>
+    <string name="roundx_update_next">التالي · %1$s</string>
+    <string name="roundx_update_draw">تعادل</string>
+    <string name="roundx_update_no_contest">بلا نتيجة</string>
+    <string name="roundx_update_significant">ضربات مؤثرة</string>
+    <string name="roundx_update_takedowns">إسقاطات</string>
+    <string name="roundx_update_knockdowns">ضربات مسقطة</string>
+    <string name="roundx_update_stop">إيقاف المتابعة</string>
+    <string name="roundx_update_sig_short">ضم</string>
+    <string name="roundx_update_td_short">إس</string>
+    <string name="roundx_update_kd_short">ضس</string>
+    <string name="roundx_update_round_short">ج%1$d/%2$d</string>
+    <string name="roundx_update_final">النهاية</string>
+    <string name="roundx_update_next_heading">التالي</string>
+</resources>

@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">경기 업데이트</string>
+    <string name="roundx_update_demo">데모</string>
+    <string name="roundx_update_upcoming">시작 전</string>
+    <string name="roundx_update_live">진행 중</string>
+    <string name="roundx_update_intermission">라운드 휴식</string>
+    <string name="roundx_update_paused">중단</string>
+    <string name="roundx_update_decision">판정 대기</string>
+    <string name="roundx_update_finished">결과</string>
+    <string name="roundx_update_stale">업데이트 대기</string>
+    <string name="roundx_update_round">%1$d/%2$d 라운드</string>
+    <string name="roundx_update_prev">이전 · %1$s</string>
+    <string name="roundx_update_next">다음 · %1$s</string>
+    <string name="roundx_update_draw">무승부</string>
+    <string name="roundx_update_no_contest">무효 경기</string>
+    <string name="roundx_update_significant">유효 타격</string>
+    <string name="roundx_update_takedowns">테이크다운</string>
+    <string name="roundx_update_knockdowns">넉다운</string>
+    <string name="roundx_update_stop">팔로우 중단</string>
+    <string name="roundx_update_sig_short">타격</string>
+    <string name="roundx_update_td_short">TD</string>
+    <string name="roundx_update_kd_short">KD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">종료</string>
+    <string name="roundx_update_next_heading">다음</string>
+</resources>

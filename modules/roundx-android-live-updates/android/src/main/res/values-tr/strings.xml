@@ -1,0 +1,26 @@
+<resources>
+    <string name="roundx_update_channel">Dövüş güncellemeleri</string>
+    <string name="roundx_update_demo">Demo</string>
+    <string name="roundx_update_upcoming">Yakında</string>
+    <string name="roundx_update_live">Canlı</string>
+    <string name="roundx_update_intermission">Raunt arası</string>
+    <string name="roundx_update_paused">Duraklatıldı</string>
+    <string name="roundx_update_decision">Karar bekleniyor</string>
+    <string name="roundx_update_finished">Sonuç</string>
+    <string name="roundx_update_stale">Güncelleme bekleniyor</string>
+    <string name="roundx_update_round">Raunt %1$d/%2$d</string>
+    <string name="roundx_update_prev">Önceki · %1$s</string>
+    <string name="roundx_update_next">Sıradaki · %1$s</string>
+    <string name="roundx_update_draw">Berabere</string>
+    <string name="roundx_update_no_contest">Sonuç yok</string>
+    <string name="roundx_update_significant">ETKİLİ VURUŞ</string>
+    <string name="roundx_update_takedowns">YERE ALMA</string>
+    <string name="roundx_update_knockdowns">YERE DÜŞÜRME</string>
+    <string name="roundx_update_stop">Takibi bırak</string>
+    <string name="roundx_update_sig_short">EV</string>
+    <string name="roundx_update_td_short">YA</string>
+    <string name="roundx_update_kd_short">YD</string>
+    <string name="roundx_update_round_short">R%1$d/%2$d</string>
+    <string name="roundx_update_final">BİTTİ</string>
+    <string name="roundx_update_next_heading">Sıradaki</string>
+</resources>

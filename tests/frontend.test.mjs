@@ -679,3 +679,22 @@ test('favorites have messages for all supported locales', async () => {
   assert.deepEqual(Object.keys(favoriteLabels).sort(), [...supportedLocales].sort());
   assert.ok(Object.values(favoriteLabels).every((labels) => Object.values(labels).every(Boolean)));
 });
+
+test('Android live tracking has notification, lab, and settings strings for every app locale', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { supportedLocales } = await import('../src/i18n/languages.ts');
+  const { androidLiveUpdateStyleLabels } = await import('../src/i18n/android-live-updates.ts');
+  const { androidLabLabels } = await import('../src/features/live-activities/android-lab-labels.ts');
+  const res = new URL('../modules/roundx-android-live-updates/android/src/main/res/', import.meta.url);
+  async function names(qualifier) {
+    const xml = await readFile(new URL(`values${qualifier}/strings.xml`, res), 'utf8');
+    return [...xml.matchAll(/<string name="([^"]+)">[^<]+<\/string>/g)].map((match) => match[1]).sort();
+  }
+  const baseline = await names('');
+  const qualifiers = { id: '-in', 'zh-Hans': '-b+zh+Hans', 'zh-Hant': '-b+zh+Hant', en: '' };
+  for (const locale of supportedLocales) {
+    assert.deepEqual(await names(qualifiers[locale] ?? `-${locale}`), baseline, locale);
+    assert.ok(androidLiveUpdateStyleLabels[locale].every((label) => label.trim()), locale);
+    assert.ok(Object.values(androidLabLabels(locale)).every((label) => label?.trim()), locale);
+  }
+});
