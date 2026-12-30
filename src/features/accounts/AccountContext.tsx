@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { RoundXAccount } from '@/types/account';
 import { deleteAccount, loadAccount } from './api';
 import { accountConfigured } from './config';
-import { accountIssue, type AccountIssue } from './errors';
+import { AccountFailure, accountIssue, type AccountIssue } from './errors';
 import { initializeAccountAuth } from './firebase';
 import { clearGoogleSession, getGoogleCredential } from './google';
 
@@ -19,15 +19,14 @@ interface AccountContextValue {
   pending: Operation | null;
   issue: AccountIssue | null;
   syncIssue: AccountIssue | null;
+  waitingToRetry: boolean;
   signInWithGoogle: () => Promise<void>;
   endSession: () => Promise<void>;
   deleteCurrentAccount: () => Promise<void>;
   retry: () => void;
 }
 
-type AccountLoad = { user: User; attempt: number } & (
-  { account: RoundXAccount; issue?: never } | { account?: never; issue: AccountIssue }
-);
+type AccountLoad = { user: User; attempt: number; account?: RoundXAccount; issue?: AccountIssue };
 
 const AccountContext = createContext<AccountContextValue | null>(null);
 
@@ -39,7 +38,20 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [issue, setIssue] = useState<AccountIssue | null>(null);
   const [pending, setPending] = useState<Operation | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [retryAt, setRetryAt] = useState(0);
   const running = useRef(false);
+
+  useEffect(() => {
+    if (!retryAt) return;
+    let timeout: ReturnType<typeof setTimeout>;
+    function wait() {
+      const remaining = retryAt - Date.now();
+      if (remaining <= 0) setRetryAt(0);
+      else timeout = setTimeout(wait, Math.min(remaining, 2_147_483_647));
+    }
+    wait();
+    return () => clearTimeout(timeout);
+  }, [retryAt]);
 
   useEffect(() => {
     if (!accountConfigured) return;
@@ -75,7 +87,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }).catch(async (error: unknown) => {
       if (!active) return;
       const failure = accountIssue(error);
-      setRemote({ user, attempt, issue: failure });
+      if (error instanceof AccountFailure && error.retryAt) setRetryAt((current) => Math.max(current, error.retryAt));
+      setRemote((previous) => ({ user, attempt, issue: failure, account: previous?.user === user ? previous.account : undefined }));
       if (failure === 'session' && auth.currentUser?.uid === user.uid) {
         setIssue(failure);
         await signOut(auth).catch(() => {});
@@ -95,6 +108,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     try {
       await action();
     } catch (error) {
+      if (error instanceof AccountFailure && error.retryAt) setRetryAt((current) => Math.max(current, error.retryAt));
       setIssue(accountIssue(error));
     } finally {
       setPending(null);
@@ -112,11 +126,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     available: auth !== null,
     restoring,
     user,
-    account: loaded?.account ?? null,
+    account: remote?.user === user ? remote.account ?? null : null,
     syncing: Boolean(user && !loaded),
     pending,
     issue,
     syncIssue: loaded?.issue ?? null,
+    waitingToRetry: retryAt > Date.now(),
     signInWithGoogle: () => perform('signIn', async () => {
       if (!auth || auth.currentUser) return;
       const credential = await getGoogleCredential();
@@ -126,7 +141,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (auth) await leaveSession(auth);
     }),
     deleteCurrentAccount: () => perform('delete', async () => {
-      if (!auth || !user || auth.currentUser?.uid !== user.uid) return;
+      if (!auth || !user || auth.currentUser?.uid !== user.uid || retryAt > Date.now()) return;
       const credential = await getGoogleCredential();
       if (!credential) return;
       const confirmed = await reauthenticateWithCredential(user, credential);
@@ -134,6 +149,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       await leaveSession(auth);
     }),
     retry: () => {
+      if (retryAt > Date.now()) return;
       setIssue(null);
       setAttempt((current) => current + 1);
     },

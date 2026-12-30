@@ -2,7 +2,6 @@ import { createRemoteJWKSet, customFetch, decodeProtectedHeader, jwtVerify, type
 
 import { firebaseProjectId, type RoundXAccount } from "../../../src/types/account";
 
-const issuer = `https://securetoken.google.com/${firebaseProjectId}`;
 const keys = createRemoteJWKSet(
 	new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 	{ [customFetch]: (...args) => fetch(...args) },
@@ -22,7 +21,7 @@ interface Identity {
 	authTime: number;
 }
 
-export async function verifyFirebaseSession(authorization: string | null): Promise<Identity> {
+export async function verifyFirebaseSession(authorization: string | null, projectId = firebaseProjectId): Promise<Identity> {
 	const token = authorization?.match(/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i)?.[1];
 	if (!token || token.length > 8192) throw new AccountError("invalid_session");
 
@@ -33,8 +32,8 @@ export async function verifyFirebaseSession(authorization: string | null): Promi
 		if (typeof kid !== "string" || !kid) throw new AccountError("invalid_session");
 		({ payload } = await jwtVerify(token, keys, {
 			algorithms: ["RS256"],
-			issuer,
-			audience: firebaseProjectId,
+			issuer: `https://securetoken.google.com/${projectId}`,
+			audience: projectId,
 			requiredClaims: ["sub", "exp", "iat", "auth_time"],
 		}));
 	} catch (error) {
@@ -48,7 +47,7 @@ export async function verifyFirebaseSession(authorization: string | null): Promi
 	}
 	const { sub, iat, auth_time: authTime, firebase } = payload;
 	const tenant = typeof firebase === "object" && firebase !== null && "tenant" in firebase;
-	if (payload.aud !== firebaseProjectId || !sub || sub.length > 128 ||
+	if (payload.aud !== projectId || !sub || sub.length > 128 ||
 		typeof iat !== "number" || !Number.isSafeInteger(iat) || iat > now ||
 		typeof authTime !== "number" || !Number.isSafeInteger(authTime) || authTime <= 0 || authTime > iat || tenant) {
 		throw new AccountError("invalid_session");
@@ -77,8 +76,14 @@ async function callFirebase(action: "lookup" | "delete", apiKey: string, token: 
 			redirect: "manual",
 			signal: AbortSignal.timeout(8000),
 		});
-		const data = await response.json() as { error?: { message?: string }; users?: FirebaseUser[] };
-		if (response.ok) return data;
+		const data = await response.json() as { kind?: string; error?: { message?: string }; users?: FirebaseUser[] };
+		if (response.ok) {
+			if (!data || data.error || (action === "lookup" && !Array.isArray(data.users)
+				&& (data.users !== undefined || data.kind !== "identitytoolkit#GetAccountInfoResponse"))) {
+				throw new AccountError("accounts_unavailable");
+			}
+			return data;
+		}
 		const code = data.error?.message;
 		if (code === "USER_NOT_FOUND" || code === "EMAIL_NOT_FOUND") return null;
 		if (code === "CREDENTIAL_TOO_OLD_LOGIN_AGAIN") throw new AccountError("reauth_required");

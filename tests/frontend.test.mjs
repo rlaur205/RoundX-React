@@ -740,3 +740,76 @@ test('account actions and Firebase errors have labels in every supported locale'
     assert.ok(Object.values(accountLabels[locale]).every((text) => text.trim()), locale);
   }
 });
+
+test('accounts respect Retry-After across sync and deletion without invalidating the session or replaying a request', async () => {
+  const { createAccountRequest } = await import('../src/features/accounts/request.ts');
+  const { accountIssue } = await import('../src/features/accounts/errors.ts');
+  let now = Date.UTC(2026, 11, 30, 8);
+  const calls = [];
+  let issuedTokens = 0;
+  const user = { getIdToken: async () => { issuedTokens++; return 'fixture-token'; } };
+  const request = createAccountRequest('https://accounts.example.test/v1/account', async (_url, init) => {
+    calls.push(init.method);
+    assert.equal(init.headers.Authorization, 'Bearer fixture-token');
+    if (calls.length === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '17' } });
+    if (calls.length === 2) return new Response(null, {
+      status: 503, headers: { 'Retry-After': new Date(now + 9000).toUTCString() },
+    });
+    return new Response(null, { status: 204 });
+  }, () => now);
+  const send = (method) => request(user, method, new AbortController());
+
+  await assert.rejects(send('PUT'), (error) => accountIssue(error) === 'unavailable' && error.retryAt === now + 17_000);
+  now += 16_999;
+  await assert.rejects(send('DELETE'), (error) => accountIssue(error) === 'unavailable' && error.retryAt === now + 1);
+  assert.deepEqual(calls, ['PUT']);
+  assert.equal(issuedTokens, 1);
+  now++;
+  await assert.rejects(send('PUT'), (error) => accountIssue(error) === 'unavailable' && error.retryAt === now + 9000);
+  now += 9000;
+  assert.equal((await send('DELETE')).status, 204);
+  assert.deepEqual(calls, ['PUT', 'PUT', 'DELETE']);
+  assert.equal(issuedTokens, 3);
+});
+
+test('an account request rechecks the cooldown after waiting for a token', async () => {
+  const { createAccountRequest } = await import('../src/features/accounts/request.ts');
+  let releaseToken;
+  const slowToken = new Promise((resolve) => { releaseToken = resolve; });
+  let fetches = 0;
+  const request = createAccountRequest('https://accounts.example.test/v1/account', async () => {
+    fetches++;
+    return new Response(null, { status: 429, headers: { 'Retry-After': 'invalid' } });
+  }, () => 10_000);
+  const deletion = request({ getIdToken: () => slowToken }, 'DELETE', new AbortController());
+  await assert.rejects(request({ getIdToken: async () => 'token' }, 'PUT', new AbortController()),
+    (error) => error.issue === 'unavailable' && error.retryAt === 70_000);
+  releaseToken('token');
+  await assert.rejects(deletion, (error) => error.issue === 'unavailable' && error.retryAt === 70_000);
+  assert.equal(fetches, 1);
+});
+
+test('an account cooldown survives a new client instance and is scoped to the API origin', async () => {
+  const { createAccountRequest } = await import('../src/features/accounts/request.ts');
+  const values = new Map();
+  const storage = {
+    getItem: async (key) => values.get(key) ?? null,
+    setItem: async (key, value) => { values.set(key, value); },
+  };
+  let now = 10_000;
+  const user = { getIdToken: async () => 'fixture-token' };
+  let calls = 0;
+  const send = (request) => request(user, 'PUT', new AbortController());
+  const fetch = async () => {
+    calls++;
+    return calls === 1 ? new Response(null, { status: 429, headers: { 'Retry-After': '10' } }) : new Response(null, { status: 200 });
+  };
+  const make = (host) => createAccountRequest(`https://${host}.example.test/v1/account`, fetch, () => now, storage);
+  await assert.rejects(send(make('pilot')), (error) => error.retryAt === 20_000);
+  const reopened = make('pilot');
+  await assert.rejects(send(reopened), (error) => error.retryAt === 20_000);
+  assert.equal(calls, 1);
+  assert.equal((await send(make('other'))).status, 200);
+  now = 20_000;
+  assert.equal((await send(reopened)).status, 200);
+});

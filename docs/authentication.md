@@ -57,18 +57,45 @@ Comprueba que puedes abrir la app como invitado, guardar un favorito y cambiar u
 
 ## Resultados de las pruebas nativas
 
-- Android: Google Sign-In se validó en la sesión de desarrollo anterior. La información disponible confirma el inicio de sesión, sin detallar cada caso ejecutado.
-- iOS: se probó en el simulador iPhone 15 con iOS 27.3, compilación Debug, Firebase Authentication real y Worker y D1 locales. El proyecto local de Xcode utilizó el identificador provisional `com.rlaur205.roundx`, con su propia aplicación registrada en Firebase. La configuración compartida mantiene `com.roundx.mmalive` como identificador predeterminado de iOS. El proyecto local de Xcode y su firma están ignorados por Git.
+Las pruebas de Android se completaron en `emulator-5554` con Firebase Authentication real y D1 local.
+
+- Inicio de sesión con Google y registro de la cuenta en D1.
+- Persistencia de la sesión tras reiniciar la aplicación.
+- Cierre de sesión y regreso al modo invitado.
+- Nuevo inicio de sesión con el mismo identificador de RoundX.
+- Prevención de cuentas duplicadas.
+- Renovación del token de Firebase.
+- Cancelación del inicio de sesión.
+- Error de conexión y recuperación al reintentar.
+- Reautenticación y eliminación de la cuenta en Firebase Authentication y D1.
+- Conservación de favoritos y preferencias locales.
+
+Las pruebas de iOS se realizaron en el simulador iPhone 15 con iOS 27.3, compilación Debug, Firebase Authentication real y Worker y D1 locales. El proyecto local de Xcode utilizó el identificador provisional `com.rlaur205.roundx`, con su propia aplicación registrada en Firebase. La configuración compartida mantiene `com.roundx.mmalive` como identificador predeterminado de iOS. El proyecto local de Xcode y su firma están ignorados por Git.
+
 - En iOS se verificaron el perfil, la validación del token de Firebase y el registro en D1, la renovación forzada del token, la persistencia tras reiniciar, el cierre de sesión y la cancelación del inicio de sesión. Dos solicitudes concurrentes conservaron el mismo ID de RoundX. Las pruebas automatizadas también verificaron el rechazo de sesiones inválidas y de un correo verificado asociado a otro UID.
 - Al detener temporalmente el Worker local, la app mostró el error de conexión y conservó la sesión. La acción de reintentar recuperó la misma cuenta. Un favorito simulado y una preferencia se conservaron tras reiniciar, cerrar sesión y eliminar la cuenta. Al finalizar se restauraron los datos locales originales.
 - Con autorización expresa se reautenticó y eliminó la cuenta de prueba de iOS. El Worker respondió `204`, Firebase respondió `USER_NOT_FOUND` para la sesión anterior y la fila desapareció de D1 local. La app volvió al modo invitado, también tras reiniciar.
-- Pasaron 36 pruebas de frontend, 67 pruebas de backend con Vitest y 6 pruebas adicionales de backend con Node, además de lint y TypeScript. Estas pruebas usaron datos simulados para peleas y no consumieron créditos de Cito. La prueba nativa de Google Sign-In en un iPhone físico queda pendiente.
+- En el iPhone 13 mini físico se verificó Google Sign-In con el proyecto Firebase del piloto y su Worker HTTPS. RoundX mostró el perfil y la D1 remota pasó de cero a una cuenta con correo verificado. La compilación usó datos de peleas simulados.
+- En el mismo iPhone se verificaron la persistencia de sesión tras cerrar y volver a abrir la app, el regreso al modo invitado al cerrar sesión, la cancelación de Google Sign-In y el reingreso con el mismo UUID en D1. Al reabrir sin conexión, RoundX conservó el perfil y mostró **Reintentar**. Tras recuperar Internet y reintentar, volvió a cargar la misma cuenta.
+- Se completó el flujo de reautenticación y borrado de la única cuenta de prueba. Firebase Authentication quedó sin usuarios y D1 quedó sin cuentas, con una marca temporal de finalización para ese UID. El favorito y el modo ahorro de datos se conservaron durante las pruebas y después del borrado.
+- El servidor de depuración estaba activo al iniciar desde Xcode y dejó de estarlo al abrir RoundX desde su icono. El dispositivo no registró caídas de RoundX durante las comprobaciones. El texto exacto del aviso del depurador quedó sin identificar.
+- Pasaron 36 pruebas de frontend, 67 pruebas de backend con Vitest y 6 pruebas adicionales de backend con Node, además de lint y TypeScript. Estas pruebas usaron datos simulados para peleas y no consumieron créditos de Cito.
+
+### Android físico con el piloto HTTPS
+
+Las pruebas se realizaron mediante ADB en el Xiaomi `M2101K7BL`, con el APK Debug ARM64 `com.roundx.mmalive.authpilot`, el proyecto Firebase `roundx-accounts-pilot`, el Worker HTTPS del piloto y datos simulados de peleas.
+
+- Se verificaron Google Sign-In, la persistencia de la sesión tras un arranque en frío, el cierre de sesión y el regreso al modo invitado al cancelar el selector de Google. El reingreso conservó el UUID de RoundX y el UID de Firebase. La D1 remota mantuvo una sola fila.
+- Tras desactivar temporalmente el Wi-Fi y reiniciar la app, el perfil local siguió visible y apareció **Reintentar**. Al restaurar el Wi-Fi y reintentar, RoundX recuperó el perfil y retiró el aviso de conexión.
+- Se verificó que el perfil activo era la única cuenta de prueba en D1. Con autorización expresa se seleccionó la misma cuenta en el selector de reautenticación de Google y se completó el borrado. La app volvió al modo invitado y D1 quedó con cero cuentas y una marca de finalización para el UID de prueba. La confirmación de Firebase se comprobó a través del flujo del Worker, que devuelve `204` y completa la marca tras confirmar que el usuario se borró o ya estaba ausente en Firebase Authentication.
+- Después del borrado y de un arranque en frío, RoundX seguía en modo invitado. La comparación del almacenamiento local confirmó que se conservaron el favorito simulado Tom Aspinall y los cinco campos de preferencias guardados antes del borrado.
+- Pasaron 36 pruebas de frontend, 68 de backend con Vitest y 6 adicionales de backend con Node. Pasaron el lint y las comprobaciones TypeScript del frontend y del backend. Las pruebas usaron la infraestructura del piloto y datos simulados, con cero consumo de Cito.
 
 ## Identidad y ampliaciones
 
 - `PUT /v1/account` verifica el token de Firebase para `roundx-d330b` y comprueba que la sesión sigue activa. D1 asigna un UUID de RoundX a cada UID de Firebase. Las restricciones de unicidad evitan duplicados bajo concurrencia y rechazan colisiones de correos verificados. El correo sirve para detectar conflictos, y el UID de Firebase vincula la sesión con su cuenta de RoundX.
-- `DELETE /v1/account` requiere volver a confirmar la misma cuenta con Google. El Worker elimina el perfil de D1 y borra el usuario de Firebase. Durante el borrado guarda una huella temporal del UID para impedir que una solicitud concurrente vuelva a crear el perfil. Si Firebase falla después del borrado en D1, selecciona **Eliminar cuenta** otra vez para reanudar. Tras la confirmación de Firebase, la huella vence a las dos horas y se limpia en la siguiente operación de cuentas.
+- `DELETE /v1/account` requiere volver a confirmar la misma cuenta con Google. El Worker elimina el perfil de D1 y borra el usuario de Firebase. Durante el borrado guarda una huella temporal del UID para impedir que una solicitud concurrente vuelva a crear el perfil. Si Firebase falla después del borrado en D1, selecciona **Eliminar cuenta** otra vez para reanudar. Tras la confirmación de Firebase, el Worker retira el UID de la marca, cuya huella vence a las dos horas. La tarea operativa de reconciliación purga las marcas vencidas en lotes. [Operación en producción](authentication-production.md#operación-de-borrados-pendientes)
 - Para añadir Sign in with Apple, vincula la credencial al mismo usuario de Firebase desde una sesión autenticada. La vinculación conserva el UID aunque Apple use un correo de retransmisión. Las futuras tablas de sincronización pueden usar `users.id` como clave foránea. RevenueCat puede recibir ese mismo UUID de RoundX como su App User ID.
-- Cuando se autorice un entorno remoto, crea su base D1, añade el binding `ACCOUNTS_DB` con su ID real, aplica la migración a esa base y configura `FIREBASE_AUTH_API_KEY`. La app usa `EXPO_PUBLIC_ROUNDX_ACCOUNTS_API_URL` o, en su ausencia, `EXPO_PUBLIC_ROUNDX_API_URL`. Usa HTTPS para entornos remotos.
+- El piloto remoto tiene un plan separado con D1, Firebase y Worker propios. Incluye la configuración de HTTPS y las comprobaciones para Android y iPhone físicos. [Plan del piloto en Cloudflare](authentication-cloudflare.md)
 
 [Verificación de tokens de Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Vinculación de proveedores](https://firebase.google.com/docs/auth/android/account-linking) · [Migraciones de D1](https://developers.cloudflare.com/d1/reference/migrations/)

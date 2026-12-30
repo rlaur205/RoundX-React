@@ -14,6 +14,7 @@ module.exports = ({ config }) => ({
   },
   android: {
     ...config.android,
+    ...(process.env.ROUNDX_ANDROID_PACKAGE && { package: process.env.ROUNDX_ANDROID_PACKAGE }),
     ...(process.env.ROUNDX_GOOGLE_SERVICES_FILE && { googleServicesFile: process.env.ROUNDX_GOOGLE_SERVICES_FILE }),
   },
   plugins: [

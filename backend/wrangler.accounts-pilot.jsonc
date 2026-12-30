@@ -1,0 +1,32 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "roundx-accounts-pilot",
+	"main": "src/accounts-pilot.ts",
+	"compatibility_date": "2026-12-17",
+	"workers_dev": true,
+	"preview_urls": false,
+	"upload_source_maps": false,
+	"observability": {
+		"enabled": true,
+		"logs": { "invocation_logs": false },
+		"traces": { "enabled": false }
+	},
+	"vars": { "FIREBASE_PROJECT_ID": "" },
+	"secrets": { "required": ["FIREBASE_AUTH_API_KEY", "ACCOUNTS_PILOT_ALLOWED_IPS"] },
+	"d1_databases": [
+		{
+			"binding": "ACCOUNTS_DB",
+			"database_name": "roundx-accounts-pilot",
+			"database_id": "00000000-0000-4000-8000-000000000002",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ACCOUNTS_PILOT_LIMITER", "class_name": "AccountsPilotRateLimiter" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["AccountsPilotRateLimiter"] }
+	]
+}

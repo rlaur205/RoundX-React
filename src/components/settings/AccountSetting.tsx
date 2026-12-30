@@ -102,12 +102,12 @@ export function AccountSetting() {
             style={[typography.caption, styles.error, { color: colors.textPrimary }]}>{labels[error]}</Text>
         ) : null}
         {user && state.syncIssue && ['network', 'unavailable', 'generic'].includes(state.syncIssue) ? (
-          <AccountAction label={labels.retry} run={state.retry} disabled={loading} />
+          <AccountAction label={labels.retry} run={state.retry} disabled={loading || state.waitingToRetry} />
         ) : null}
         {user ? (
           <>
             <AccountAction label={labels.signOut} run={() => void state.endSession()} disabled={busy} />
-            <AccountAction label={labels.delete} run={confirmDeletion} disabled={loading} danger />
+            <AccountAction label={labels.delete} run={confirmDeletion} disabled={loading || state.waitingToRetry} danger />
           </>
         ) : null}
       </View>

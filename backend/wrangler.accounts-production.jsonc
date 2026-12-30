@@ -1,0 +1,35 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "roundx-accounts",
+	"main": "src/accounts-production.ts",
+	"compatibility_date": "2026-12-17",
+	"workers_dev": true,
+	"preview_urls": false,
+	"upload_source_maps": false,
+	"observability": {
+		"enabled": true,
+		"logs": { "invocation_logs": false },
+		"traces": { "enabled": false }
+	},
+	"vars": { "FIREBASE_PROJECT_ID": "roundx-d330b" },
+	"secrets": { "required": ["FIREBASE_AUTH_API_KEY", "ACCOUNTS_ALLOWED_IPS"] },
+	"d1_databases": [
+		{
+			"binding": "ACCOUNTS_DB",
+			"database_name": "roundx-accounts-prod",
+			"database_id": "00000000-0000-4000-8000-000000000003",
+			"migrations_dir": "migrations"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ACCOUNTS_LIMITER", "class_name": "AccountsRateLimiter" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["AccountsRateLimiter"] }
+	],
+	"ratelimits": [
+		{ "name": "ACCOUNTS_RATE_LIMIT", "namespace_id": "17302406", "simple": { "limit": 120, "period": 60 } }
+	]
+}

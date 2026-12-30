@@ -7,6 +7,7 @@ import { firebaseApiKey, firebaseAppId } from './config';
 import { AccountFailure } from './errors';
 
 const appName = 'roundx-accounts';
+const projectId = process.env.EXPO_PUBLIC_ROUNDX_FIREBASE_PROJECT_ID?.trim() || firebaseProjectId;
 const secureStorage = {
   getItem: (key: string) => SecureStore.getItemAsync(storageKey(key)),
   setItem: (key: string, value: string) => SecureStore.setItemAsync(storageKey(key), value),
@@ -32,8 +33,8 @@ export async function initializeAccountAuth() {
   const app = initializeApp({
     apiKey: firebaseApiKey,
     appId: firebaseAppId,
-    projectId: firebaseProjectId,
-    authDomain: `${firebaseProjectId}.firebaseapp.com`,
+    projectId,
+    authDomain: `${projectId}.firebaseapp.com`,
   }, appName);
   return firebaseAuth.initializeAuth(app, { persistence: getReactNativePersistence(secureStorage) });
 }

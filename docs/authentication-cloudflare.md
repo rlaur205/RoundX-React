@@ -1,0 +1,53 @@
+# Piloto remoto de autenticación de RoundX
+
+El piloto usa un Worker independiente en `workers.dev`, una base D1 vacía y un proyecto de Firebase Spark dedicado. El Worker atiende `GET /health`, `PUT /v1/account` y `DELETE /v1/account`. Las direcciones de salida de los dispositivos y del operador se autorizan mediante una lista de IP exactas. El bundle incluye únicamente el código de cuentas y las dependencias de verificación. [Rutas en workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) · [Planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
+
+La compilación en seco de Wrangler y la migración `0001_accounts.sql` pasaron con una D1 temporal local. En el servidor local se comprobaron el bloqueo de IP y de rutas ajenas a cuentas, el `401` sin token y el `429` al superar el límite. Las pruebas del backend comprobaron también el rechazo cruzado de tokens entre Firebase principal y el de pruebas, la concurrencia y el reintento tras un fallo de borrado. Pasaron 36 pruebas de frontend, 68 de Vitest, 6 de Node, lint y TypeScript.
+
+En el primer despliegue, `/health` sí pasaba por el binding `30/60`, pero el contador aproximado de Cloudflare admitió una ráfaga de 42 solicitudes. Al espaciarlas en la misma ubicación del borde devolvió `429` en la solicitud 32. Con el Durable Object, una ráfaga HTTPS de 36 solicitudes simultáneas obtuvo 30 respuestas `200` y 6 respuestas `429`. `/v1/account` compartió el bloqueo y `/health` volvió a `200` después de `Retry-After`. [Comportamiento del contador nativo de Workers](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/#accuracy)
+
+Desde el iPhone 15 simulado se verificó el rechazo HTTPS de un token vigente de `roundx-d330b`. Firebase confirmó que la sesión del proyecto principal estaba activa y el piloto respondió `401 invalid_session` al recibir el mismo token. La D1 del piloto tenía cero cuentas y cero marcas de borrado al final de la prueba.
+
+## Revisión de seguridad
+
+| Área | Comportamiento y controles |
+| --- | --- |
+| Identidad | El Worker comprueba firma, emisor, audiencia, caducidad y fechas del token de Firebase. Consulta Identity Toolkit para comprobar el UID, la vigencia de la sesión y el estado del usuario. El piloto exige un proyecto distinto del principal y rechaza tokens de producción. |
+| Sesión | Firebase conserva la sesión en SecureStore y renueva los tokens. La app exige HTTPS para el endpoint remoto. Las respuestas llevan `Cache-Control: no-store`. Los registros de invocación y las trazas del piloto están desactivados. |
+| Concurrencia | D1 usa escrituras en lote, unicidad por UID y correo verificado y una actualización que conserva el ID de RoundX. Dos solicitudes concurrentes del mismo UID devuelven el mismo ID. Otro UID con el mismo correo verificado recibe `409`. |
+| Borrado | La app reautentica la misma cuenta en Google. El Worker exige `auth_time` de los últimos cinco minutos, elimina la fila y registra una marca de borrado en el mismo lote de D1. La marca bloquea la recreación durante el borrado en Firebase y vence dos horas después de completarlo. |
+| Abuso | El Worker toma la IP de `CF-Connecting-IP` y devuelve `404` fuera de la lista permitida. Para cada IP permitida, `/health` y `/v1/account` comparten un Durable Object con almacenamiento SQLite que admite hasta 30 solicitudes en una ventana móvil de 60 segundos. El contador actúa antes de validar tokens o tocar D1. Al alcanzar el límite devuelve `429` y `Retry-After` indica cuántos segundos faltan para admitir otra solicitud. |
+
+[Verificación de tokens de Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Sesiones de Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions) · [Límites estrictos en Workers](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/#strict-limits)
+
+Para el piloto, usar cuentas desechables en el proyecto de pruebas. Una caída después del borrado en D1 puede dejar una marca pendiente sin vencimiento. Si la cuenta de Firebase sigue activa, se debe reintentar desde la app con una reautenticación nueva. Si Firebase ya borró al usuario y se perdió la respuesta, consultar la consola de Firebase y comprobar la marca en D1 con una consulta de solo lectura. Antes de producción hay que acordar la reconciliación de estos casos, la purga de marcas vencidas en períodos sin tráfico y la limpieza en D1 de las cuentas eliminadas directamente en Firebase. La lista de IP protege el piloto, pero las peticiones rechazadas también usan cuota de Workers. Revisar ese consumo antes de ampliar el acceso.
+
+## Pasos sujetos a autorización
+
+1. Confirmar el uso actual de Workers, Durable Objects y D1 en la cuenta gratuita. Acordar la duración del piloto y las IP públicas IPv4 e IPv6 de salida. Seleccionar o crear un proyecto Firebase Spark dedicado, habilitar Google y registrar solo los usuarios y binarios de prueba. [Planes de Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
+2. Desde `backend/`, crear `roundx-accounts-pilot` con `pnpm exec wrangler d1 create roundx-accounts-pilot --config wrangler.accounts-pilot.jsonc --no-update-config`. Copiar la plantilla a `wrangler.accounts-pilot.local.jsonc`, ignorada por Git. Reemplazar el UUID de ejemplo solo por el UUID devuelto para esa base y completar `FIREBASE_PROJECT_ID` con el ID del proyecto de pruebas. Verificar nombre y UUID antes de aplicar `0001_accounts.sql`.
+3. Preparar fuera del repositorio un archivo JSON privado con `FIREBASE_AUTH_API_KEY` y `ACCOUNTS_PILOT_ALLOWED_IPS`. La primera clave debe pertenecer al proyecto de pruebas y permitir Identity Toolkit. La segunda es la lista de IP exactas separadas por comas. La clave del Worker se carga como secreto de Cloudflare. [Claves de Firebase](https://firebase.google.com/docs/projects/api-keys) · [Secretos de Workers](https://developers.cloudflare.com/workers/configuration/secrets/)
+4. Revisar la configuración con `wrangler deploy --dry-run`. Comprobar la migración y activar únicamente el piloto con los siguientes comandos, usando el Wrangler existente. [Migraciones de D1](https://developers.cloudflare.com/d1/reference/migrations/) · [Configuración de Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/)
+
+   ```sh
+   pnpm exec wrangler d1 migrations list roundx-accounts-pilot --config wrangler.accounts-pilot.local.jsonc --remote
+   pnpm exec wrangler d1 migrations apply roundx-accounts-pilot --config wrangler.accounts-pilot.local.jsonc --remote
+   pnpm exec wrangler deploy --config wrangler.accounts-pilot.local.jsonc --no-autoconfig --secrets-file /ruta/privada/accounts-pilot-secrets.json
+   ```
+
+5. Probar desde la IP permitida que `/health` devuelve `200`, `/v1/account` sin sesión devuelve `401` y las rutas de peleas devuelven `404`. Desde una red fuera de la lista, verificar `404` incluso en `/health`. Con el contador vacío, lanzar una ráfaga acotada de 36 solicitudes concurrentes y comprobar 30 respuestas `200` y 6 respuestas `429`. Confirmar el `429` también en `/v1/account` y la recuperación tras `Retry-After`. Verificar que una IP de prueba distinta puede usar su propio contador. Revisar errores `5xx`, CPU del Worker y métricas de almacenamiento de Durable Objects y D1.
+6. Al cerrar el piloto o si aparece un bloqueo de seguridad, desactivar el acceso público del Worker del piloto y las credenciales del proyecto de pruebas. Conservar la D1 para revisar resultados hasta que se autorice su retirada. Revisar los resultados del piloto antes de proponer la activación de cuentas en el Worker principal.
+
+## Pruebas HTTPS en Android y iPhone físicos
+
+En una copia de trabajo separada, usar compilaciones Debug nativas. Registrar `com.roundx.mmalive.authpilot` u otro identificador disponible como app distinta en cada plataforma. Exportar `ROUNDX_ANDROID_PACKAGE` en Android y `ROUNDX_IOS_BUNDLE_IDENTIFIER` en iOS. Registrar el paquete y SHA-1 del Debug de Android en Firebase. En iOS, usar el Bundle ID, perfil de firma y cliente OAuth correspondientes, y verificar el esquema de retorno del plist. [Google Sign-In con Expo](https://docs.expo.dev/guides/google-authentication/) · [Compilaciones Debug locales](https://docs.expo.dev/guides/local-app-development/)
+
+En el `.env.local` de esa copia, usar las claves y los ID de apps y clientes OAuth del proyecto de pruebas, junto con `EXPO_PUBLIC_ROUNDX_FIREBASE_PROJECT_ID`. Apuntar `EXPO_PUBLIC_ROUNDX_ACCOUNTS_API_URL` y `EXPO_PUBLIC_ROUNDX_API_URL` al origen HTTPS del piloto y activar `EXPO_PUBLIC_ROUNDX_MOCK_DATA=1`. Esto mantiene los datos de peleas simulados durante la prueba. Usar el certificado público de `workers.dev`.
+
+En ambos dispositivos, verificar cancelación, inicio de sesión y perfil, registro en D1, reapertura, renovación de token, cierre de sesión, reconexión, ID estable durante solicitudes simultáneas y conservación de favoritos y preferencias. Con una cuenta desechable autorizada, verificar reautenticación, `204`, ausencia del UID en Firebase y de la fila en D1, y regreso a invitado tras reiniciar. Registrar plataforma, modelo, versión de SO y resultado de cada caso sin guardar identificadores de usuario ni tokens.
+
+## Coste estimado de Cloudflare
+
+**USD 0 en el plan gratuito** mientras el uso agregado de la cuenta permanezca dentro de sus cuotas. Workers Free incluye 100 000 solicitudes diarias, 10 ms de CPU y hasta 50 subsolicitudes por invocación. D1 Free incluye 5 millones de filas leídas y 100 000 escritas al día, hasta 10 bases, 500 MB por base y 5 GB agregados. Los índices pueden aumentar las escrituras contabilizadas. [Límites de Workers](https://developers.cloudflare.com/workers/platform/limits/) · [Precios de D1](https://developers.cloudflare.com/d1/platform/pricing/) · [Límites de D1](https://developers.cloudflare.com/d1/platform/limits/)
+
+Como presupuesto de prueba, 1 000 peticiones diarias con una previsión de 20 filas de D1 leídas y 10 escritas por petición equivalen a 20 000 lecturas y 10 000 escrituras al día. El contador usa hasta 1 000 invocaciones de Durable Objects al día en ese escenario, dentro de la cuota gratuita de 100 000. Cada invocación consulta el contador y las admitidas actualizan sus marcas de tiempo. Medir el consumo real, el margen de cuota de la cuenta y los tiempos de CPU en el borde antes de ampliar el volumen. Si se alcanza una cuota, pausar el piloto y evaluar el consumo dentro del plan gratuito. [Precios de Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)

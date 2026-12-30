@@ -2,7 +2,7 @@ export type AccountIssue = 'network' | 'conflict' | 'session' | 'differentAccoun
   'googleUnavailable' | 'unavailable' | 'deletionPending' | 'generic';
 
 export class AccountFailure extends Error {
-  constructor(readonly issue: AccountIssue) {
+  constructor(readonly issue: AccountIssue, readonly retryAt = 0) {
     super(issue);
   }
 }

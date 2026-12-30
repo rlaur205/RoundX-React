@@ -165,3 +165,5 @@ dist
 .env*
 !.env.example
 .wrangler/
+/wrangler.accounts-pilot.local.jsonc
+/wrangler.accounts-production.local.jsonc
