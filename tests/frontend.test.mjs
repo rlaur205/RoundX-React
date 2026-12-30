@@ -721,3 +721,22 @@ test('Android live tracking has notification, lab, and settings strings for ever
     assert.ok(Object.values(androidLabLabels(locale)).every((label) => label?.trim()), locale);
   }
 });
+
+test('account actions and Firebase errors have labels in every supported locale', async () => {
+  const { supportedLocales } = await import('../src/i18n/languages.ts');
+  const { accountLabels } = await import('../src/i18n/account.ts');
+  const { accountIssue } = await import('../src/features/accounts/errors.ts');
+  const errors = {
+    'auth/account-exists-with-different-credential': 'conflict',
+    'auth/user-mismatch': 'differentAccount',
+    'auth/user-token-expired': 'session',
+    'auth/network-request-failed': 'network',
+    PLAY_SERVICES_NOT_AVAILABLE: 'googleUnavailable',
+  };
+  for (const [code, issue] of Object.entries(errors)) assert.equal(accountIssue({ code }), issue);
+  const keys = Object.keys(accountLabels.en);
+  for (const locale of supportedLocales) {
+    assert.deepEqual(Object.keys(accountLabels[locale]), keys, locale);
+    assert.ok(Object.values(accountLabels[locale]).every((text) => text.trim()), locale);
+  }
+});

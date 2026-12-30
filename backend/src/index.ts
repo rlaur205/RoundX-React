@@ -4,6 +4,7 @@ import { ApiError, failures, type Failure } from "./errors";
 import { divisions } from "./mma";
 
 import { activityRoute } from "./live-activities/routes";
+import { accountRoute } from "./accounts/routes";
 import type { LiveActivitiesEnv } from "./live-activities/event";
 
 export { LiveActivityEvent } from "./live-activities/event";
@@ -255,6 +256,14 @@ export default {
 	async fetch(request, env): Promise<Response> {
 		try {
 			const url = new URL(request.url);
+			if (url.pathname === "/v1/account") {
+				const key = request.headers.get("CF-Connecting-IP") ?? "unknown";
+				if (!(await env.API_RATE_LIMIT.limit({ key: `account:${key}` })).success) {
+					return fail({ code: "rate_limited", retryAt: Date.now() + 60_000 });
+				}
+				return await accountRoute(request, url, env);
+			}
+			if (env.ROUNDX_ACCOUNTS_ONLY === "1" && url.pathname !== "/health") return fail({ code: "not_found" });
 			if (url.pathname.startsWith("/v1/live-activities/")) return await activityRoute(request, env, url);
 			if (request.method !== "GET") return fail({ code: "method_not_allowed" });
 			if (url.pathname === "/health") {

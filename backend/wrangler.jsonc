@@ -36,6 +36,34 @@
 		}
 	],
 	"env": {
+		"accounts-local": {
+			"name": "roundx-api-accounts-local",
+			"workers_dev": false,
+			"vars": {
+				"ROUNDX_ACCOUNTS_ONLY": "1",
+				"CITO_MONTHLY_BUDGET": "500",
+				"LIVE_REFRESH_SECONDS": "360",
+				"LIVE_ACTIVITIES_ANDROID_ENABLED": "0",
+				"RAF_RANKINGS_PRIVATE": "1"
+			},
+			"secrets": { "required": ["FIREBASE_AUTH_API_KEY"] },
+			"d1_databases": [
+				{
+					"binding": "ACCOUNTS_DB",
+					"database_name": "roundx-accounts-local",
+					"database_id": "00000000-0000-4000-8000-000000000001"
+				}
+			],
+			"durable_objects": {
+				"bindings": [
+					{ "name": "MMA_DATA", "class_name": "MmaDataStore" },
+					{ "name": "LIVE_ACTIVITY_EVENTS", "class_name": "LiveActivityEvent" }
+				]
+			},
+			"ratelimits": [
+				{ "name": "API_RATE_LIMIT", "namespace_id": "17302404", "simple": { "limit": 30, "period": 60 } }
+			]
+		},
 		"activity-lab": {
 			"name": "roundx-api-activity-lab",
 			"vars": {

@@ -33,7 +33,15 @@ export default defineConfig({
 						outboundService,
 					},
 				})],
-				test: { name: "api", include: ["test/**/*.spec.ts"], exclude: ["test/activity-lab.spec.ts", "test/android-activity-lab.spec.ts"] },
+				test: { name: "api", include: ["test/**/*.spec.ts"], exclude: ["test/activity-lab.spec.ts", "test/android-activity-lab.spec.ts", "test/accounts.spec.ts"] },
+			},
+			{
+				plugins: [cloudflareTest({
+					wrangler: { configPath: "./wrangler.jsonc", environment: "accounts-local" },
+					remoteBindings: false,
+					miniflare: { bindings: { FIREBASE_AUTH_API_KEY: "firebase-test-key" }, outboundService },
+				})],
+				test: { name: "accounts", include: ["test/accounts.spec.ts"] },
 			},
 			{
 				plugins: [cloudflareTest({

@@ -48,3 +48,4 @@ example
 
 # Local Firebase app configuration
 /google-services.json
+/GoogleService-Info.plist

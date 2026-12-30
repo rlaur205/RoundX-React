@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/LocalizedText';
 
 import { tabContentInsetAdjustment, useTabContentBottomSpacing } from '@/components/navigation/tab-content';
 import { AndroidLiveUpdateStyleSetting } from '@/components/settings/AndroidLiveUpdateStyleSetting';
+import { AccountSetting } from '@/components/settings/AccountSetting';
 import { SettingToggleRow } from '@/components/settings/SettingToggleRow';
 import { AppIcon } from '@/components/ui/AppIcon';
 import { PageHeading, SectionHeading, Wordmark, editorialStyles } from '@/components/ui/Editorial';
@@ -41,6 +42,8 @@ export default function SettingsScreen() {
     <ScrollView style={{ backgroundColor: colors.background }} contentInsetAdjustmentBehavior={tabContentInsetAdjustment}
       contentContainerStyle={[editorialStyles.page, styles.content, { paddingTop: 16, paddingBottom: bottomSpacing }]}>
       <PageHeading title={t.settings.title} />
+
+      <AccountSetting />
 
       <View style={styles.section}>
         <SectionHeading title={t.settings.appearanceSection} />

@@ -40,6 +40,10 @@ pnpm exec expo export --platform android --platform ios
 
 The export generates the production Hermes bundles for both targets. Signed native builds use the linked EAS project and platform identifiers. [Expo Build setup](https://docs.expo.dev/build/setup/)
 
+## User accounts
+
+The mobile app supports guest use and native Google Sign-In. Configure the Firebase project, OAuth clients and local account Worker using the [RoundX account setup guide](docs/authentication.md).
+
 ## Learn more
 
 To learn more about developing your project with Expo, look at the following resources:

@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OrganizationSelectorProvider } from '@/components/navigation/OrganizationSelector';
+import { AccountProvider } from '@/features/accounts/AccountContext';
 import { favoritesStore } from '@/hooks/useFavorites';
 import { useMotionPreference } from '@/hooks/useMotionPreference';
 import { SettingsProvider, useSettings } from '@/hooks/useSettings';
@@ -99,7 +100,9 @@ function ReadyNavigator() {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <OrganizationSelectorProvider><RootNavigator /></OrganizationSelectorProvider>
+        <AccountProvider>
+          <OrganizationSelectorProvider><RootNavigator /></OrganizationSelectorProvider>
+        </AccountProvider>
       </I18nProvider>
     </ThemeProvider>
   );
