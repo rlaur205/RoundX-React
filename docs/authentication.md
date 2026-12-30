@@ -55,6 +55,15 @@ Exportar las variables en la terminal permite que el autolinking de iOS vea el c
 
 Comprueba que puedes abrir la app como invitado, guardar un favorito y cambiar un ajuste. Inicia sesión, cierra y abre la app, verifica el perfil, cierra sesión y confirma que el favorito y el ajuste siguen presentes. Repite el inicio de sesión y verifica que D1 devuelve el mismo ID. Prueba la cancelación de Google, los errores de conexión y la confirmación con otra cuenta. Para probar la eliminación, usa una cuenta de prueba y solicita autorización antes de borrar cualquier cuenta real. Comprueba que desaparezca de Firebase Authentication y D1, y que favoritos y preferencias permanezcan en el dispositivo.
 
+## Resultados de las pruebas nativas
+
+- Android: Google Sign-In se validó en la sesión de desarrollo anterior. La información disponible confirma el inicio de sesión, sin detallar cada caso ejecutado.
+- iOS: se probó en el simulador iPhone 15 con iOS 27.3, compilación Debug, Firebase Authentication real y Worker y D1 locales. El proyecto local de Xcode utilizó el identificador provisional `com.rlaur205.roundx`, con su propia aplicación registrada en Firebase. La configuración compartida mantiene `com.roundx.mmalive` como identificador predeterminado de iOS. El proyecto local de Xcode y su firma están ignorados por Git.
+- En iOS se verificaron el perfil, la validación del token de Firebase y el registro en D1, la renovación forzada del token, la persistencia tras reiniciar, el cierre de sesión y la cancelación del inicio de sesión. Dos solicitudes concurrentes conservaron el mismo ID de RoundX. Las pruebas automatizadas también verificaron el rechazo de sesiones inválidas y de un correo verificado asociado a otro UID.
+- Al detener temporalmente el Worker local, la app mostró el error de conexión y conservó la sesión. La acción de reintentar recuperó la misma cuenta. Un favorito simulado y una preferencia se conservaron tras reiniciar, cerrar sesión y eliminar la cuenta. Al finalizar se restauraron los datos locales originales.
+- Con autorización expresa se reautenticó y eliminó la cuenta de prueba de iOS. El Worker respondió `204`, Firebase respondió `USER_NOT_FOUND` para la sesión anterior y la fila desapareció de D1 local. La app volvió al modo invitado, también tras reiniciar.
+- Pasaron 36 pruebas de frontend, 67 pruebas de backend con Vitest y 6 pruebas adicionales de backend con Node, además de lint y TypeScript. Estas pruebas usaron datos simulados para peleas y no consumieron créditos de Cito. La prueba nativa de Google Sign-In en un iPhone físico queda pendiente.
+
 ## Identidad y ampliaciones
 
 - `PUT /v1/account` verifica el token de Firebase para `roundx-d330b` y comprueba que la sesión sigue activa. D1 asigna un UUID de RoundX a cada UID de Firebase. Las restricciones de unicidad evitan duplicados bajo concurrencia y rechazan colisiones de correos verificados. El correo sirve para detectar conflictos, y el UID de Firebase vincula la sesión con su cuenta de RoundX.
